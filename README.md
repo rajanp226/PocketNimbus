@@ -57,6 +57,7 @@ The footer has a "Buy me a coffee" link that stays hidden until you set its addr
 | Inspect and privacy | Metadata Viewer, Remove Metadata, Blur and Redact, Image Dimensions, Image Viewer |
 | Generators | Background Generator, Mesh Gradient, Pattern Generator, Noise Texture, CSS Pattern Maker |
 | Audio and video | Audio Trimmer, Audio Converter, Extract Audio, Audio Speed, Audio Tempo, Audio Pitch Shift, Audio Volume, Audio Fade, Normalize Audio, Reverse Audio, Stereo to Mono, Remove Silence, Audio Joiner, Audio Waveform, Audio Inspector, Audio Spectrogram, Tone Generator, Noise Generator, Frequency Sweep, DTMF Generator, Binaural Beats, Metronome, Video to GIF, Video Compressor, Video Trimmer, Video Frames, Mute Video, Video Converter, Video Resizer, Video Inspector, Video Thumbnails, Crop Video, Rotate Video, Video Speed, Screen Recorder, Voice Recorder, Webcam Recorder |
+| Files and archives | ZIP Extractor, ZIP Creator, ZIP Browser, Encrypt File, Decrypt File, File Hash, Hex Viewer, File Inspector, File Type Detector, File Compare, Duplicate Finder, Batch Rename, File Size Analyzer, Folder Inspector, MIME Type Lookup |
 | Developer tools | API Tester |
 
 The home page lists every tool with search (press `/`), and `Ctrl+K` (or `Cmd+K`) opens a quick tool switcher from anywhere.

@@ -26,7 +26,7 @@
     if (t.startsWith('audio/') || AUDIO.includes(e)) return 'audio';
     return 'other';
   }
-  const LABEL = { pdf: 'PDF', image: 'Image', docx: 'Word document', pptx: 'PowerPoint file', xlsx: 'Excel spreadsheet', xlsm: 'Excel spreadsheet', xls: 'Old Excel spreadsheet', ods: 'Spreadsheet', csv: 'CSV file', tsv: 'Tab-separated file', ppt: 'Old PowerPoint file', html: 'Web page', md: 'Markdown file', txt: 'Text file', doc: 'Old Word document', audio: 'Sound file', video: 'Video', other: 'File' };
+  const LABEL = { pdf: 'PDF', image: 'Image', docx: 'Word document', pptx: 'PowerPoint file', xlsx: 'Excel spreadsheet', xlsm: 'Excel spreadsheet', xls: 'Old Excel spreadsheet', ods: 'Spreadsheet', csv: 'CSV file', zip: 'ZIP archive', pnenc: 'Locked file', tsv: 'Tab-separated file', ppt: 'Old PowerPoint file', html: 'Web page', md: 'Markdown file', txt: 'Text file', doc: 'Old Word document', audio: 'Sound file', video: 'Video', other: 'File' };
 
   /** The tools that fit these files, best first. */
   function suggest(files) {
@@ -45,6 +45,10 @@
     } else if (kind === 'video') {
       ids = TOP_VIDEO;
     } else if (DOCS[kind]) ids = DOCS[kind];
+    const ARC = ['zip', 'tar', 'gz', 'tgz'];
+    if (e === 'pnenc') ids = ['file-decrypt'].concat(ids);
+    else if (ARC.includes(e)) ids = ['zip-extract', 'zip-browser'].concat(ids);
+    if (kind !== 'doc' && kind !== 'ppt') ids = ids.concat(many ? ['zip-create', 'duplicate-files', 'batch-rename', 'file-size-analyzer', 'file-compare'] : [], ['file-type-detector', 'file-inspector', 'file-hash', 'file-encrypt', 'hex-viewer']);
     const seen = new Set();
     return ids.filter((id) => !seen.has(id) && seen.add(id)).map(PW.toolMeta).filter(Boolean);
   }
@@ -57,7 +61,7 @@
     const input = h('input', { type: 'file', multiple: true, hidden: true });
     const zone = h('div', { class: 'nb-drop', role: 'button', tabindex: '0', 'aria-label': 'Drop any file, or choose one' },
       h('span', { class: 'nb-drop-icon' }, PW.icon('upload', 26)),
-      h('span', { class: 'nb-drop-text' }, h('b', null, 'Drop any file here'), h('small', null, 'or click to choose one. Images, PDFs, Word, Excel, PowerPoint, HTML, Markdown, text, sound and video. I’ll show what you can do with it.')),
+      h('span', { class: 'nb-drop-text' }, h('b', null, 'Drop any file here'), h('small', null, 'or click to choose one. Images, PDFs, Word, Excel, PowerPoint, HTML, Markdown, text, sound, video and ZIP files, or anything else. I’ll show what you can do with it.')),
       input);
     const open = () => input.click();
     zone.addEventListener('click', (e) => { if (e.target !== input) open(); });

@@ -21,6 +21,7 @@
     { id: 'privacy', name: 'Inspect & privacy', short: 'Privacy', icon: 'shield-check', tint: 'sky', blurb: 'See what a file reveals, and hide it.' },
     { id: 'generate', name: 'Generators', short: 'Generate', icon: 'wallpaper', tint: 'ochre', blurb: 'Backgrounds, gradients, patterns and textures from scratch.' },
     { id: 'media', name: 'Audio & video', short: 'Media', icon: 'clapperboard', tint: 'plum', blurb: 'Trim, convert and tune sound, turn videos into GIFs and frames, record your screen, voice or camera.' },
+    { id: 'files', name: 'Files & archives', short: 'Files', icon: 'files', tint: 'pine', blurb: 'ZIP files, checksums, encryption, renaming and a look inside any file.' },
     { id: 'dev', name: 'Developer tools', short: 'Developer', icon: 'code', tint: 'sky', blurb: 'Test web APIs and work with requests.' },
   ];
 
@@ -278,6 +279,23 @@
     ['screen-recorder', 'Screen Recorder', 'media', 'monitor', 'Record your screen, a window or a tab, with sound.', 'screen recorder capture record screencast tab window'],
     ['voice-recorder', 'Voice Recorder', 'media', 'mic', 'Record from your microphone and save it.', 'voice recorder microphone record audio memo dictation'],
     ['webcam-recorder', 'Webcam Recorder', 'media', 'video', 'Record video from your camera with sound.', 'webcam recorder camera video record selfie'],
+
+    // Files & archives
+    ['zip-extract', 'ZIP Extractor', 'files', 'folder-down', 'Open a ZIP, TAR or GZ file and save what is inside.', 'zip unzip extract unpack archive tar gz tgz decompress open'],
+    ['zip-create', 'ZIP Creator', 'files', 'file-archive', 'Pack files, or a whole folder, into one ZIP.', 'zip create compress pack archive folder bundle make zip'],
+    ['zip-browser', 'ZIP Browser', 'files', 'folder', 'Look through a ZIP’s folders, preview files and take out just the ones you need.', 'zip browse view explore archive list preview folder tree select'],
+    ['file-encrypt', 'Encrypt File', 'files', 'lock', 'Lock any file with a passphrase (AES-256).', 'encrypt file password passphrase aes 256 gcm lock secure protect private'],
+    ['file-decrypt', 'Decrypt File', 'files', 'lock-open', 'Open a file locked with Encrypt File, using its passphrase.', 'decrypt file password passphrase aes unlock open encrypted pnenc'],
+    ['file-hash', 'File Hash', 'files', 'hash', 'MD5, SHA-1, SHA-256, SHA-512 and CRC32 checksums, and check a download.', 'hash checksum md5 sha1 sha256 sha512 crc32 verify integrity digest'],
+    ['hex-viewer', 'Hex Viewer', 'files', 'binary', 'See a file’s raw bytes in hex and text, page by page, with search.', 'hex viewer binary bytes dump inspect offset search editor'],
+    ['file-inspector', 'File Inspector', 'files', 'scan-search', 'Size, real type, first bytes, text or binary, and a SHA-256 for one file.', 'file info inspector details magic bytes mime type size sha256 encoding entropy'],
+    ['file-type-detector', 'File Type Detector', 'files', 'file-scan', 'Find out what a file really is, and fix a wrong extension.', 'file type detector identify format magic bytes extension wrong unknown mime what is this file'],
+    ['file-compare', 'File Compare', 'files', 'git-compare', 'Check whether files are exactly the same, and where they differ.', 'compare files identical same difference diff binary byte checksum'],
+    ['duplicate-files', 'Duplicate Finder', 'files', 'copy', 'Find files that are exact copies of each other.', 'duplicate files finder copies same identical dedupe clean up'],
+    ['batch-rename', 'Batch Rename', 'files', 'text-cursor-input', 'Rename many files at once with numbers, find and replace and more.', 'batch rename bulk files names numbering sequence find replace prefix suffix'],
+    ['file-size-analyzer', 'File Size Analyzer', 'files', 'scale', 'Exact sizes, what takes the most space, and how much zipping would save.', 'file size analyzer bytes kb mb kib mib space largest breakdown storage compress'],
+    ['folder-inspector', 'Folder Inspector', 'files', 'files', 'List a folder’s files with sizes, real types and checksums.', 'folder inspector directory list files sizes types sha256 inventory manifest'],
+    ['mime-lookup', 'MIME Type Lookup', 'files', 'search', 'Look up MIME types and extensions, HTTP status codes and headers.', 'mime type lookup content type extension http status codes headers reference'],
 
     // Developer
     ['api-tester', 'API Tester', 'dev', 'square-terminal', 'Send web requests, keep them in collections and test the responses.', 'api rest http request client curl json graphql collection environment test endpoint webhook openapi swagger'],
