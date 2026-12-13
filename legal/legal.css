@@ -1,4 +1,5 @@
 /* PocketNimbus legal pages: plain reading layout on top of style.css */
+.site-head { background: rgba(246, 242, 235, .97); border-bottom: 1px solid var(--line); }
 .legal { max-width: 760px; margin: 0 auto; padding: 40px 24px 64px; width: 100%; }
 .legal .crumb { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
 .legal .crumb a { color: var(--ink-2); }
