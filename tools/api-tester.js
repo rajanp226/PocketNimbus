@@ -120,14 +120,14 @@
 .at-start p{margin:0 auto 18px;max-width:52ch;color:var(--muted)}
 .at-start .at-row{justify-content:center}
 .at-wait{display:flex;align-items:center;gap:10px;padding:28px 0;color:var(--muted)}
-.at-modal-back{position:fixed;inset:0;background:rgba(31,28,24,.35);z-index:900;display:grid;place-items:center;padding:16px}
+.at-modal-back{position:fixed;inset:0;background:rgba(31,28,24,.35);z-index:85;display:grid;place-items:center;padding:16px}
 .at-modal{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--sh-3);width:min(720px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden}
 .at-modal.wide{width:min(980px,100%)}
 .at-modal header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
 .at-modal header h3{margin:0;font-size:16px;flex:1}
 .at-modal .mb{padding:14px 16px;overflow:auto}
 .at-modal footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
-.at-menu{position:fixed;z-index:950;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh-3);padding:5px;min-width:190px}
+.at-menu{position:fixed;z-index:88;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh-3);padding:5px;min-width:190px}
 .at-menu button{display:flex;width:100%;align-items:center;gap:9px;border:0;background:transparent;padding:8px 10px;border-radius:8px;font-size:13.5px;cursor:pointer;text-align:left;color:var(--ink)}
 .at-menu button:hover{background:var(--paper-2)}
 .at-menu button.danger{color:var(--persimmon-ink)}
@@ -350,7 +350,7 @@
     const layoutBtn = iconBtn('columns-2', 'Show the response beside the request', () => { W.layout = W.layout === 'side' ? 'stack' : 'side'; app.classList.toggle('side', W.layout === 'side'); layoutBtn.title = W.layout === 'side' ? 'Show the response below the request' : 'Show the response beside the request'; persist(); });
     layoutBtn.classList.add('at-layout-btn');
     const bar = h('div', { class: 'at-bar' },
-      h('button', { type: 'button', class: 'at-iconbtn at-drawer-btn', 'aria-label': 'Show collections', onClick: () => app.classList.toggle('drawer') }, I('menu', 16)),
+      h('button', { type: 'button', class: 'at-iconbtn at-drawer-btn', 'aria-label': 'Show collections', onClick: () => { const hd = document.querySelector('.site-head'); const top = hd ? Math.max(0, Math.round(hd.getBoundingClientRect().bottom)) + 'px' : '0px'; side.style.top = top; shade.style.top = top; app.classList.toggle('drawer'); } }, I('menu', 16)),
       button('New', 'plus', () => newTab(), 'btn btn-primary btn-sm'),
       button('Import', 'upload', () => openImport()),
       button('Runner', 'play', () => openRunner()),
@@ -720,6 +720,7 @@
         const cnt = (l) => l.filter((x) => x.enabled !== false && x.key).length;
         const tabs = [['params', 'Params', cnt(r.params)], ['auth', 'Auth', r.auth.type !== 'inherit' && r.auth.type !== 'none' ? '•' : ''], ['headers', 'Headers', cnt(r.headers)], ['body', 'Body', r.body.mode !== 'none' ? '•' : ''],
           ['scripts', 'Scripts', (r.scripts.pre || r.scripts.test) ? '•' : ''], ['settings', 'Settings', ''], ['docs', 'Notes', r.desc ? '•' : '']];
+        if (!t.view.req) t.view.req = 'params';
         const sub = h('div', { class: 'at-sub', role: 'tablist' }, tabs.map(([id, label, n]) => h('button', { type: 'button', role: 'tab', class: t.view.req === id ? 'on' : '', 'aria-selected': String(t.view.req === id), onClick: () => { t.view.req = id; persist(); drawReqPane(); } }, label, n ? h('sup', null, String(n)) : null)));
         reqPane.appendChild(sub);
         const v = t.view.req;
@@ -961,8 +962,9 @@
         iconBtn('download', 'Save the body as a file', () => saveBody(res, t))));
       const ctype = K.headerValue(res.headers, 'content-type');
       const kind = K.kindOf(ctype, res.bytes);
+      if (!t.view.res) t.view.res = 'body';
       const tabs = [['body', 'Body'], ['headers', 'Headers', res.headers.length], ['tests', 'Tests', total ? passed + '/' + total : ''], ['console', 'Console', (res.logs || []).length || ''], ['timing', 'Timing']];
-      const sub = h('div', { class: 'at-sub', role: 'tablist' }, tabs.map(([id, label, n]) => h('button', { type: 'button', role: 'tab', class: t.view.res === id ? 'on' : '', onClick: () => { t.view.res = id; persist(); drawRes(); } }, label, n !== '' && n != null ? h('sup', null, String(n)) : null)));
+      const sub = h('div', { class: 'at-sub', role: 'tablist' }, tabs.map(([id, label, n]) => h('button', { type: 'button', role: 'tab', class: t.view.res === id ? 'on' : '', 'aria-selected': String(t.view.res === id), onClick: () => { t.view.res = id; persist(); drawRes(); } }, label, n !== '' && n != null ? h('sup', null, String(n)) : null)));
       resEl.appendChild(sub);
       const v = t.view.res || 'body';
       if (v === 'body') resEl.appendChild(bodyView(res, kind, t));
