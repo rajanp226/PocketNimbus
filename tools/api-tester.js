@@ -146,9 +146,11 @@
 @media (max-width:980px){.at.side .at-split{grid-template-columns:1fr}.at.side .at-res{border-left:0;border-top:1px solid var(--line)}}
 @media (max-width:860px){
   .at-body{grid-template-columns:1fr}
-  .at-side{position:fixed;left:0;top:0;bottom:0;width:min(320px,86vw);z-index:800;transform:translateX(-102%);transition:transform .25s var(--ease);box-shadow:var(--sh-3)}
-  .at.drawer .at-side{transform:none}
-  .at-shade{position:fixed;inset:0;background:rgba(31,28,24,.3);z-index:790;display:none}
+  .at{position:relative}
+  .at-body{position:relative}
+  .at-side{position:absolute;left:0;top:0;bottom:0;width:min(320px,86%);z-index:30;transform:translateX(-102%);visibility:hidden;transition:transform .25s var(--ease),visibility .25s;box-shadow:var(--sh-3)}
+  .at.drawer .at-side{transform:none;visibility:visible}
+  .at-shade{position:absolute;inset:0;background:rgba(31,28,24,.3);z-index:29;display:none}
   .at.drawer .at-shade{display:block}
   .at-drawer-btn{display:grid}
   .at-list{max-height:none}
@@ -350,7 +352,7 @@
     const layoutBtn = iconBtn('columns-2', 'Show the response beside the request', () => { W.layout = W.layout === 'side' ? 'stack' : 'side'; app.classList.toggle('side', W.layout === 'side'); layoutBtn.title = W.layout === 'side' ? 'Show the response below the request' : 'Show the response beside the request'; persist(); });
     layoutBtn.classList.add('at-layout-btn');
     const bar = h('div', { class: 'at-bar' },
-      h('button', { type: 'button', class: 'at-iconbtn at-drawer-btn', 'aria-label': 'Show collections', onClick: () => { const hd = document.querySelector('.site-head'); const top = hd ? Math.max(0, Math.round(hd.getBoundingClientRect().bottom)) + 'px' : '0px'; side.style.top = top; shade.style.top = top; app.classList.toggle('drawer'); } }, I('menu', 16)),
+      h('button', { type: 'button', class: 'at-iconbtn at-drawer-btn', 'aria-label': 'Show collections', onClick: () => openDrawer(!app.classList.contains('drawer')) }, I('menu', 16)),
       button('New', 'plus', () => newTab(), 'btn btn-primary btn-sm'),
       button('Import', 'upload', () => openImport()),
       button('Runner', 'play', () => openRunner()),
@@ -364,6 +366,15 @@
       ])));
     app.append(bar, h('div', { class: 'at-body' }, side, main), shade);
     root.appendChild(app);
+    // On narrow screens the sidebar slides over the app as a drawer, inside the app's own box.
+    function openDrawer(on) {
+      app.classList.toggle('drawer', on);
+      if (!on) return;
+      const hd = document.querySelector('.site-head');
+      const headBottom = hd ? hd.getBoundingClientRect().bottom : 0;
+      const top = side.getBoundingClientRect().top;
+      if (top < headBottom || top > window.innerHeight * 0.6) window.scrollBy({ top: top - headBottom - 8, behavior: 'smooth' });
+    }
 
     // ---------- environment select ----------
     function drawEnvSel() {
@@ -382,7 +393,7 @@
       modal('Variables in use', rows.length ? h('table', { class: 'at-table' }, h('tr', null, h('th', null, 'Name'), h('th', null, 'Value'), h('th', null, 'From')),
         rows.map(([k, v, s]) => h('tr', null, h('td', null, k), h('td', null, secretKeys.has(k) ? '••••••' : v), h('td', null, s))))
         : h('p', { class: 'at-note' }, 'No variables yet. Add them in an environment, a collection or Globals, then use them as {{name}} anywhere in a request.'),
-      [['Edit environments', (c) => { c(); W.side = 'envs'; drawSide(); app.classList.add('drawer'); }]]);
+      [['Edit environments', (c) => { c(); W.side = 'envs'; drawSide(); if (getComputedStyle(side).position === 'absolute') openDrawer(true); }]]);
     }
 
     /* ---------------- sidebar ---------------- */
