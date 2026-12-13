@@ -8,6 +8,7 @@
   PW.CATEGORIES = [
     { id: 'optimize', name: 'Optimize & batch', short: 'Optimize', icon: 'package', tint: 'pine', blurb: 'Smaller files, the right size, many at once.' },
     { id: 'convert', name: 'Formats & PDF', short: 'Formats', icon: 'file-image', tint: 'plum', blurb: 'One-click conversions, SVG to PNG, and images in and out of PDFs.' },
+    { id: 'office', name: 'Office documents', short: 'Office', icon: 'file-type', tint: 'sky', blurb: 'Open, read and edit Word, Excel and PowerPoint files, even offline.' },
     { id: 'pdf', name: 'PDF tools', short: 'PDF', icon: 'file-text', tint: 'persimmon', blurb: 'Merge, split, compress, number and tidy up PDFs, page by page.' },
     { id: 'edit', name: 'Edit & adjust', short: 'Edit', icon: 'sliders-horizontal', tint: 'persimmon', blurb: 'Crop, rotate, retouch and fine-tune.' },
     { id: 'adjust', name: 'Quick adjustments', short: 'Adjust', icon: 'contrast', tint: 'sky', blurb: 'One job each: grayscale, invert, hue, gamma and more.' },
@@ -32,6 +33,14 @@
     ['gif-maker', 'GIF Maker', 'optimize', 'film', 'Turn a sequence of images into an animated GIF.', 'animation animated loop frames'],
     ['gif-frames', 'GIF Frame Extractor', 'optimize', 'images', 'Split an animated GIF into frames, as PNGs or a sprite strip.', 'extract frames gif split'],
     ['image-to-base64', 'Image to Base64', 'optimize', 'binary', 'Encode an image as a data URI, HTML, CSS or Markdown, and back.', 'data uri encode decode embed'],
+
+    // Office documents
+    ['word-editor', 'Word Editor', 'office', 'file-pen-line', 'Open, edit and save Word .docx files, or start a new one.', 'word docx doc document edit editor write microsoft office offline open'],
+    ['excel-editor', 'Excel Editor', 'office', 'sheet', 'Open, edit and save spreadsheets: .xlsx, .xls, .ods and .csv.', 'excel xlsx xls xlsm ods csv spreadsheet sheet cells formulas edit editor microsoft office offline open'],
+    ['powerpoint-editor', 'PowerPoint Editor', 'office', 'presentation', 'Open a .pptx deck, edit its text, reorder slides and save it.', 'powerpoint pptx ppt slides deck presentation edit editor microsoft office offline open'],
+    ['word-viewer', 'Word Viewer', 'office', 'file-text', 'Read a Word .docx file with its headings, tables and pictures.', 'word docx document read view viewer open microsoft office offline'],
+    ['excel-viewer', 'Excel Viewer', 'office', 'table', 'Look through a spreadsheet\'s sheets, values and formulas.', 'excel xlsx xls ods csv spreadsheet read view viewer open microsoft office offline'],
+    ['powerpoint-viewer', 'PowerPoint Viewer', 'office', 'monitor-play', 'Flip through a .pptx deck or present it full screen.', 'powerpoint pptx slides deck presentation view viewer slideshow present open microsoft office offline'],
 
     // Edit & adjust
     ['photo-editor', 'Photo Editor', 'edit', 'wand-sparkles', 'Adjust, filter, crop, draw, annotate and layer, with full undo.', 'edit photo exposure contrast draw text shapes layers'],
