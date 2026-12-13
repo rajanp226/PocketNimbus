@@ -14,7 +14,7 @@
     .bz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     .bz-f label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
     .bz-f .input, .bz-f select, .bz-f textarea { font-size: 16px; width: 100%; }
-    .bz-f textarea { min-height: 74px; resize: vertical; }
+    .bz-f textarea { min-height: 96px; resize: vertical; }
     .bz-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
     .bz-r { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; }
     .bz-r span { display: block; font-size: 12px; color: var(--muted); }
@@ -413,7 +413,8 @@
       });
       const add = h('button', { type: 'button', class: 'btn btn-soft btn-sm' }, PW.icon('plus', 15), 'Add a line');
       add.addEventListener('click', () => { d.items.push({}); build(); render(); });
-      return h('div', { class: 'bz-f', style: 'grid-column:1/-1' }, h('label', null, 'Lines'), h('div', { style: 'overflow-x:auto' }, h('table', { class: 'bz-items' }, tb)), add);
+      const thead = h('thead', null, h('tr', null, ...s.cols.map((c) => h('th', { style: 'text-align:left;font-size:12px;font-weight:500;color:var(--muted);padding:0 3px' }, c[1])), h('th')));
+      return h('div', { class: 'bz-f', style: 'grid-column:1/-1' }, h('label', null, 'Lines'), h('div', { style: 'overflow-x:auto' }, h('table', { class: 'bz-items' }, thead, tb)), add);
     };
     const build = () => {
       PW.clear(form);

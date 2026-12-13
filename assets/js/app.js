@@ -196,6 +196,10 @@
       h('section', { class: 'tool-foot reveal' },
         h('div', { class: 'how' },
           h('h2', null, 'How it works'),
+          meta.cat === 'business' ? h('ol', null,
+            h('li', null, h('b', null, 'Fill it in. '), 'Type your numbers or details. Example values show you where things go.'),
+            h('li', null, h('b', null, 'Check it. '), 'Results and previews update as you type.'),
+            h('li', null, h('b', null, 'Keep it. '), 'Copy the result or download the PDF. Nothing is uploaded, and your details stay on this device.')) :
           h('ol', null,
             h('li', null, h('b', null, 'Add your image. '), 'Drop it in, choose it, or paste it.'),
             h('li', null, h('b', null, 'Adjust. '), 'The preview updates as you go, at full quality on export.'),
