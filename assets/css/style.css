@@ -105,6 +105,8 @@ main.enter { animation: pageIn .5s var(--ease) both; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: flex-start; }
 .foot-links a { color: var(--ink-2); text-decoration: none; }
 .foot-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.foot-links .support-link { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; margin-top: -3px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--persimmon-ink); font-weight: 600; }
+.foot-links .support-link[hidden] { display: none; }
 .foot-note { grid-column: 1 / -1; margin: 18px 0 0; color: var(--faint); font-size: 13px; }
 
 /* --------------------------------------------------------------------------

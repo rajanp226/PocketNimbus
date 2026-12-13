@@ -60,14 +60,14 @@
   let homeState = { q: '', cat: 'all' };
 
   function renderHome() {
-    document.title = 'Pocketnimbus · Free image and PDF tools that never upload your files';
+    document.title = 'PocketNimbus · Free image, PDF and Office tools that never upload your files';
     const m = PW.clear(main());
     const input = h('input', { type: 'search', class: 'search-input', placeholder: 'Search ' + PW.REGISTRY.length + ' tools: resize, remove background, favicon…', 'aria-label': 'Search tools', value: homeState.q, autocomplete: 'off' });
     const count = h('span', { class: 'search-count mono' });
     const results = h('div', { class: 'home-results' });
     const chips = h('nav', { class: 'cat-chips', 'aria-label': 'Categories' });
 
-    const nPdf = PW.REGISTRY.filter((t) => t.cat === 'pdf').length;
+    const nPdf = PW.REGISTRY.filter((t) => t.cat === 'pdf').length, nOff = PW.REGISTRY.filter((t) => t.cat === 'office').length;
     const title = h('h1', { class: 'hero-title' }, 'Every file chore, ', h('em', null, 'handled'), ' in your browser.');
     const statNum = (n) => { const b = h('b', null, '0'); b.dataset.n = n; return b; };
     const popular = ['image-compress', 'remove-background', 'image-resize', 'pdf-merge', 'pdf-compress', 'pdf-to-jpg']
@@ -96,8 +96,8 @@
         popular.length ? h('div', { class: 'nb-pop' }, h('span', null, 'Popular:'), popular.map((t) => h('a', { href: '#/t/' + t.id }, t.name))) : null,
         h('div', { class: 'nb-stats' },
           h('div', { class: 'nb-stat nb-in' }, statNum(PW.REGISTRY.length), h('span', null, 'free tools')),
-          h('div', { class: 'nb-stat nb-in', style: { '--d': '80ms' } }, statNum(PW.REGISTRY.length - nPdf), h('span', null, 'for images')),
-          h('div', { class: 'nb-stat nb-in', style: { '--d': '160ms' } }, statNum(nPdf), h('span', null, 'for PDFs')),
+          h('div', { class: 'nb-stat nb-in', style: { '--d': '80ms' } }, statNum(PW.REGISTRY.length - nPdf - nOff), h('span', null, 'for images')),
+          h('div', { class: 'nb-stat nb-in', style: { '--d': '160ms' } }, statNum(nPdf + nOff), h('span', null, 'for PDFs and Office files')),
           h('div', { class: 'nb-stat nb-in', style: { '--d': '240ms' } }, h('b', null, '0'), h('span', null, 'files uploaded')))),
       tiles);
 
@@ -173,7 +173,7 @@
     const meta = PW.toolMeta(id);
     if (!meta) return renderNotFound();
     const cat = PW.category(meta.cat);
-    document.title = meta.name + ' · Pocketnimbus';
+    document.title = meta.name + ' · PocketNimbus';
     pushRecent(id);
     const m = PW.clear(main());
     const pinBtn = h('button', { type: 'button', class: 'icon-btn pin' + (pins().includes(id) ? ' on' : ''), title: 'Pin to home page', 'aria-pressed': pins().includes(id) },
@@ -219,12 +219,27 @@
   /* ------------------------------------------------------------------ *
    * About
    * ------------------------------------------------------------------ */
+  /** A line on the About page that says whether this device has the whole site stored for offline use. */
+  function offlineNote() {
+    const p = h('p', { class: 'ab-offline' });
+    const paint = (st) => {
+      if (!('serviceWorker' in navigator) || location.protocol === 'file:') { p.textContent = 'Opened from a file on this device, so every tool already works without a connection.'; return; }
+      if (!st) { p.textContent = 'Getting the offline copy ready…'; return; }
+      p.textContent = st.have >= st.total ? 'Ready offline: all ' + st.total + ' files of PocketNimbus are stored on this device, so every tool works with no connection.' : 'Storing PocketNimbus for offline use: ' + st.have + ' of ' + st.total + ' files so far. The Word, Excel and PowerPoint tools already work offline.';
+    };
+    paint(PW.offline);
+    const on = (e) => { if (!p.isConnected) { document.removeEventListener('pw-offline', on); return; } paint(e.detail); };
+    document.addEventListener('pw-offline', on);
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'status' });
+    return p;
+  }
+
   function renderAbout() {
-    document.title = 'About · Pocketnimbus';
+    document.title = 'About · PocketNimbus';
     const m = PW.clear(main());
     const R = PW.REGISTRY, cats = PW.CATEGORIES.filter((c) => R.some((t) => t.cat === c.id));
     const inCat = (id) => R.filter((t) => t.cat === id);
-    const nPdf = R.filter((t) => t.cat === 'pdf').length, nImg = R.length - nPdf;
+    const nPdf = R.filter((t) => t.cat === 'pdf').length, nOff = R.filter((t) => t.cat === 'office').length, nImg = R.length - nPdf - nOff;
     const link = (id, text) => { const t = PW.toolMeta(id); return t ? h('a', { href: '#/t/' + id }, text || t.name) : h('span', null, text || id); };
     const jump = (id) => { const el = document.getElementById('guide-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     const libs = [
@@ -272,10 +287,11 @@
     drawGuide();
 
     m.appendChild(h('section', { class: 'about' },
-      h('p', { class: 'eyebrow' }, h('span', { class: 'dot' }), 'About Pocketnimbus'),
+      h('p', { class: 'eyebrow' }, h('span', { class: 'dot' }), 'About PocketNimbus'),
       (PW.fx ? PW.fx.words : (x) => x)(h('h1', { class: 'hero-title small' }, 'Every tool, ', h('em', null, 'explained.'))),
-      h('p', { class: 'ab-lede' }, 'Pocketnimbus is ' + R.length + ' free tools: ' + nImg + ' for images and ' + nPdf + ' for PDFs. They all run inside your web browser, so your files never leave your device. Below is what each tool does and how to use it.'),
-      h('ul', { class: 'ab-pills' }, ['Free to use', 'Nothing is uploaded', 'No sign-up', 'No watermarks', 'Works offline once open'].map((x) => h('li', null, PW.icon('check', 15), x))),
+      h('p', { class: 'ab-lede' }, 'PocketNimbus is ' + R.length + ' free tools: ' + nImg + ' for images, ' + nPdf + ' for PDFs and ' + nOff + ' for Word, Excel and PowerPoint files. They all run inside your web browser, so your files never leave your device. Below is what each tool does and how to use it.'),
+      h('ul', { class: 'ab-pills' }, ['Free to use', 'Nothing is uploaded', 'No sign-up', 'No watermarks', 'Works offline after your first visit'].map((x) => h('li', null, PW.icon('check', 15), x))),
+      offlineNote(),
 
       h('div', { class: 'about-grid ab-top' },
         h('div', { class: 'prose' },
@@ -399,6 +415,20 @@
     const sw = PW.$('#open-switcher');
     if (sw) sw.addEventListener('click', openSwitcher);
     const y = PW.$('#year'); if (y) y.textContent = new Date().getFullYear();
+    // Offline: a service worker keeps a copy of the site on this device (not over file://, where it is not allowed)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+      if (navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages();
+      navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'offline-status') { PW.offline = e.data; document.dispatchEvent(new CustomEvent('pw-offline', { detail: e.data })); } });
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then((reg) => {
+          const save = navigator.connection && navigator.connection.saveData;
+          setTimeout(() => { if (reg.active) reg.active.postMessage({ type: save ? 'status' : 'warm' }); }, 4000);
+        }).catch(() => {});
+      });
+    }
+    // "Buy me a coffee": shown only once an https address is set in assets/js/support.js
+    const sup = PW.$('#support-link'), supUrl = String(window.PW_SUPPORT_URL || '').trim();
+    if (sup && /^https:\/\/[^\s"'<>]+$/i.test(supUrl)) { sup.href = supUrl; sup.prepend(PW.icon('coffee', 15)); sup.hidden = false; }
     // header shadow on scroll
     const head = PW.$('.site-head');
     const onScroll = () => head && head.classList.toggle('scrolled', window.scrollY > 8);

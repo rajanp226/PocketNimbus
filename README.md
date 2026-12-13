@@ -1,8 +1,8 @@
-# Pocketnimbus
+# PocketNimbus
 
 _Formerly called Pixelwell. The repository keeps its old name for now._
 
-101 image tools and 60 PDF tools that run entirely in your browser. Compress, convert, resize, crop, edit, add effects, make mockups, favicons and GIFs, merge, split, compress, crop, resize and number PDFs, redact, sign, annotate, compare, lock and unlock, present and make booklets, manage attachments, read, organize, date-stamp and snapshot PDFs, count pages and measure page sizes, turn PDFs into JPG, PNG, WebP, text, Markdown, Excel or web pages and Word, PowerPoint, text, Markdown or HTML into PDFs, write on PDFs, check a PDF's version, fonts, structure, colours and what takes up its size, open any PDF in the PDF Studio, generate backgrounds and patterns, remove backgrounds, read or strip metadata, and more. Nothing is uploaded: every image and PDF stays on your device, and the site works offline.
+101 image tools, 60 PDF tools and 6 Office tools that run entirely in your browser. Open, read and edit Word (.docx), Excel (.xlsx, .xls, .ods, .csv) and PowerPoint (.pptx) files. Compress, convert, resize, crop, edit, add effects, make mockups, favicons and GIFs, merge, split, compress, crop, resize and number PDFs, redact, sign, annotate, compare, lock and unlock, present and make booklets, manage attachments, read, organize, date-stamp and snapshot PDFs, count pages and measure page sizes, turn PDFs into JPG, PNG, WebP, text, Markdown, Excel or web pages and Word, PowerPoint, text, Markdown or HTML into PDFs, write on PDFs, check a PDF's version, fonts, structure, colours and what takes up its size, open any PDF in the PDF Studio, generate backgrounds and patterns, remove backgrounds, read or strip metadata, and more. Nothing is uploaded: every image, PDF and Office file stays on your device, and the site works offline after the first visit.
 
 - Plain HTML, CSS and JavaScript. No build step, no server code, no tracking, no network requests.
 - Every library is bundled in `vendor/` with its licence.
@@ -28,10 +28,21 @@ It is a static site, so any static host works. Upload the whole folder as it is.
 
 Links use the `#/t/<tool-id>` form, so no server rewrites are needed.
 
+## Offline and on the home screen
+
+After the first visit over https, a service worker (`sw.js`) keeps a copy of the whole site on the device: the page, the Word, Excel and PowerPoint tools and their libraries first, then every other tool and library in the background while the page is idle. After that the site opens and every tool works with no connection. The About page shows how much is stored. On a phone, "Add to Home Screen" (Safari's Share menu, or Chrome's menu) installs it like an app, using `manifest.webmanifest` and the icons in `assets/img/`.
+
+`sw.js` is generated: after changing any file the site serves, run `node scripts/build-sw.mjs` so browsers pick up the new version (each version replaces the old copy once every tab of the old one is closed). Opening `index.html` straight from disk does not use the service worker, but works offline anyway because every file is already local. With Data Saver turned on, only the first part (the page and the Office tools) is stored.
+
+## Buy me a coffee link
+
+The footer has a "Buy me a coffee" link that stays hidden until you set its address. Open `assets/js/support.js`, put your page between the quotes (for example `window.PW_SUPPORT_URL = 'https://buymeacoffee.com/yourname';`), then run `node scripts/build-sw.mjs` and publish. It is a plain link, so nothing is loaded from Buy Me a Coffee and the site still works offline.
+
 ## The tools
 
 | Group | Tools |
 |---|---|
+| Office documents | Word Editor, Excel Editor, PowerPoint Editor, Word Viewer, Excel Viewer, PowerPoint Viewer |
 | Optimize and batch | Image Compressor, Image Converter, Image Resizer, Batch Processor, Images to PDF, GIF Maker, GIF Frame Extractor, Image to Base64, Image Optimizer, Batch Resize, Batch Convert, Batch Compress, Batch Rotate, Batch Crop to Ratio, Rotate Flip and Crop |
 | PDF tools | Merge PDF, Split PDF, Compress PDF, Rotate PDF Pages, Delete PDF Pages, Reorder PDF Pages, Extract PDF Pages, Add Page Numbers, Watermark PDF, PDF to Text, Header and Footer, Remove PDF Metadata, Crop PDF, Add PDF Margins, Resize PDF Pages, N-up PDF, Interleave PDFs, Delete Blank Pages, Flatten PDF, Text to PDF, Reverse PDF, Odd or Even Pages, Duplicate PDF Pages, Bates Numbering, PDF Word Counter, PDF Info, PDF Booklet, Markdown to PDF, Redact PDF, Sign PDF, Protect PDF, Unlock PDF, Restrict PDF, Change PDF Password, Compare PDFs, Annotate PDF, HTML to PDF, PDF to HTML, PDF Attachments, PDF Presentation, PDF to JPG, PDF to PNG, PDF to WebP, PDF Viewer, Organize PDF, Add Date to PDF, PDF Screenshot, PDF Page Counter, PDF Page Sizes, Word to PDF |
 | Formats and PDF | JPG to PNG, PNG to JPG, JPG to WebP, PNG to WebP, WebP to JPG, WebP to PNG, AVIF to JPG, AVIF to PNG, BMP to PNG, GIF to PNG, SVG to PNG, PDF to Images, Extract Images from PDF |
@@ -66,11 +77,16 @@ tools/<id>.js         one file per tool
 tools/_pdf-kit.js     shared code for the PDF tools (page grid, previews, text and page placement)
 tools/_pdf-crypt.js   PDF password locking and unlocking (RC4 and AES), used by the password tools
 tools/_pdf-pages-out.js  shared code for PDF to JPG, PDF to PNG and PDF to WebP
+tools/_office-kit.js  shared code for the Word, Excel and PowerPoint tools (reading and writing Office files)
+tools/word-editor.js, excel-editor.js, powerpoint-editor.js  each holds an editor and its read-only viewer
+sw.js                 the service worker for offline use (generated by scripts/build-sw.mjs)
+manifest.webmanifest  name and icons for "Add to Home Screen"
+assets/js/support.js  the address for the Buy me a coffee link (empty hides it)
 tools/_pdf-scan.js    reads a PDF's insides for the Version, Fonts, Structure, Colour Space and Size tools
 vendor/               bundled libraries and fonts, each with its licence
 tests/                headless tests for every tool
 docs/TOOL-GUIDE.md    how to write a tool
-run.bat, scripts/     local servers and the icon build script
+run.bat, scripts/     local servers, the icon build script and the service worker build script
 ```
 
 ## Add a tool
@@ -79,6 +95,7 @@ run.bat, scripts/     local servers and the icon build script
 2. Create `tools/<id>.js`. Most tools are a few dozen lines with `PW.simpleTool`; see `docs/TOOL-GUIDE.md` and the reference tools `tools/vignette.js` and `tools/image-crop.js`.
 3. Add a one-line "how to use" to `assets/js/guide.js`, so the tool shows up properly in the tool guide on the About page.
 4. If you used new icons, rebuild the icon file: `npm i lucide-static` somewhere, then `node scripts/build-icons.mjs <path to lucide-static/icons>`.
+5. Run `node scripts/build-sw.mjs` so the new tool is stored for offline use.
 
 ## Tests
 
@@ -95,6 +112,12 @@ The runner loads the real site in jsdom with a real canvas. For every tool it tr
 
 Current Chrome, Edge, Firefox and Safari. PDF pages are drawn with pdf.js and PDFs are edited with pdf-lib. Password-locked PDFs can be read by PDF to Text and PDF to Images if you know the password, but the editing tools cannot change them. Page numbers and watermarks use the standard PDF fonts, which cover Latin letters only; a PDF that relies on fonts it does not embed is drawn with your system's fonts. Webcam Photo needs camera permission and a secure page (https or localhost, which run.bat gives you). AVIF export appears only in browsers that can encode it (Chrome and Edge at the time of writing); WebP export is not available in older Safari versions. The site hides formats your browser cannot save.
 
+### Office files
+
+- **Word:** opens .docx (not old .doc). Saving keeps the original file and rewrites only the body text, so headers, footers, page size, margins, styles, footnotes, equations and shapes stay as they were. Text, bold, italic, underline, strikethrough, colours, highlight, sizes, headings, lists, alignment, links, tables, pictures and page breaks survive the round trip. Comments are not shown and lose their place in the text when you save, and tracked changes are saved as accepted.
+- **Excel:** opens .xlsx, .xlsm, .xls, .ods and .csv with the bundled SheetJS library. When you only change cells in an .xlsx, the edited cells are written straight into the original file, so fonts, colours, borders, charts, pictures and macros stay. Inserting or deleting rows, columns or sheets saves a fresh file with values, formulas, number formats, widths and merged cells, but without fonts, colours, borders or charts. About 50 common functions (SUM, AVERAGE, IF, VLOOKUP, SUMIF, ROUND, text and date functions) are worked out live; other formulas are kept and Excel works them out when the file is opened.
+- **PowerPoint:** opens .pptx. Slides are drawn with their backgrounds, theme colours, shapes, text, bullets, pictures and tables; charts and SmartArt show as grey boxes but stay in the file. Editing changes text, adds text boxes and duplicates, reorders or deletes slides. Saving writes into the original file, so animations, transitions, notes and charts are kept. Edited text keeps the look of the words around it.
+
 ## Credits and licences
 
-Pocketnimbus's own code is released under the MIT licence (see `LICENSE`). Bundled third-party software and fonts keep their own licences, listed in `THIRD_PARTY.md`.
+PocketNimbus's own code is released under the MIT licence (see `LICENSE`). Bundled third-party software and fonts keep their own licences, listed in `THIRD_PARTY.md`.

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pocketnimbus look: cool cloud-light theme, gradient accents and motion.
+   PocketNimbus look: cool cloud-light theme, gradient accents and motion.
    Loaded after style.css; it only changes presentation.
    ========================================================================== */
 :root {
@@ -228,3 +228,5 @@ body::before, body::after { display: none; }
 .cat-chip { flex: 0 0 auto; min-width: max-content; padding: 8px 14px 8px 12px; }
 .cat-chip:hover { transform: none; }
 .cat-chip .n { flex: none; margin: 0; }
+
+.ab-offline { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
