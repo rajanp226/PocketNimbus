@@ -22,7 +22,7 @@
     { id: 'generate', name: 'Generators', short: 'Generate', icon: 'wallpaper', tint: 'ochre', blurb: 'Backgrounds, gradients, patterns and textures from scratch.' },
     { id: 'media', name: 'Audio & video', short: 'Media', icon: 'clapperboard', tint: 'plum', blurb: 'Trim, convert and tune sound, turn videos into GIFs and frames, record your screen, voice or camera.' },
     { id: 'files', name: 'Files & archives', short: 'Files', icon: 'files', tint: 'pine', blurb: 'ZIP files, checksums, encryption, renaming and a look inside any file.' },
-    { id: 'business', name: 'Business', short: 'Business', icon: 'chart-no-axes-column', tint: 'ochre', blurb: 'Invoices, receipts and quotes as PDFs, plus calculators for prices, pay, loans and ads.' },
+    { id: 'business', name: 'Business', short: 'Business', icon: 'chart-no-axes-column', tint: 'ochre', blurb: 'Invoices, receipts and quotes as PDFs, QR codes and barcodes, plus calculators for prices, pay, loans and ads.' },
     { id: 'dev', name: 'Developer tools', short: 'Developer', icon: 'code', tint: 'sky', blurb: 'Test web APIs and work with requests.' },
   ];
 
@@ -327,6 +327,9 @@
     ['interest-calculator', 'Interest Calculator', 'business', 'chart-spline', 'Simple and compound interest side by side.', 'simple compound interest calculator savings growth'],
     ['amount-in-words', 'Amount in Words', 'business', 'pen', 'Write a number out in words, for cheques and contracts.', 'amount in words number to words cheque check writer'],
     ['utm-builder', 'UTM Builder', 'business', 'link', 'Add campaign tracking tags to a link.', 'utm builder campaign url tracking google analytics source medium'],
+    ['qr-generator', 'QR Generator', 'business', 'scan', 'QR codes for links, text, Wi-Fi, email, phone numbers and contacts.', 'qr code generator link url wifi email phone sms text scan png svg'],
+    ['vcard-qr', 'vCard QR', 'business', 'circle-user', 'A QR code that saves your contact details to a phone.', 'vcard qr contact card business card phone save scan'],
+    ['barcode-generator', 'Barcode Generator', 'business', 'scan-line', 'Code 128, EAN-13 and UPC-A barcodes as SVG or PNG.', 'barcode generator code 128 ean 13 upc a label sku product svg png'],
 
     // Developer
     ['api-tester', 'API Tester', 'dev', 'square-terminal', 'Send web requests, keep them in collections and test the responses.', 'api rest http request client curl json graphql collection environment test endpoint webhook openapi swagger'],
