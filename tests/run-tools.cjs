@@ -151,6 +151,8 @@ async function main() {
           await api.load(sample, sample ? null : sources[def.testSample || 'photo.jpg']);
           await helpers.sleep(def.mountWait || 400);
           rec.mount = host.querySelector('canvas, .out-card, textarea, table, [data-output]') ? 'ok' : 'no output shown';
+          // Video tools need a real video, which this test browser can't play: check the drop screen instead.
+          if (def.needsVideo && rec.mount !== 'ok') rec.mount = /Choose a video/.test(host.textContent) ? 'ok (drop screen; video checks below)' : 'no drop screen';
         } else rec.mount = 'mounted (no load api)';
       } catch (e) { rec.mount = 'error: ' + e.message; }
 

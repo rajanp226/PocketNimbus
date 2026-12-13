@@ -341,7 +341,9 @@
           h('ul', null,
             h('li', null, 'Very large images are previewed at a lighter size while you edit, then saved at full resolution.'),
             h('li', null, 'PDF tools keep the real text of your pages, except Redact PDF, which turns pages into pictures on purpose so nothing hidden is left.'),
-            h('li', null, 'Password limits on printing or copying are respected by most PDF apps, but not all of them.'))),
+            h('li', null, 'Password limits on printing or copying are respected by most PDF apps, but not all of them.'),
+            h('li', null, 'Video tools that make a new file play the clip through once, so they take about as long as the part you picked. Keep the tab open and in front while they work.'),
+            h('li', null, 'Chrome, Edge and Firefox save new videos as WebM (newer Chrome also MP4); Safari saves MP4. Screen Recorder needs a computer, because phones don’t let web pages record the screen.'))),
         h('div', { class: 'credits' },
           h('h2', null, 'Open-source credits'),
           h('ul', { class: 'credit-list' }, libs.map(([n, l, d, p]) => h('li', null, h('div', null, h('b', null, n), h('span', null, d)), h('a', { href: p, class: 'mono' }, l))))))));
