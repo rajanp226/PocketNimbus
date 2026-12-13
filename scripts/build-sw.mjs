@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const walk = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(dir + '/' + d.name) : [dir + '/' + d.name]));
 const skip = /(\.md|\.txt|LICENSE[^/]*|\.map)$/i;
-const all = ['index.html', 'manifest.webmanifest', ...walk('assets'), ...walk('tools'), ...walk('vendor')].filter((f) => !skip.test(f)).sort();
+const all = ['index.html', 'manifest.webmanifest', ...walk('assets'), ...walk('tools'), ...walk('vendor'), ...walk('legal')].filter((f) => !skip.test(f)).sort();
 
 // Cached on the first visit before anything else: the page itself, its styles and scripts, fonts,
 // and the Word, Excel and PowerPoint tools with the libraries they use.
