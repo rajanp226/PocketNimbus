@@ -102,7 +102,7 @@ main.enter { animation: pageIn .5s var(--ease) both; }
 .site-foot { border-top: 1px solid var(--line); background: var(--paper-2); }
 .foot-inner { max-width: var(--maxw); margin: 0 auto; padding: 36px 24px 40px; display: grid; grid-template-columns: 1fr auto; gap: 12px 40px; }
 .foot-brand p { margin: 6px 0 0; color: var(--muted); max-width: 46ch; }
-.foot-links { display: flex; gap: 18px; align-items: flex-start; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: flex-start; }
 .foot-links a { color: var(--ink-2); text-decoration: none; }
 .foot-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .foot-note { grid-column: 1 / -1; margin: 18px 0 0; color: var(--faint); font-size: 13px; }
