@@ -19,6 +19,7 @@ const core = ['./', ...all.filter(isCore)], rest = all.filter((f) => !isCore(f))
 
 const hash = crypto.createHash('sha256');
 for (const f of all) { hash.update(f); hash.update(fs.readFileSync(path.join(root, f))); }
+hash.update(fs.readFileSync(path.join(root, 'scripts/sw-template.js')));
 const version = hash.digest('hex').slice(0, 12);
 
 const tmpl = fs.readFileSync(path.join(root, 'scripts/sw-template.js'), 'utf8');
