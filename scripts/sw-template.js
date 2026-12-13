@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
     // pages: try the network first so updates show up, and fall back to the stored copy
     event.respondWith((async () => {
       const c = await caches.open(CACHE);
-      const stored = async () => (await c.match('./')) || (await c.match('index.html'));
+      const stored = async () => (await c.match(req, { ignoreSearch: true })) || (await c.match('./')) || (await c.match('index.html'));
       try {
         // a very slow connection falls back to the stored page after 4 seconds
         const r = await Promise.race([fetch(req), new Promise((res, rej) => setTimeout(() => rej(new Error('slow')), 4000))]);
