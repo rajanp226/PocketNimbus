@@ -23,6 +23,7 @@
     { id: 'media', name: 'Audio & video', short: 'Media', icon: 'clapperboard', tint: 'plum', blurb: 'Trim, convert and tune sound, turn videos into GIFs and frames, record your screen, voice or camera.' },
     { id: 'files', name: 'Files & archives', short: 'Files', icon: 'files', tint: 'pine', blurb: 'ZIP files, checksums, encryption, renaming and a look inside any file.' },
     { id: 'business', name: 'Business', short: 'Business', icon: 'chart-no-axes-column', tint: 'ochre', blurb: 'Invoices, receipts and quotes as PDFs, QR codes and barcodes, plus calculators for prices, pay, loans and ads.' },
+    { id: 'social', name: 'Social media', short: 'Social', icon: 'share', tint: 'plum', blurb: 'Count, split and tidy posts, clean links, and pull out hashtags and handles.' },
     { id: 'dev', name: 'Developer tools', short: 'Developer', icon: 'code', tint: 'sky', blurb: 'Test web APIs and work with requests.' },
   ];
 
@@ -330,6 +331,17 @@
     ['qr-generator', 'QR Generator', 'business', 'scan', 'QR codes for links, text, Wi-Fi, email, phone numbers and contacts.', 'qr code generator link url wifi email phone sms text scan png svg'],
     ['vcard-qr', 'vCard QR', 'business', 'circle-user', 'A QR code that saves your contact details to a phone.', 'vcard qr contact card business card phone save scan'],
     ['barcode-generator', 'Barcode Generator', 'business', 'scan-line', 'Code 128, EAN-13 and UPC-A barcodes as SVG or PNG.', 'barcode generator code 128 ean 13 upc a label sku product svg png'],
+    // Social media
+    ['social-character-counter', 'Social Character Counter', 'social', 'whole-word', 'Check a post against the limits on X, Threads, Instagram, LinkedIn and more.', 'character count counter limit twitter x tweet threads bluesky instagram linkedin tiktok youtube length words'],
+    ['thread-splitter', 'Thread Splitter', 'social', 'list-ordered', 'Split a long draft into numbered posts that each fit.', 'thread splitter tweetstorm twitter x threads bluesky mastodon long post split numbered'],
+    ['caption-formatter', 'Caption Formatter', 'social', 'captions', 'Tidy a caption and gather its hashtags at the end.', 'caption formatter instagram tidy clean hashtags spacing format post'],
+    ['line-break-formatter', 'Line Break Formatter', 'social', 'align-left', 'Keep the blank lines in a caption when Instagram would remove them.', 'line break formatter instagram spacing blank lines invisible character caption paragraphs'],
+    ['hashtag-formatter', 'Hashtag Formatter', 'social', 'hash', 'Turn a list of words into clean, unique hashtags.', 'hashtag formatter generator list dedupe lowercase instagram tiktok tags'],
+    ['url-cleaner', 'Link Cleaner', 'social', 'link', 'Remove tracking tags from links before you share them.', 'url cleaner link clean remove tracking utm fbclid gclid si share privacy'],
+    ['extract-hashtags', 'Extract Hashtags', 'social', 'hash', 'Pull every unique hashtag out of posts or captions.', 'extract hashtags find list pull unique tags posts captions'],
+    ['extract-mentions', 'Extract Mentions', 'social', 'circle-user', 'Pull every unique @handle out of posts or comments.', 'extract mentions handles usernames at find list unique'],
+    ['fancy-text', 'Fancy Text', 'social', 'sparkles', 'Bold, italic, cursive, bubble, strikethrough and more Unicode styles to copy.', 'fancy text generator bold italic cursive script bubble circled small caps strikethrough underline font unicode instagram bio'],
+    ['upside-down-text', 'Upside Down Text', 'social', 'flip-vertical-2', 'Flip text upside down or mirror it.', 'upside down text flip reverse mirror backwards unicode'],
 
     // Developer
     ['api-tester', 'API Tester', 'dev', 'square-terminal', 'Send web requests, keep them in collections and test the responses.', 'api rest http request client curl json graphql collection environment test endpoint webhook openapi swagger'],

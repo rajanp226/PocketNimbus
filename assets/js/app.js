@@ -196,6 +196,10 @@
       h('section', { class: 'tool-foot reveal' },
         h('div', { class: 'how' },
           h('h2', null, 'How it works'),
+          meta.cat === 'social' ? h('ol', null,
+            h('li', null, h('b', null, 'Paste your text. '), 'Type it or paste a post, caption or list. An example shows you what it does.'),
+            h('li', null, h('b', null, 'Check it. '), 'The result updates as you type. Options are in the side panel.'),
+            h('li', null, h('b', null, 'Copy it. '), 'Tap copy and paste it into your app. Nothing is uploaded.')) :
           meta.cat === 'business' ? h('ol', null,
             h('li', null, h('b', null, 'Fill it in. '), 'Type your numbers or details. Example values show you where things go.'),
             h('li', null, h('b', null, 'Check it. '), 'Results and previews update as you type.'),
