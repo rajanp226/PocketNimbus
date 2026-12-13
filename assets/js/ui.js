@@ -60,13 +60,13 @@
     const input = h('input', { type: 'file', accept: o.accept || 'image/*', multiple: !!o.multiple, hidden: true,
       onChange: () => { if (input.files.length) o.onFiles(Array.from(input.files)); input.value = ''; } });
     const choose = h('button', { class: 'btn btn-primary btn-lg', type: 'button', onClick: () => input.click() },
-      PW.icon('upload', 18), o.multiple ? 'Choose images' : 'Choose an image');
+      PW.icon('upload', 18), o.chooseLabel || (o.multiple ? 'Choose images' : 'Choose an image'));
     const sampleBtn = o.sample === false ? null : h('button', { class: 'btn btn-ghost', type: 'button',
       onClick: async () => {
         if (o.onSample) return o.onSample();
         if (!o.multiple) return o.onFiles(null, PW.sampleImage());
         for (let i = 0; i < 3; i++) await o.onFiles(null, PW.sampleImage(1200, 800, i));
-      } }, o.multiple ? 'or try samples' : 'or try a sample');
+      } }, o.sampleLabel || (o.multiple ? 'or try samples' : 'or try a sample'));
     const zone = h('div', { class: 'dropzone', tabindex: '0', role: 'button', 'aria-label': o.title || 'Choose an image' },
       h('div', { class: 'dz-art', 'aria-hidden': 'true' },
         h('span', { class: 'dz-card c1' }), h('span', { class: 'dz-card c2' }),
@@ -694,7 +694,7 @@
   PW.shell = function (root, o) {
     o = o || {};
     const sh = { root, items: [], ws: null, stage: null };
-    const dz = ui.dropzone({ multiple: o.multiple, accept: o.accept, title: o.title, hint: o.hint, icon: o.icon, sample: o.sample,
+    const dz = ui.dropzone({ multiple: o.multiple, accept: o.accept, title: o.title, hint: o.hint, icon: o.icon, sample: o.sample, chooseLabel: o.chooseLabel, sampleLabel: o.sampleLabel, onSample: o.onSample,
       onFiles: (files, sample) => sh.load(files, sample) });
     sh.dz = dz;
     function build() {

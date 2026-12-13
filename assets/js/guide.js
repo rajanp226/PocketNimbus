@@ -178,6 +178,29 @@
     'powerpoint-editor': 'Drop a .pptx, tap any text on a slide to change it, move, copy or delete slides, add text boxes, present, then save as .pptx.',
     'powerpoint-viewer': 'Drop a .pptx to see every slide with its notes, then press Present for a full screen slide show (arrow keys or taps).',
     'word-to-pdf': 'Drop a .docx file, check the preview, pick paper, font and margins, then download. Older .doc files need saving as .docx first.',
+    // Audio & video
+    'audio-trimmer': 'Drop a sound file, drag the start and end on the waveform or type the times, play the part, then save it.',
+    'audio-converter': 'Drop one or more sound files, pick WAV or a smaller format your browser can make, then download.',
+    'extract-audio': 'Drop a video, check the sound plays, then save it as a WAV file.',
+    'audio-speed': 'Drop a sound file and slide the speed; pitch moves with it, like a record player. Then download.',
+    'audio-tempo': 'Drop a sound file and slide the tempo; it gets faster or slower but keeps its pitch.',
+    'audio-pitch': 'Drop a sound file and move it up or down in semitones; the length stays the same.',
+    'audio-volume': 'Drop a sound file, set the gain in dB or percent, watch the peak meter so it does not clip, then download.',
+    'audio-fade': 'Drop a sound file, set how long the fade in and fade out last and their shape, then download.',
+    'normalize-audio': 'Drop one or more sound files, pick a peak or loudness target, then download them evened out.',
+    'reverse-audio': 'Drop a sound file, play it backwards, then download.',
+    'stereo-to-mono': 'Drop a stereo file, mix both sides or keep just the left or right, then download a mono file.',
+    'remove-silence': 'Drop a recording, set how quiet counts as silence and how long a gap must be, check the result and download.',
+    'audio-joiner': 'Drop sound files, drag them into order, add a gap or crossfade, then save one file.',
+    'audio-waveform': 'Drop a sound file, pick colours and a style, then save the waveform as PNG or SVG.',
+    'audio-inspector': 'Drop a sound or video file to see its length, sample rate, channels, peak and loudness; copy or save the report.',
+    'audio-spectrogram': 'Drop a sound file to see its frequencies over time; switch to a log scale for music and save the picture.',
+    'tone-generator': 'Pick a wave and a frequency, press Play, then download a WAV of the length you set.',
+    'noise-generator': 'Pick white, pink or brown noise, press Play, then download a WAV.',
+    'frequency-sweep': 'Set start and end frequencies and the time, press Play, then download the sweep.',
+    'dtmf-generator': 'Tap the keypad to hear phone tones, or type a number and download it as a WAV.',
+    'binaural-beats': 'Put on headphones, set a base tone and the beat, press Play, then download if you want a file.',
+    'metronome': 'Set the tempo or tap it, pick beats per bar, press Start. Space starts and stops, T taps.',
     // Generators
     'background-generator': 'Pick colours and a style, set the size, then download.',
     'mesh-gradient-generator': 'Pick a palette, adjust blend and softness, set the size, then download.',
@@ -188,6 +211,7 @@
   /** A general line for a tool that has no line of its own yet. */
   PW.GUIDE_FALLBACK = {
     pdf: 'Drop a PDF, choose your settings, then download.',
+    media: 'Drop a sound or video file, choose your settings, then download.',
     generate: 'Pick your settings, then download.',
     _: 'Drop an image, choose your settings, then download.',
   };

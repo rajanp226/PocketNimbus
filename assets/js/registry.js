@@ -20,6 +20,7 @@
     { id: 'text', name: 'Text & fun', short: 'Text', icon: 'type', tint: 'ochre', blurb: 'Captions, memes, watermarks and ASCII art.' },
     { id: 'privacy', name: 'Inspect & privacy', short: 'Privacy', icon: 'shield-check', tint: 'sky', blurb: 'See what a file reveals, and hide it.' },
     { id: 'generate', name: 'Generators', short: 'Generate', icon: 'wallpaper', tint: 'ochre', blurb: 'Backgrounds, gradients, patterns and textures from scratch.' },
+    { id: 'media', name: 'Audio & video', short: 'Media', icon: 'clapperboard', tint: 'plum', blurb: 'Trim, convert and tune sound, turn videos into GIFs and frames, record your screen, voice or camera.' },
     { id: 'dev', name: 'Developer tools', short: 'Developer', icon: 'code', tint: 'sky', blurb: 'Test web APIs and work with requests.' },
   ];
 
@@ -238,6 +239,30 @@
 
     // Edit
     ['webcam-photo', 'Webcam Photo', 'edit', 'webcam', 'Take a photo with your camera, with timer and filters.', 'webcam camera selfie photo capture'],
+
+    // Audio & video
+    ['audio-trimmer', 'Audio Trimmer', 'media', 'scissors', 'Keep one part of a sound file, or cut it out, with fades.', 'audio trim cut mp3 wav clip ringtone shorten crop sound'],
+    ['audio-converter', 'Audio Converter', 'media', 'repeat-2', 'Turn MP3, M4A, OGG or FLAC into WAV, with the rate and channels you need.', 'audio convert mp3 to wav m4a ogg flac sample rate format'],
+    ['extract-audio', 'Extract Audio', 'media', 'audio-lines', 'Take the sound out of a video and save it as WAV.', 'extract audio from video mp4 to wav sound track rip'],
+    ['audio-speed', 'Audio Speed', 'media', 'gauge', 'Play a sound faster or slower, pitch moving with it.', 'audio speed up slow down playback rate faster slower'],
+    ['audio-tempo', 'Audio Tempo', 'media', 'timer', 'Change the tempo and keep the pitch.', 'audio tempo time stretch slow down keep pitch practice bpm'],
+    ['audio-pitch', 'Audio Pitch Shift', 'media', 'music', 'Raise or lower the pitch by semitones, same length.', 'audio pitch shift key transpose semitone higher lower voice'],
+    ['audio-volume', 'Audio Volume', 'media', 'volume-2', 'Make a sound louder or quieter without clipping.', 'audio volume louder quieter gain boost amplify decibel'],
+    ['audio-fade', 'Audio Fade', 'media', 'trending-up', 'Fade a sound in at the start and out at the end.', 'audio fade in fade out smooth start end'],
+    ['normalize-audio', 'Normalize Audio', 'media', 'chart-no-axes-column', 'Bring a sound to a set peak or average level.', 'normalize audio loudness level peak rms podcast'],
+    ['reverse-audio', 'Reverse Audio', 'media', 'rewind', 'Play a sound backwards and save it.', 'reverse audio backwards backward sound'],
+    ['stereo-to-mono', 'Stereo to Mono', 'media', 'merge', 'Mix both sides into one, or keep only left or right.', 'stereo to mono channels left right mix downmix'],
+    ['remove-silence', 'Remove Silence', 'media', 'volume-x', 'Take the quiet gaps out of a recording.', 'remove silence trim pauses gaps quiet podcast voice'],
+    ['audio-joiner', 'Audio Joiner', 'media', 'combine', 'Join sound files into one, with gaps or crossfades.', 'audio join merge combine concatenate mp3 wav crossfade'],
+    ['audio-waveform', 'Audio Waveform', 'media', 'audio-waveform', 'Turn a sound into a waveform picture, PNG or SVG.', 'audio waveform image picture png svg podcast visual'],
+    ['audio-inspector', 'Audio Inspector', 'media', 'scan-search', 'Length, rate, channels, levels, clipping and pitch of a sound.', 'audio info inspector details sample rate bitrate peak level clipping'],
+    ['audio-spectrogram', 'Audio Spectrogram', 'media', 'chart-spline', 'See which frequencies sound when, and save it as PNG.', 'audio spectrogram spectrum frequency fft analyzer'],
+    ['tone-generator', 'Tone Generator', 'media', 'audio-waveform', 'Play or save a tone from 20 Hz to 20 kHz.', 'tone generator frequency sine square hz test sound beep'],
+    ['noise-generator', 'Noise Generator', 'media', 'waves', 'White, pink and brown noise to play or save.', 'noise generator white pink brown sleep focus static'],
+    ['frequency-sweep', 'Frequency Sweep', 'media', 'chart-spline', 'A tone that glides from low to high to test speakers.', 'frequency sweep chirp speaker test hearing range'],
+    ['dtmf-generator', 'DTMF Generator', 'media', 'phone', 'The tones of a phone keypad, for any digits.', 'dtmf phone keypad tones dial touch tone'],
+    ['binaural-beats', 'Binaural Beats', 'media', 'headphones', 'A slightly different tone in each ear, for headphones.', 'binaural beats alpha theta delta focus relax headphones'],
+    ['metronome', 'Metronome', 'media', 'timer', 'A steady click with accents, tap tempo and a click track.', 'metronome bpm tempo click beat tap practice'],
 
     // Developer
     ['api-tester', 'API Tester', 'dev', 'square-terminal', 'Send web requests, keep them in collections and test the responses.', 'api rest http request client curl json graphql collection environment test endpoint webhook openapi swagger'],

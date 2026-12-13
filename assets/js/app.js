@@ -67,7 +67,7 @@
     const results = h('div', { class: 'home-results' });
     const chips = h('nav', { class: 'cat-chips', 'aria-label': 'Categories' });
 
-    const nPdf = PW.REGISTRY.filter((t) => t.cat === 'pdf').length, nOff = PW.REGISTRY.filter((t) => t.cat === 'office').length;
+    const nPdf = PW.REGISTRY.filter((t) => t.cat === 'pdf').length, nOff = PW.REGISTRY.filter((t) => t.cat === 'office').length, nMedia = PW.REGISTRY.filter((t) => t.cat === 'media').length;
     const title = h('h1', { class: 'hero-title' }, 'Every file chore, ', h('em', null, 'handled'), ' in your browser.');
     const statNum = (n) => { const b = h('b', null, '0'); b.dataset.n = n; return b; };
     const popular = ['image-compress', 'remove-background', 'image-resize', 'pdf-merge', 'pdf-compress', 'pdf-to-jpg']
@@ -90,15 +90,16 @@
       h('div', { class: 'hero-copy' },
         h('p', { class: 'eyebrow' }, h('span', { class: 'dot' }), PW.REGISTRY.length + ' tools · works offline · nothing uploaded'),
         PW.fx ? PW.fx.words(title) : title,
-        h('p', { class: 'hero-sub' }, 'Compress, convert, retouch and cut out images. Merge, split, sign and convert PDFs. It all runs on this device, so your files never leave it and there is nothing to sign up for.'),
+        h('p', { class: 'hero-sub' }, 'Compress, convert, retouch and cut out images. Merge, split, sign and convert PDFs. Trim and convert sound and video. It all runs on this device, so your files never leave it and there is nothing to sign up for.'),
         h('label', { class: 'search' }, PW.icon('search', 20), input, h('kbd', null, '/'), count),
         smart ? smart.el : null,
         popular.length ? h('div', { class: 'nb-pop' }, h('span', null, 'Popular:'), popular.map((t) => h('a', { href: '#/t/' + t.id }, t.name))) : null,
         h('div', { class: 'nb-stats' },
           h('div', { class: 'nb-stat nb-in' }, statNum(PW.REGISTRY.length), h('span', null, 'free tools')),
-          h('div', { class: 'nb-stat nb-in', style: { '--d': '80ms' } }, statNum(PW.REGISTRY.length - nPdf - nOff), h('span', null, 'for images')),
+          h('div', { class: 'nb-stat nb-in', style: { '--d': '80ms' } }, statNum(PW.REGISTRY.length - nPdf - nOff - nMedia), h('span', null, 'for images')),
           h('div', { class: 'nb-stat nb-in', style: { '--d': '160ms' } }, statNum(nPdf + nOff), h('span', null, 'for PDFs and Office files')),
-          h('div', { class: 'nb-stat nb-in', style: { '--d': '240ms' } }, h('b', null, '0'), h('span', null, 'files uploaded')))),
+          nMedia ? h('div', { class: 'nb-stat nb-in', style: { '--d': '240ms' } }, statNum(nMedia), h('span', null, 'for audio and video')) : null,
+          h('div', { class: 'nb-stat nb-in', style: { '--d': '320ms' } }, h('b', null, '0'), h('span', null, 'files uploaded')))),
       tiles);
 
     const cats = [{ id: 'all', short: 'All tools', icon: 'layout-grid' }].concat(PW.CATEGORIES);
@@ -239,7 +240,7 @@
     const m = PW.clear(main());
     const R = PW.REGISTRY, cats = PW.CATEGORIES.filter((c) => R.some((t) => t.cat === c.id));
     const inCat = (id) => R.filter((t) => t.cat === id);
-    const nPdf = R.filter((t) => t.cat === 'pdf').length, nOff = R.filter((t) => t.cat === 'office').length, nImg = R.length - nPdf - nOff;
+    const nPdf = R.filter((t) => t.cat === 'pdf').length, nOff = R.filter((t) => t.cat === 'office').length, nMedia = R.filter((t) => t.cat === 'media').length, nImg = R.length - nPdf - nOff - nMedia;
     const link = (id, text) => { const t = PW.toolMeta(id); return t ? h('a', { href: '#/t/' + id }, text || t.name) : h('span', null, text || id); };
     const jump = (id) => { const el = document.getElementById('guide-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     const libs = [
@@ -289,7 +290,7 @@
     m.appendChild(h('section', { class: 'about' },
       h('p', { class: 'eyebrow' }, h('span', { class: 'dot' }), 'About PocketNimbus'),
       (PW.fx ? PW.fx.words : (x) => x)(h('h1', { class: 'hero-title small' }, 'Every tool, ', h('em', null, 'explained.'))),
-      h('p', { class: 'ab-lede' }, 'PocketNimbus is ' + R.length + ' free tools: ' + nImg + ' for images, ' + nPdf + ' for PDFs and ' + nOff + ' for Word, Excel and PowerPoint files. They all run inside your web browser, so your files never leave your device. Below is what each tool does and how to use it.'),
+      h('p', { class: 'ab-lede' }, 'PocketNimbus is ' + R.length + ' free tools: ' + nImg + ' for images, ' + nPdf + ' for PDFs, ' + nOff + ' for Word, Excel and PowerPoint files and ' + nMedia + ' for audio and video. They all run inside your web browser, so your files never leave your device. Below is what each tool does and how to use it.'),
       h('ul', { class: 'ab-pills' }, ['Free to use', 'Nothing is uploaded', 'No sign-up', 'No watermarks', 'Works offline after your first visit'].map((x) => h('li', null, PW.icon('check', 15), x))),
       offlineNote(),
 
