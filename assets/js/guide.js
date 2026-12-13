@@ -169,6 +169,7 @@
     'pdf-size-analyzer': 'Drop a PDF to see how much of its size is pictures, fonts and page content, the biggest items and tips to shrink it.',
     'pdf-studio': 'Drop a PDF to see its pages and key facts, then press any tool button to open it there with the file already loaded.',
     'powerpoint-to-pdf': 'Drop a .pptx file, check the slide previews, turn on slide numbers if you like and download the PDF.',
+    'api-tester': 'Pick a method, type an address and press Send. Add parameters, headers, auth and a body below it, save requests into collections, and switch environments for {{variables}}. Requests go straight from your browser, so the API has to allow calls from web pages (CORS).',
     'pdf-editor': 'Drop a PDF, pick Text, Signature, Tick, Cross, White box or Highlight, click or drag on the page to place it, then download.',
     'word-editor': 'Drop a .docx or start a blank page, type and format with the toolbar (styles, lists, tables, pictures), then save as .docx. It works offline.',
     'word-viewer': 'Drop a .docx to read it with its own fonts, headings, tables and pictures, then print it or switch to editing.',
