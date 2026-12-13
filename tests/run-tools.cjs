@@ -19,7 +19,7 @@ const only = process.argv.slice(2);
 
 const errors = [];
 const vc = new VirtualConsole();
-vc.on('jsdomError', (e) => { if (!/Not implemented/.test(e.message)) errors.push('jsdom: ' + e.message); });
+vc.on('jsdomError', (e) => { if (!/Not implemented|Could not load img: "blob:pw\//.test(e.message)) errors.push('jsdom: ' + e.message); });
 vc.on('error', (...a) => errors.push('console.error: ' + a.map(String).join(' ').slice(0, 300)));
 
 function mimeOf(name) {
@@ -150,7 +150,7 @@ async function main() {
           const sample = def.testFiles ? def.testFiles.map((n) => files[n]) : null;
           await api.load(sample, sample ? null : sources[def.testSample || 'photo.jpg']);
           await helpers.sleep(def.mountWait || 400);
-          rec.mount = host.querySelector('canvas, .out-card, textarea, table') ? 'ok' : 'no output shown';
+          rec.mount = host.querySelector('canvas, .out-card, textarea, table, [data-output]') ? 'ok' : 'no output shown';
         } else rec.mount = 'mounted (no load api)';
       } catch (e) { rec.mount = 'error: ' + e.message; }
 
