@@ -111,7 +111,7 @@
   const CSS_LAYOUT = 'body{margin:0;background:#e9e9e9;padding:24px 12px;font-family:Helvetica,Arial,sans-serif}.page{position:relative;max-width:900px;margin:0 auto 24px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18);container-type:inline-size;overflow:hidden}.layer{position:absolute;inset:0;background-size:100% 100%}.layer span{position:absolute;white-space:pre;line-height:1;color:#111}.pic .layer span{color:transparent}.pic .layer span::selection{background:rgba(26,95,180,.3)}a{color:inherit}.pic a{color:transparent}';
 
   function page(title, css, body) {
-    return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="generator" content="Pocketnimbus">\n<title>' + escHtml(title) + '</title>\n<style>' + css + '</style>\n</head>\n<body>\n' + body + '\n</body>\n</html>\n';
+    return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="generator" content="PocketNimbus">\n<title>' + escHtml(title) + '</title>\n<style>' + css + '</style>\n</head>\n<body>\n' + body + '\n</body>\n</html>\n';
   }
 
   const blobToDataUrl = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });

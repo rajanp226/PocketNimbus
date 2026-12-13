@@ -71,7 +71,7 @@
       done++;
       if (onProgress) { onProgress(done / todo.length); await PW.nextFrame(); }
     }
-    if (o.clearInfo) { out.setTitle(''); out.setAuthor(''); out.setSubject(''); out.setKeywords([]); out.setCreator('Pocketnimbus'); out.setProducer('Pocketnimbus'); }
+    if (o.clearInfo) { out.setTitle(''); out.setAuthor(''); out.setSubject(''); out.setKeywords([]); out.setCreator('PocketNimbus'); out.setProducer('PocketNimbus'); }
     else K.copyInfo(src, out);
     return { doc: out, pictures: todo.length };
   }

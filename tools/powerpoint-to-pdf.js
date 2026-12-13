@@ -185,7 +185,7 @@
       }
       if (o.numbers) page.drawText(String(si + 1), { x: W - 28, y: 12, size: 10, font: F.r, color: col(lum(s.bg) < 0.45 ? '#ffffff' : '#7b7369') });
     }
-    doc.setTitle(o.title || 'Slides'); doc.setProducer('Pocketnimbus');
+    doc.setTitle(o.title || 'Slides'); doc.setProducer('PocketNimbus');
     return doc.save();
   }
 
@@ -202,7 +202,7 @@
     const files = {
       'ppt/presentation.xml': u(head + '<p:presentation ' + ns + '><p:sldIdLst><p:sldId id="256" r:id="rId1"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst><p:sldSz cx="9144000" cy="5143500"/></p:presentation>'),
       'ppt/_rels/presentation.xml.rels': u(head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/></Relationships>'),
-      'ppt/slides/slide1.xml': u(slide('1F1C18', sp(2, 600000, 1500000, 7900000, 1200000, para('Quarterly update', { sz: 4400, b: 1, center: 1 })) + sp(3, 600000, 2900000, 7900000, 600000, para('Made with Pocketnimbus', { sz: 2000, col: 'E0552E', center: 1 })))),
+      'ppt/slides/slide1.xml': u(slide('1F1C18', sp(2, 600000, 1500000, 7900000, 1200000, para('Quarterly update', { sz: 4400, b: 1, center: 1 })) + sp(3, 600000, 2900000, 7900000, 600000, para('Made with PocketNimbus', { sz: 2000, col: 'E0552E', center: 1 })))),
       'ppt/slides/slide2.xml': u(slide('FFFDF9', sp(2, 500000, 300000, 8100000, 800000, para('What changed', { sz: 3200, b: 1 })) + sp(3, 500000, 1300000, 5200000, 3000000, para('Sales grew 12%', { bullet: 1 }) + para('Two new shops opened', { bullet: 1 }) + para('Next: launch in March', { bullet: 1 })) + sp(4, 500000, 4400000, 2000000, 400000, para('Box', { sz: 1400, col: 'FFFFFF' }), '2F6FA8'), pic)),
       'ppt/slides/_rels/slide2.xml.rels': u(head + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/></Relationships>'),
       'ppt/media/image1.png': png,

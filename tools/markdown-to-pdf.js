@@ -265,7 +265,7 @@
     }
     const title = String(o.title || firstTitle || '').trim();
     if (title) doc.setTitle(K.safeText(F.r, title));
-    doc.setCreator('Pocketnimbus');
+    doc.setCreator('PocketNimbus');
     return doc;
   }
 

@@ -75,7 +75,7 @@
     }
     const title = String(o.title || head || '').trim();
     if (title) doc.setTitle(title);
-    doc.setCreator('Pocketnimbus');
+    doc.setCreator('PocketNimbus');
     return doc;
   }
 
