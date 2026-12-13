@@ -170,6 +170,12 @@
     'pdf-studio': 'Drop a PDF to see its pages and key facts, then press any tool button to open it there with the file already loaded.',
     'powerpoint-to-pdf': 'Drop a .pptx file, check the slide previews, turn on slide numbers if you like and download the PDF.',
     'pdf-editor': 'Drop a PDF, pick Text, Signature, Tick, Cross, White box or Highlight, click or drag on the page to place it, then download.',
+    'word-editor': 'Drop a .docx or start a blank page, type and format with the toolbar (styles, lists, tables, pictures), then save as .docx. It works offline.',
+    'word-viewer': 'Drop a .docx to read it with its own fonts, headings, tables and pictures, then print it or switch to editing.',
+    'excel-editor': 'Drop an .xlsx, .xls, .ods or .csv (or start blank), tap a cell and type, start with = for a formula, then save. It works offline.',
+    'excel-viewer': 'Drop a spreadsheet to look through every sheet with its colours, merged cells and formula results; tap a cell to see its formula.',
+    'powerpoint-editor': 'Drop a .pptx, tap any text on a slide to change it, move, copy or delete slides, add text boxes, present, then save as .pptx.',
+    'powerpoint-viewer': 'Drop a .pptx to see every slide with its notes, then press Present for a full screen slide show (arrow keys or taps).',
     'word-to-pdf': 'Drop a .docx file, check the preview, pick paper, font and margins, then download. Older .doc files need saving as .docx first.',
     // Generators
     'background-generator': 'Pick colours and a style, set the size, then download.',
