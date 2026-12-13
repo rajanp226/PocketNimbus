@@ -393,6 +393,8 @@
    * ------------------------------------------------------------------ */
   function route() {
     const hash = location.hash || '#/';
+    // a newer version took over while this page was open: load it now, between pages, so no work is lost
+    if (PW.updateWaiting) { location.reload(); return; }
     const run = () => {
       if (hash.startsWith('#/t/')) renderTool(decodeURIComponent(hash.slice(4)));
       else if (hash === '#/about') renderAbout();
@@ -422,6 +424,15 @@
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
       if (navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages();
       navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'offline-status') { PW.offline = e.data; document.dispatchEvent(new CustomEvent('pw-offline', { detail: e.data })); } });
+      // When a newer version takes over, reload at once unless a tool is open with someone's work in it;
+      // then reload on the next page change instead.
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || PW.updateWaiting) return;
+        const h = location.hash || '#/';
+        const id = h.startsWith('#/t/') ? decodeURIComponent(h.slice(4)) : '';
+        if (!id || !PW.toolMeta(id)) location.reload(); else PW.updateWaiting = true;
+      });
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then((reg) => {
           const save = navigator.connection && navigator.connection.saveData;

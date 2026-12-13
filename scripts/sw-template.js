@@ -8,11 +8,13 @@ const CORE = __CORE__;
 const REST = __REST__;
 
 // First visit: store the page, its scripts and styles and the Office tools before taking over.
+// A new version takes over straight away, so open tabs (and phones that keep tabs for weeks) get new tools
+// without closing every tab first; the page reloads itself at a safe moment (see app.js).
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
-// A new version replaces the old copy once every tab of the old one is closed.
+// The new version removes the old copy and serves every open tab.
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();

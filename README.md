@@ -32,7 +32,7 @@ Links use the `#/t/<tool-id>` form, so no server rewrites are needed.
 
 After the first visit over https, a service worker (`sw.js`) keeps a copy of the whole site on the device: the page, the Word, Excel and PowerPoint tools and their libraries first, then every other tool and library in the background while the page is idle. After that the site opens and every tool works with no connection. The About page shows how much is stored. On a phone, "Add to Home Screen" (Safari's Share menu, or Chrome's menu) installs it like an app, using `manifest.webmanifest` and the icons in `assets/img/`.
 
-`sw.js` is generated: after changing any file the site serves, run `node scripts/build-sw.mjs` so browsers pick up the new version (each version replaces the old copy once every tab of the old one is closed). Opening `index.html` straight from disk does not use the service worker, but works offline anyway because every file is already local. With Data Saver turned on, only the first part (the page and the Office tools) is stored.
+`sw.js` is generated: after changing any file the site serves, run `node scripts/build-sw.mjs` so browsers pick up the new version (a new version takes over open tabs straight away; a page reloads itself at once, or on the next page change when a tool is open). Opening `index.html` straight from disk does not use the service worker, but works offline anyway because every file is already local. With Data Saver turned on, only the first part (the page and the Office tools) is stored.
 
 ## Buy me a coffee link
 
