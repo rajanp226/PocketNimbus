@@ -24,8 +24,8 @@
     { id: 'files', name: 'Files & archives', short: 'Files', icon: 'files', tint: 'pine', blurb: 'ZIP files, checksums, encryption, renaming and a look inside any file.' },
     { id: 'business', name: 'Business', short: 'Business', icon: 'chart-no-axes-column', tint: 'ochre', blurb: 'Invoices, receipts and quotes as PDFs, QR codes and barcodes, plus calculators for prices, pay, loans and ads.' },
     { id: 'social', name: 'Social media', short: 'Social', icon: 'share', tint: 'plum', blurb: 'Post images, thumbnails, banners and profile pictures at the right sizes, plus tools to count, split and tidy posts.' },
-    { id: 'security', name: 'Security', short: 'Security', icon: 'shield', tint: 'pine', blurb: 'Passwords, PINs and secrets, hashes, 2FA codes, text encryption, JWTs, SSH and other keys, and a text redactor.',
-      also: ['file-encrypt', 'file-decrypt', 'file-hash', 'file-inspector', 'remove-metadata', 'image-metadata', 'blur-redact', 'pdf-protect', 'pdf-unlock', 'pdf-change-password', 'pdf-restrict', 'pdf-redact', 'pdf-remove-metadata', 'url-cleaner'] },
+    { id: 'security', name: 'Security', short: 'Security', icon: 'shield', tint: 'pine', blurb: 'Passwords, PINs and secrets, hashes, 2FA codes, text and file encryption, JWTs, SSH and other keys, PDF passwords, redaction and metadata removal.',
+      extra: ['file-encrypt', 'file-decrypt', 'file-hash', 'file-inspector', 'remove-metadata', 'image-metadata', 'blur-redact', 'pdf-protect', 'pdf-unlock', 'pdf-change-password', 'pdf-restrict', 'pdf-redact', 'pdf-remove-metadata', 'url-cleaner'] },
     { id: 'dev', name: 'Developer tools', short: 'Developer', icon: 'code', tint: 'sky', blurb: 'Test web APIs and work with requests.' },
   ];
 
@@ -103,9 +103,9 @@
     ['image-to-ascii', 'ASCII Art', 'text', 'square-terminal', 'Turn an image into plain, block or coloured text art.', 'ascii text art characters'],
 
     // Inspect & privacy
-    ['image-metadata', 'Metadata Viewer', 'privacy', 'info', 'Read EXIF, GPS, camera, IPTC and XMP details.', 'exif metadata gps camera iptc xmp'],
-    ['remove-metadata', 'Remove Metadata', 'privacy', 'shield-off', 'Strip EXIF and GPS without re-encoding the image.', 'remove exif strip gps location privacy'],
-    ['blur-redact', 'Blur & Redact', 'privacy', 'eye-off', 'Blur, pixelate or black out faces, names and numbers.', 'redact blur pixelate censor hide privacy'],
+    ['image-metadata', 'Metadata Viewer', 'privacy', 'info', 'Read EXIF, GPS, camera, IPTC and XMP details.', 'exif metadata gps camera iptc xmp viewer image'],
+    ['remove-metadata', 'Remove Metadata', 'privacy', 'shield-off', 'Strip EXIF and GPS without re-encoding the image.', 'remove exif strip gps location privacy remover metadata'],
+    ['blur-redact', 'Blur & Redact', 'privacy', 'eye-off', 'Blur, pixelate or black out faces, names and numbers.', 'redact blur pixelate censor hide privacy image'],
 
     // ---- Added in the second round ----
     // Convert & optimize: batch tools
@@ -144,7 +144,7 @@
     ['pdf-watermark', 'Watermark PDF', 'pdf', 'stamp', 'Stamp text across pages: angle, opacity, size and tiling.', 'pdf watermark stamp draft confidential text'],
     ['pdf-to-text', 'PDF to Text', 'pdf', 'text', 'Pull out the text of a PDF, page by page, to copy or save.', 'pdf text extract copy txt words'],
     ['pdf-header-footer', 'Header and Footer', 'pdf', 'panel-top', 'Add a header and footer to PDF pages: titles, dates, file name or page numbers.', 'pdf header footer date title running head text'],
-    ['pdf-remove-metadata', 'Remove PDF Metadata', 'pdf', 'eraser', 'See and remove the title, author, app and dates stored in a PDF.', 'pdf metadata properties author title privacy clean strip'],
+    ['pdf-remove-metadata', 'Remove PDF Metadata', 'pdf', 'eraser', 'See and remove the title, author, app and dates stored in a PDF.', 'pdf metadata properties author title privacy clean strip remove'],
     ['pdf-crop', 'Crop PDF', 'pdf', 'crop', 'Trim the edges of PDF pages by the amount you set, with a live preview.', 'pdf crop trim margins cut edges'],
     ['pdf-margins', 'Add PDF Margins', 'pdf', 'square-dashed', 'Add white space around PDF pages for binding, notes or printing.', 'pdf margins padding white space binding gutter'],
     ['pdf-resize', 'Resize PDF Pages', 'pdf', 'scaling', 'Change PDF pages to A4, Letter or another size and fit the content.', 'pdf resize page size a4 letter scale fit'],
@@ -161,12 +161,12 @@
     ['pdf-info', 'PDF Info', 'pdf', 'info', 'See everything about a PDF: version, page sizes, fonts, images, attachments, links and metadata.', 'info inspector structure version fonts page size dimensions attachments analyze'],
     ['pdf-booklet', 'PDF Booklet', 'pdf', 'book-open', 'Arrange pages so a printed, folded stack reads as a booklet.', 'booklet imposition saddle stitch fold print zine'],
     ['markdown-to-pdf', 'Markdown to PDF', 'pdf', 'file-code', 'Turn Markdown with headings, lists, bold, links and code into a clean PDF.', 'markdown md to pdf convert readme document'],
-    ['pdf-redact', 'Redact PDF', 'pdf', 'eye-off', 'Black out parts of pages for good. The pages become pictures so nothing hidden is left.', 'redact black out hide censor remove sensitive privacy'],
+    ['pdf-redact', 'Redact PDF', 'pdf', 'eye-off', 'Black out parts of pages for good. The pages become pictures so nothing hidden is left.', 'redact black out hide censor remove sensitive privacy pdf'],
     ['pdf-sign', 'Sign PDF', 'pdf', 'signature', 'Draw, type or upload your signature and place it on a page.', 'sign signature esign initials fill'],
-    ['pdf-protect', 'Protect PDF', 'pdf', 'lock', 'Add a password that is needed to open the PDF, with optional limits on printing and copying.', 'password protect encrypt lock secure aes'],
-    ['pdf-unlock', 'Unlock PDF', 'pdf', 'lock-open', 'Take the password and limits off a PDF you can open.', 'unlock remove password decrypt unprotect restrictions'],
-    ['pdf-restrict', 'Restrict PDF', 'pdf', 'shield', 'Stop printing, copying or changes, while anyone can still open it.', 'restrict permissions no print no copy owner password'],
-    ['pdf-change-password', 'Change PDF Password', 'pdf', 'key-round', 'Swap the password of a locked PDF for a new one.', 'change password new password update lock'],
+    ['pdf-protect', 'Protect PDF', 'pdf', 'lock', 'Add a password that is needed to open the PDF, with optional limits on printing and copying.', 'password protect encrypt lock secure aes pdf'],
+    ['pdf-unlock', 'Unlock PDF', 'pdf', 'lock-open', 'Take the password and limits off a PDF you can open.', 'unlock remove password decrypt unprotect restrictions pdf'],
+    ['pdf-restrict', 'Restrict PDF', 'pdf', 'shield', 'Stop printing, copying or changes, while anyone can still open it.', 'restrict permissions no print no copy owner password pdf'],
+    ['pdf-change-password', 'Change PDF Password', 'pdf', 'key-round', 'Swap the password of a locked PDF for a new one.', 'change password new password update lock pdf'],
     ['pdf-compare', 'Compare PDFs', 'pdf', 'file-diff', 'See what changed between two versions of a PDF: text, pages and details.', 'compare diff difference versions changes'],
     ['pdf-annotate', 'Annotate PDF', 'pdf', 'message-square-plus', 'Add notes, highlights, boxes and arrows to pages.', 'annotate comment note highlight markup draw arrow'],
     ['html-to-pdf', 'HTML to PDF', 'pdf', 'code', 'Turn HTML into a clean, paged PDF with real text.', 'html web page to pdf convert'],
@@ -290,7 +290,7 @@
     ['zip-browser', 'ZIP Browser', 'files', 'folder', 'Look through a ZIP’s folders, preview files and take out just the ones you need.', 'zip browse view explore archive list preview folder tree select'],
     ['file-encrypt', 'Encrypt File', 'files', 'lock', 'Lock any file with a passphrase (AES-256).', 'encrypt file password passphrase aes 256 gcm lock secure protect private'],
     ['file-decrypt', 'Decrypt File', 'files', 'lock-open', 'Open a file locked with Encrypt File, using its passphrase.', 'decrypt file password passphrase aes unlock open encrypted pnenc'],
-    ['file-hash', 'File Hash', 'files', 'hash', 'MD5, SHA-1, SHA-256, SHA-512 and CRC32 checksums, and check a download.', 'hash checksum md5 sha1 sha256 sha512 crc32 verify integrity digest'],
+    ['file-hash', 'File Hash', 'files', 'hash', 'MD5, SHA-1, SHA-256, SHA-512 and CRC32 checksums, and check a download.', 'hash checksum md5 sha1 sha256 sha512 crc32 verify integrity digest file'],
     ['hex-viewer', 'Hex Viewer', 'files', 'binary', 'See a file’s raw bytes in hex and text, page by page, with search.', 'hex viewer binary bytes dump inspect offset search editor'],
     ['file-inspector', 'File Inspector', 'files', 'scan-search', 'Size, real type, first bytes, text or binary, and a SHA-256 for one file.', 'file info inspector details magic bytes mime type size sha256 encoding entropy'],
     ['file-type-detector', 'File Type Detector', 'files', 'file-scan', 'Find out what a file really is, and fix a wrong extension.', 'file type detector identify format magic bytes extension wrong unknown mime what is this file'],

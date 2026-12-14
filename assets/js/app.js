@@ -33,6 +33,9 @@
   /* ------------------------------------------------------------------ *
    * Cards
    * ------------------------------------------------------------------ */
+  // A category can also list tools that live in another group (its extra list), so each tool keeps one page.
+  const inCat = (t, c) => !!c && (t.cat === c.id || (c.extra || []).includes(t.id));
+
   function card(t, i) {
     const cat = PW.category(t.cat);
     const a = h('a', { class: 'tool-card tint-' + cat.tint, href: '#/t/' + t.id, draggable: 'false', style: { '--i': i || 0 } },
@@ -104,7 +107,7 @@
 
     const cats = [{ id: 'all', short: 'All tools', icon: 'layout-grid' }].concat(PW.CATEGORIES);
     cats.forEach((c) => {
-      const n = c.id === 'all' ? PW.REGISTRY.length : PW.REGISTRY.filter((t) => t.cat === c.id).length;
+      const n = c.id === 'all' ? PW.REGISTRY.length : PW.REGISTRY.filter((t) => inCat(t, c)).length;
       const b = h('button', { type: 'button', class: 'cat-chip' + (homeState.cat === c.id ? ' on' : ''), dataset: { cat: c.id } },
         PW.icon(c.icon, 16), h('span', null, c.short), h('span', { class: 'n mono' }, n));
       b.addEventListener('click', () => { homeState.cat = c.id; PW.$$('.cat-chip', chips).forEach((x) => x.classList.toggle('on', x.dataset.cat === c.id)); draw(true); });
@@ -124,7 +127,7 @@
       PW.clear(results);
       const q = homeState.q.trim();
       let list = app.search(q);
-      if (homeState.cat !== 'all') list = list.filter((t) => t.cat === homeState.cat);
+      if (homeState.cat !== 'all') { const c = PW.category(homeState.cat); list = list.filter((t) => inCat(t, c)); }
       count.textContent = q ? list.length + ' found' : '';
       if (!list.length) {
         results.appendChild(h('div', { class: 'empty' }, PW.icon('search-x', 28), h('p', null, 'No tool matches “' + q + '”.'),
@@ -132,8 +135,6 @@
       } else if (q || homeState.cat !== 'all') {
         const c = PW.category(homeState.cat);
         results.appendChild(section(q ? 'Results' : c.name, q ? null : c.blurb, list, c ? c.icon : 'search', c ? c.tint : 'pine'));
-        const also = !q && c && c.also ? c.also.map(PW.toolMeta).filter(Boolean) : [];
-        if (also.length) results.appendChild(section('Also for ' + c.short.toLowerCase(), 'These tools live in other groups.', also, 'shield-check', 'sky'));
       } else {
         const p = pins().map(PW.toolMeta).filter(Boolean);
         const r = recents().map(PW.toolMeta).filter(Boolean).filter((t) => !pins().includes(t.id)).slice(0, 4);
