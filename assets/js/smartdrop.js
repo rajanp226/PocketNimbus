@@ -37,7 +37,7 @@
     if (kind === 'pdf') {
       ids = (many ? ['pdf-merge', 'pdf-page-counter', 'pdf-compare'] : []).concat(TOP_PDF, R.filter((t) => t.id.startsWith('pdf-')).map((t) => t.id));
     } else if (kind === 'image') {
-      const ok = R.filter((t) => t.cat !== 'pdf' && t.cat !== 'generate' && t.cat !== 'media' && t.cat !== 'dev' && t.cat !== 'business' && t.cat !== 'social' && !t.id.startsWith('pdf-') && !DOC_TOOLS.includes(t.id)).map((t) => t.id);
+      const ok = R.filter((t) => t.cat !== 'pdf' && t.cat !== 'generate' && t.cat !== 'media' && t.cat !== 'dev' && t.cat !== 'business' && t.cat !== 'social' && t.cat !== 'security' && !t.id.startsWith('pdf-') && !DOC_TOOLS.includes(t.id)).map((t) => t.id);
       const exact = ok.filter((id) => id.startsWith(e + '-to-'));
       ids = exact.concat(many ? ['images-to-pdf', 'batch-compress', 'batch-resize'] : [], TOP_IMG, ok);
     } else if (kind === 'audio') {

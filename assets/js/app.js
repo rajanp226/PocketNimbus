@@ -132,6 +132,8 @@
       } else if (q || homeState.cat !== 'all') {
         const c = PW.category(homeState.cat);
         results.appendChild(section(q ? 'Results' : c.name, q ? null : c.blurb, list, c ? c.icon : 'search', c ? c.tint : 'pine'));
+        const also = !q && c && c.also ? c.also.map(PW.toolMeta).filter(Boolean) : [];
+        if (also.length) results.appendChild(section('Also for ' + c.short.toLowerCase(), 'These tools live in other groups.', also, 'shield-check', 'sky'));
       } else {
         const p = pins().map(PW.toolMeta).filter(Boolean);
         const r = recents().map(PW.toolMeta).filter(Boolean).filter((t) => !pins().includes(t.id)).slice(0, 4);
@@ -204,6 +206,10 @@
             h('li', null, h('b', null, 'Paste your text. '), 'Type it or paste a post, caption or list. An example shows you what it does.'),
             h('li', null, h('b', null, 'Check it. '), 'The result updates as you type. Options are in the side panel.'),
             h('li', null, h('b', null, 'Copy it. '), 'Tap copy and paste it into your app. Nothing is uploaded.')) :
+          meta.cat === 'security' ? h('ol', null,
+            h('li', null, h('b', null, 'Choose or paste. '), 'Set the length and options in the side panel, or paste the token, text or key you want to check.'),
+            h('li', null, h('b', null, 'Check it. '), 'Results update as you go, with strength and warnings in plain words.'),
+            h('li', null, h('b', null, 'Copy or save it. '), 'It is made with your browser’s own crypto on this device. Nothing is uploaded, and passwords, keys and secrets are never saved.')) :
           meta.cat === 'business' ? h('ol', null,
             h('li', null, h('b', null, 'Fill it in. '), 'Type your numbers or details. Example values show you where things go.'),
             h('li', null, h('b', null, 'Check it. '), 'Results and previews update as you type.'),
@@ -262,6 +268,7 @@
       ['gifenc', 'MIT', 'Encodes animated GIFs', 'vendor/gifenc/LICENSE.md'],
       ['gifuct-js', 'MIT', 'Decodes GIF frames', 'vendor/gifuct/LICENSE'],
       ['exifr', 'MIT', 'Reads EXIF, IPTC and XMP', 'vendor/exifr/LICENSE'],
+      ['EFF Large Wordlist', 'CC BY 3.0 US', 'Words for the Passphrase Generator', 'vendor/eff-wordlist/LICENSE.txt'],
       ['Lucide icons', 'ISC', 'Interface icons', 'vendor/LICENSE-lucide.txt'],
       ['Fraunces, Instrument Sans, JetBrains Mono, Anton, Caveat', 'SIL OFL 1.1', 'Typefaces', 'vendor/fonts/'],
     ];

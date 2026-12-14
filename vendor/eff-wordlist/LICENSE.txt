@@ -1,0 +1,8 @@
+EFF Large Wordlist for Passphrases
+Copyright Electronic Frontier Foundation. https://www.eff.org/dice
+
+This wordlist is licensed under the Creative Commons Attribution 3.0 United States
+licence (CC BY 3.0 US): https://creativecommons.org/licenses/by/3.0/us/
+
+Change made for PocketNimbus: the dice numbers in front of each word were removed and
+the list was saved as a JavaScript array. The words themselves are unchanged.
