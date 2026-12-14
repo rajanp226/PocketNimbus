@@ -432,7 +432,7 @@
     }
     return out;
   }
-  const CODE_DEFAULT = { code: 'function greet(name) {\n  // Say hello in the console\n  const time = new Date().getHours();\n  const part = time < 12 ? "morning" : "day";\n  return `Good ${part}, ${name}!`;\n}\n\nconsole.log(greet("Rajan"));', lang: 'auto', theme: 'night', backdrop: 'sunset', title: 'greet.js', chrome: true, numbers: true, fontSize: 18, pad: 64, scale: 2, width: 0 };
+  const CODE_DEFAULT = { code: 'function greet(name) {\n  // Say hello in the console\n  const time = new Date().getHours();\n  const part = time < 12 ? "morning" : "day";\n  return `Good ${part}, ${name}!`;\n}\n\nconsole.log(greet("Sam"));', lang: 'auto', theme: 'night', backdrop: 'sunset', title: 'greet.js', chrome: true, numbers: true, fontSize: 18, pad: 64, scale: 2, width: 0 };
   function renderCode(o) {
     const T = CODE_THEMES[o.theme] || CODE_THEMES.night, fs = o.fontSize, lh = Math.round(fs * 1.55), S = o.scale || 1;
     const code = String(o.code).replace(/\t/g, '  ').replace(/\s+$/, '');
