@@ -5,7 +5,7 @@
   const PW = window.PW;
   const h = PW.h;
   const IMG = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif', 'svg', 'ico', 'tif', 'tiff', 'heic', 'heif'];
-  const DOCS = { docx: ['word-editor', 'word-viewer', 'word-to-pdf'], xlsx: ['excel-editor', 'excel-viewer'], xlsm: ['excel-editor', 'excel-viewer'], xls: ['excel-editor', 'excel-viewer'], ods: ['excel-editor', 'excel-viewer'], csv: ['excel-editor', 'excel-viewer'], tsv: ['excel-editor', 'excel-viewer'], html: ['html-to-pdf'], htm: ['html-to-pdf'], md: ['markdown-to-pdf'], markdown: ['markdown-to-pdf'], txt: ['text-to-pdf', 'markdown-to-pdf'], pptx: ['powerpoint-viewer', 'powerpoint-editor', 'powerpoint-to-pdf'] };
+  const DOCS = { docx: ['word-editor', 'word-viewer', 'word-to-pdf'], xlsx: ['excel-editor', 'excel-viewer'], xlsm: ['excel-editor', 'excel-viewer'], xls: ['excel-editor', 'excel-viewer'], ods: ['excel-editor', 'excel-viewer'], csv: ['csv-studio', 'excel-editor', 'csv-analyzer', 'csv-cleaner', 'csv-to-json', 'csv-chart', 'csv-sort-filter', 'csv-duplicates', 'csv-validator', 'excel-viewer', 'csv-missing', 'csv-to-sql', 'csv-to-tsv', 'csv-delimiter', 'csv-formatter', 'csv-split-column', 'csv-merge-columns'], tsv: ['tsv-to-csv', 'csv-studio', 'excel-editor', 'csv-analyzer', 'excel-viewer'], json: ['json-studio', 'json-viewer', 'json-formatter', 'json-to-csv', 'json-validator', 'yaml-json', 'json-to-typescript', 'json-schema', 'json-minifier', 'json-sort-keys', 'json-flatten', 'json-path', 'json-to-sql'], yaml: ['yaml-json'], yml: ['yaml-json'], html: ['html-to-pdf'], htm: ['html-to-pdf'], md: ['markdown-to-pdf'], markdown: ['markdown-to-pdf'], txt: ['text-to-pdf', 'markdown-to-pdf'], pptx: ['powerpoint-viewer', 'powerpoint-editor', 'powerpoint-to-pdf'] };
   const DOC_TOOLS = ['word-editor', 'word-viewer', 'excel-editor', 'excel-viewer', 'powerpoint-editor', 'powerpoint-viewer', 'powerpoint-to-pdf', 'word-to-pdf', 'html-to-pdf', 'markdown-to-pdf', 'text-to-pdf'];
   const TOP_PDF = ['pdf-viewer', 'pdf-editor', 'pdf-studio', 'pdf-compress', 'pdf-merge', 'pdf-split', 'pdf-organize', 'pdf-to-jpg', 'pdf-sign', 'pdf-protect', 'pdf-to-text', 'pdf-to-excel', 'pdf-to-markdown', 'pdf-rotate', 'pdf-watermark', 'pdf-page-numbers'];
   const AUDIO = ['mp3', 'wav', 'wave', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'flac', 'aif', 'aiff', 'weba', 'caf'];
@@ -26,7 +26,7 @@
     if (t.startsWith('audio/') || AUDIO.includes(e)) return 'audio';
     return 'other';
   }
-  const LABEL = { pdf: 'PDF', image: 'Image', docx: 'Word document', pptx: 'PowerPoint file', xlsx: 'Excel spreadsheet', xlsm: 'Excel spreadsheet', xls: 'Old Excel spreadsheet', ods: 'Spreadsheet', csv: 'CSV file', zip: 'ZIP archive', pnenc: 'Locked file', tsv: 'Tab-separated file', ppt: 'Old PowerPoint file', html: 'Web page', md: 'Markdown file', txt: 'Text file', doc: 'Old Word document', audio: 'Sound file', video: 'Video', other: 'File' };
+  const LABEL = { pdf: 'PDF', image: 'Image', docx: 'Word document', pptx: 'PowerPoint file', xlsx: 'Excel spreadsheet', xlsm: 'Excel spreadsheet', xls: 'Old Excel spreadsheet', ods: 'Spreadsheet', csv: 'CSV file', zip: 'ZIP archive', pnenc: 'Locked file', tsv: 'Tab-separated file', json: 'JSON file', yaml: 'YAML file', yml: 'YAML file', ppt: 'Old PowerPoint file', html: 'Web page', md: 'Markdown file', txt: 'Text file', doc: 'Old Word document', audio: 'Sound file', video: 'Video', other: 'File' };
 
   /** The tools that fit these files, best first. */
   function suggest(files) {
@@ -37,7 +37,7 @@
     if (kind === 'pdf') {
       ids = (many ? ['pdf-merge', 'pdf-page-counter', 'pdf-compare'] : []).concat(TOP_PDF, R.filter((t) => t.id.startsWith('pdf-')).map((t) => t.id));
     } else if (kind === 'image') {
-      const ok = R.filter((t) => t.cat !== 'pdf' && t.cat !== 'generate' && t.cat !== 'media' && t.cat !== 'dev' && t.cat !== 'business' && t.cat !== 'social' && t.cat !== 'security' && !t.id.startsWith('pdf-') && !DOC_TOOLS.includes(t.id)).map((t) => t.id);
+      const ok = R.filter((t) => t.cat !== 'pdf' && t.cat !== 'generate' && t.cat !== 'media' && t.cat !== 'dev' && t.cat !== 'business' && t.cat !== 'social' && t.cat !== 'security' && t.cat !== 'data' && !t.id.startsWith('pdf-') && !DOC_TOOLS.includes(t.id)).map((t) => t.id);
       const exact = ok.filter((id) => id.startsWith(e + '-to-'));
       ids = exact.concat(many ? ['images-to-pdf', 'batch-compress', 'batch-resize'] : [], TOP_IMG, ok);
     } else if (kind === 'audio') {
@@ -77,7 +77,7 @@
       if (!list.length) {
         out.appendChild(h('p', { class: 'nb-drop-none' }, kind === 'doc' || kind === 'ppt'
           ? (kind === 'doc' ? 'This is an old .doc file. Open it in Word or Google Docs, save it as .docx, then drop it here again.' : 'This is an old .ppt file. Open it in PowerPoint or Google Slides, save it as .pptx, then drop it here again.')
-          : 'PocketNimbus can’t open this kind of file yet. It works with images, PDFs, Word (.docx), Excel (.xlsx, .xls, .csv), PowerPoint (.pptx), HTML, Markdown, text, sound and video files.'));
+          : 'PocketNimbus can’t open this kind of file yet. It works with images, PDFs, Word (.docx), Excel (.xlsx, .xls), CSV, JSON, YAML, PowerPoint (.pptx), HTML, Markdown, text, sound and video files.'));
         return;
       }
       out.appendChild(h('p', { class: 'nb-drop-ask' }, 'What would you like to do?'));

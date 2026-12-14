@@ -211,6 +211,10 @@
             h('li', null, h('b', null, 'Choose or paste. '), 'Set the length and options in the side panel, or paste the token, text or key you want to check.'),
             h('li', null, h('b', null, 'Check it. '), 'Results update as you go, with strength and warnings in plain words.'),
             h('li', null, h('b', null, 'Copy or save it. '), 'It is made with your browser’s own crypto on this device. Nothing is uploaded, and passwords, keys and secrets are never saved.')) :
+          meta.cat === 'data' ? h('ol', null,
+            h('li', null, h('b', null, 'Add your data. '), 'Open a CSV, JSON or YAML file, or paste it in. An example shows you what the tool does.'),
+            h('li', null, h('b', null, 'Check it. '), 'The result updates as you change the options in the side panel. Errors show the line to fix.'),
+            h('li', null, h('b', null, 'Copy or save it. '), 'It all runs in your browser on this device. Your data is never uploaded or saved.')) :
           meta.cat === 'business' ? h('ol', null,
             h('li', null, h('b', null, 'Fill it in. '), 'Type your numbers or details. Example values show you where things go.'),
             h('li', null, h('b', null, 'Check it. '), 'Results and previews update as you type.'),
@@ -270,6 +274,7 @@
       ['gifuct-js', 'MIT', 'Decodes GIF frames', 'vendor/gifuct/LICENSE'],
       ['exifr', 'MIT', 'Reads EXIF, IPTC and XMP', 'vendor/exifr/LICENSE'],
       ['EFF Large Wordlist', 'CC BY 3.0 US', 'Words for the Passphrase Generator', 'vendor/eff-wordlist/LICENSE.txt'],
+      ['js-yaml', 'MIT', 'Reading and writing YAML in the YAML to JSON Converter', 'vendor/js-yaml/LICENSE'],
       ['Lucide icons', 'ISC', 'Interface icons', 'vendor/LICENSE-lucide.txt'],
       ['Fraunces, Instrument Sans, JetBrains Mono, Anton, Caveat', 'SIL OFL 1.1', 'Typefaces', 'vendor/fonts/'],
     ];
