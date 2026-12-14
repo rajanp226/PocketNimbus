@@ -225,7 +225,7 @@
             h('li', null, h('b', null, 'See it live. '), 'The preview and the code update as you go.'),
             h('li', null, h('b', null, 'Copy or save it. '), 'Copy the CSS or download the file. It all runs in your browser, and nothing is uploaded.')) :
           meta.cat === 'utilities' ? h('ol', null,
-            h('li', null, h('b', null, ['scientific-calculator', 'stopwatch', 'timer', 'pomodoro-timer', 'countdown-timer', 'world-clock'].includes(id) ? 'Start it. ' : 'Type your numbers. '), ['scientific-calculator', 'stopwatch', 'timer', 'pomodoro-timer', 'countdown-timer', 'world-clock'].includes(id) ? 'Use the buttons, or set the times and places you want.' : 'Change the example values to yours. Options are in the boxes and the side panel.'),
+            h('li', null, h('b', null, ['scientific-calculator', 'stopwatch', 'timer', 'pomodoro-timer', 'countdown-timer', 'world-clock', 'qr-scanner'].includes(id) ? 'Start it. ' : 'Type your numbers. '), ['scientific-calculator', 'stopwatch', 'timer', 'pomodoro-timer', 'countdown-timer', 'world-clock', 'qr-scanner'].includes(id) ? 'Use the buttons, or set the times and places you want.' : 'Change the example values to yours. Options are in the boxes and the side panel.'),
             h('li', null, h('b', null, 'See the answer. '), 'Results update as you go, worked out on this device.'),
             h('li', null, h('b', null, 'Copy it. '), 'Copy the results to paste elsewhere. It all works offline, and nothing is uploaded.')) :
           meta.cat === 'business' ? h('ol', null,
@@ -288,6 +288,7 @@
       ['exifr', 'MIT', 'Reads EXIF, IPTC and XMP', 'vendor/exifr/LICENSE'],
       ['EFF Large Wordlist', 'CC BY 3.0 US', 'Words for the Passphrase Generator', 'vendor/eff-wordlist/LICENSE.txt'],
       ['js-yaml', 'MIT', 'Reading and writing YAML in the YAML to JSON Converter', 'vendor/js-yaml/LICENSE'],
+      ['jsQR', 'Apache-2.0', 'Reading QR codes in the QR Scanner', 'vendor/jsqr/LICENSE'],
       ['Lucide icons', 'ISC', 'Interface icons', 'vendor/LICENSE-lucide.txt'],
       ['Fraunces, Instrument Sans, JetBrains Mono, Anton, Caveat', 'SIL OFL 1.1', 'Typefaces', 'vendor/fonts/'],
     ];

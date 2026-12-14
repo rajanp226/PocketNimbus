@@ -263,5 +263,33 @@
   const FIRST = 'Ava Liam Olivia Noah Emma Oliver Amelia Elijah Sophia Lucas Mia Mateo Isla Leo Aria Ethan Maya Arjun Zara Kai Nora Omar Leila Hiro Yuki Priya Ravi Sofia Diego Lucia Chen Mei Amara Kofi Ines Jonas Freya Nils Hana Sami Aisha Malik Rosa Tomas Elena Ivan Anya Felix Clara Hugo Iris Owen Ruby Theo Luna Ezra Hazel Jude Ivy Milo Cora Silas Wren Rafael Nadia Dev Anika Kenji Sakura Tariq Layla Emeka Chloe Marco Giulia Pablo Carmen Sven Astrid Ali Fatima Yusuf Zainab Andre Simone Jin Soo Lars Ingrid Mateus Beatriz Kiran Asha Aditya Meera'.split(' ');
   const LAST = 'Smith Garcia Chen Patel Nguyen Kim Singh Silva Muller Rossi Dubois Kowalski Novak Jensen Larsen Tanaka Sato Park Lee Wong Khan Ahmed Okafor Mensah Diallo Haddad Cohen Ivanova Popescu Horvat Nielsen Berg Andersson Martin Bernard Lopez Gonzalez Hernandez Ramirez Torres Flores Rivera Morales Ortiz Sharma Gupta Reddy Iyer Das Bose Mehta Kapoor Joshi Ali Hassan Rahman Yilmaz Demir Kaya Costa Santos Pereira Ferreira Oliveira Murphy Kelly Walsh Byrne Campbell Stewart Taylor Brown Wilson Thompson White Harris Clark Lewis Walker Hall Allen Young King Wright Scott Green Baker Adams Nelson Hill Moore Wood Hughes Fischer Weber Wagner Becker Schulz'.split(' ');
 
-  PW.utilCore = { UNITS, toBase, fromBase, convert, nice, num, ok, parseBig, detectBase, toBaseStr, group, toRoman, fromRoman, bgcd, isPrime, factorize, nextPrime, factorial, frac, parseFrac, fracOp, fracStr, mixedStr, numbers, summary, payment, sip, goalMonthly, bmiCat, bmr, hms, fmtHms, parseDate, ymd, dayNo, daysBetween, ymdDiff, ymdText, plural, addMonths, workingDays, addBusinessDays, isoWeek, dayOfYear, usWeek, relTime, offsetStr, tzOffset, zonedToMs, zones, localZone, evaluate, gammaFact, FIRST, LAST };
+  /* ---------- QR codes (decoding is done by vendor/jsqr) ---------- */
+  // A QR image made from the site's own QR encoder, as RGBA pixels, for tests.
+  function qrPixels(q, scale) {
+    scale = scale || 4; const qz = 4, n = (q.size + qz * 2) * scale, d = new Uint8ClampedArray(n * n * 4).fill(255);
+    for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.get(x, y)) for (let j = 0; j < scale; j++) for (let i = 0; i < scale; i++) { const o = (((y + qz) * scale + j) * n + (x + qz) * scale + i) * 4; d[o] = d[o + 1] = d[o + 2] = 0; }
+    return { data: d, width: n, height: n };
+  }
+  // What a scanned QR code holds, as [label, value] rows.
+  function qrMeaning(t) {
+    const s = String(t), rows = [], esc = (v) => v.replace(/\\([\;,:"])/g, '$1');
+    let m;
+    if (/^WIFI:/i.test(s)) {
+      const f = {}; s.slice(5).replace(/([STPH]):((?:\\.|[^;])*);/gi, (_, k, v) => { f[k.toUpperCase()] = esc(v); return ''; });
+      rows.push(['Kind', 'Wi-Fi network'], ['Network name', f.S || '–'], ['Security', f.T || 'None'], ['Password', f.P || '(none)']); if (/^true$/i.test(f.H || '')) rows.push(['Hidden network', 'Yes']);
+    } else if (/^BEGIN:VCARD/i.test(s)) {
+      rows.push(['Kind', 'Contact card (vCard)']);
+      s.split(/\r?\n/).forEach((l) => { const k = l.split(':')[0].split(';')[0].toUpperCase(), v = l.slice(l.indexOf(':') + 1); const L = { FN: 'Name', ORG: 'Organisation', TITLE: 'Job title', TEL: 'Phone', EMAIL: 'Email', URL: 'Website', ADR: 'Address', NOTE: 'Note' }[k]; if (L && v) rows.push([L, esc(v.replace(/;+/g, ', ').replace(/^, |, $/g, ''))]); });
+    } else if ((m = s.match(/^mailto:([^?]*)(\?.*)?$/i))) { rows.push(['Kind', 'Email'], ['To', decodeURIComponent(m[1])]); const q = new URLSearchParams((m[2] || '').slice(1)); if (q.get('subject')) rows.push(['Subject', q.get('subject')]); if (q.get('body')) rows.push(['Message', q.get('body')]); }
+    else if ((m = s.match(/^MATMSG:TO:([^;]*);SUB:([^;]*);BODY:([^;]*);/i))) rows.push(['Kind', 'Email'], ['To', m[1]], ['Subject', m[2]], ['Message', m[3]]);
+    else if ((m = s.match(/^tel:(.+)$/i))) rows.push(['Kind', 'Phone number'], ['Number', m[1]]);
+    else if ((m = s.match(/^(?:smsto|sms):([^:?]*)[:?]?(?:body=)?(.*)$/i))) rows.push(['Kind', 'Text message'], ['To', m[1]], ['Message', decodeURIComponent(m[2] || '')]);
+    else if ((m = s.match(/^geo:(-?[\d.]+),(-?[\d.]+)/i))) rows.push(['Kind', 'Map location'], ['Latitude', m[1]], ['Longitude', m[2]]);
+    else if (/^BEGIN:VEVENT/i.test(s)) { rows.push(['Kind', 'Calendar event']); s.split(/\r?\n/).forEach((l) => { const k = l.split(':')[0].split(';')[0].toUpperCase(), v = l.slice(l.indexOf(':') + 1); const L = { SUMMARY: 'Event', DTSTART: 'Starts', DTEND: 'Ends', LOCATION: 'Place' }[k]; if (L) rows.push([L, v]); }); }
+    else if (/^https?:\/\//i.test(s)) { let host = ''; try { host = new URL(s).hostname; } catch (e) { /* not a full address */ } rows.push(['Kind', 'Web address'], ['Site', host || '–']); }
+    else rows.push(['Kind', 'Text']);
+    return rows;
+  }
+
+  PW.utilCore = { UNITS, toBase, fromBase, convert, nice, num, ok, parseBig, detectBase, toBaseStr, group, toRoman, fromRoman, bgcd, isPrime, factorize, nextPrime, factorial, frac, parseFrac, fracOp, fracStr, mixedStr, numbers, summary, payment, sip, goalMonthly, bmiCat, bmr, hms, fmtHms, parseDate, ymd, dayNo, daysBetween, ymdDiff, ymdText, plural, addMonths, workingDays, addBusinessDays, isoWeek, dayOfYear, usWeek, relTime, offsetStr, tzOffset, zonedToMs, zones, localZone, evaluate, gammaFact, FIRST, LAST, qrPixels, qrMeaning };
 })(typeof window !== 'undefined' ? window : globalThis);

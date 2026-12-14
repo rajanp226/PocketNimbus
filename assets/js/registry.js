@@ -566,6 +566,7 @@
     ['timestamp-converter', 'Timestamp Converter', 'utilities', 'binary', 'Unix timestamps to dates and back, in any time zone.', 'timestamp converter unix timestamp tool epoch time milliseconds'],
     ['timezone-converter', 'Time Zone Converter', 'utilities', 'globe', 'Convert a time between time zones, with daylight saving.', 'timezone time zone converter meeting planner utc'],
     ['world-clock', 'World Clock', 'utilities', 'globe', 'Live times in the cities you choose.', 'world clock time zones cities live'],
+    ['qr-scanner', 'QR Scanner', 'utilities', 'scan-search', 'Read a QR code with the camera or from a photo, on this device.', 'qr scanner qr reader scan qr code camera decode wifi qr read'],
     ['countdown-timer', 'Countdown Timer', 'utilities', 'calendar', 'Days, hours and minutes until a date and time.', 'countdown timer days until event date'],
     ['pomodoro-timer', 'Pomodoro Timer', 'utilities', 'timer', 'Focus and break sessions with a beep at each change.', 'pomodoro timer focus study work break 25 minutes'],
     ['stopwatch', 'Stopwatch', 'utilities', 'watch', 'A stopwatch with laps you can copy.', 'stopwatch laps split timer'],

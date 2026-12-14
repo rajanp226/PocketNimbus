@@ -106,6 +106,7 @@
     gifenc: ['vendor/gifenc/gifenc.min.js', () => global.gifenc],
     gifuct: ['vendor/gifuct/gifuct.min.js', () => global.gifuct],
     exifr: ['vendor/exifr/exifr.min.js', () => global.exifr],
+    jsqr: ['vendor/jsqr/jsQR.js', () => global.jsQR],
     pdflib: ['vendor/pdf-lib/pdf-lib.min.js', () => global.PDFLib],
     xlsx: ['vendor/sheetjs/xlsx.full.min.js', () => global.XLSX],
     // pdf.js runs its worker code on the main thread (works over file:// and offline).

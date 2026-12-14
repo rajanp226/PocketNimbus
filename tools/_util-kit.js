@@ -29,6 +29,8 @@
     .ut-err { margin-top: 14px; border: 1px solid #e3b8ad; background: #fdf1ee; color: #8a2f1d; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
     .ut-note { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
     .ut-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .ut-cam { width: 100%; max-height: 60vh; border-radius: 12px; background: #000; margin: 8px 0; object-fit: cover; }
+    .ut-qrtext { white-space: pre-wrap; word-break: break-all; font-size: 13px; margin: 8px 0; max-height: 240px; overflow: auto; }
     .ut-big { font-size: clamp(40px, 12vw, 72px); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; letter-spacing: .01em; line-height: 1.1; margin: 8px 0; }
     .ut-sub { text-align: center; color: var(--muted); font-size: 14px; }
     .ut-laps { width: 100%; border-collapse: collapse; margin-top: 12px; font-variant-numeric: tabular-nums; }
@@ -507,6 +509,71 @@
     });
   }
 
-  const LIVE = { 'scientific-calculator': mountSci, stopwatch: mountStopwatch, timer: (r) => mountTimer(r, false), 'pomodoro-timer': (r) => mountTimer(r, true), 'countdown-timer': mountCountdown, 'world-clock': mountWorldClock };
+  /* ---------- QR Scanner (decodes on this device with vendor/jsqr) ---------- */
+  function mountQrScanner(root) {
+    const U = PW.utilCore;
+    return shellMain(root, 'Point the camera at a QR code, or choose a photo of one. Reading happens on this device with the jsQR library that ships with the site, so it works offline and nothing is uploaded. The camera needs your permission; on iPhone, open the site in Safari, since some in-app browsers block the camera.', (s) => {
+      const video = h('video', { playsinline: '', muted: '', autoplay: '', class: 'ut-cam' }); video.muted = true; video.setAttribute('playsinline', '');
+      const cam = PW.createCanvas(2, 2), cx = PW.ctx2d(cam, { willReadFrequently: true });
+      const status = h('p', { class: 'ut-note' }, 'Not scanning yet.'), out = h('div'), hist = h('table', { class: 'ut-laps' });
+      const startB = btn('camera', 'Start camera', 'btn-primary'), stopB = btn('camera-off', 'Stop camera'), pick = btn('image-up', 'Choose a photo');
+      const file = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+      const seen = []; let stream = null, timer = 0, last = '';
+      const decode = (img) => { const r = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' }); return r ? r.data : null; };
+      const show = (text, from) => {
+        PW.clear(out);
+        const rows = U.qrMeaning(text), card = h('div', { class: 'out-card' }), copy = btn('copy', 'Copy text');
+        copy.addEventListener('click', () => PW.copyText(text));
+        const acts = h('div', { class: 'ut-actions' }, copy), isWeb = /^https?:\/\//i.test(text);
+        if (isWeb) acts.appendChild(h('a', { class: 'btn', href: text, target: '_blank', rel: 'noopener noreferrer' }, PW.icon('link'), h('span', null, 'Open link')));
+        card.appendChild(resultEl(rows.map((r) => [r[0], r[1], 'text']))); card.appendChild(acts); card.appendChild(h('pre', { class: 'ut-qrtext' }, text));
+        if (isWeb) card.appendChild(h('p', { class: 'ut-note' }, 'Check the address above before you open it. Nothing opens unless you tap.'));
+        out.appendChild(card);
+        status.textContent = 'Found a QR code' + (from ? ' in ' + from : '') + '.';
+        if (!seen.length || seen[seen.length - 1] !== text) { seen.push(text); PW.clear(hist); seen.slice().reverse().forEach((t, i) => { const tr = h('tr', null, h('td', null, String(seen.length - i)), h('td', null, t.length > 60 ? t.slice(0, 60) + '…' : t)); tr.style.cursor = 'pointer'; tr.addEventListener('click', () => show(t)); hist.appendChild(tr); }); }
+      };
+      const stop = () => { clearInterval(timer); timer = 0; if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; video.srcObject = null; video.style.display = 'none'; };
+      const tick = () => {
+        if (!root.isConnected) return stop();
+        if (video.readyState < 2 || !video.videoWidth) return;
+        const k = Math.min(1, 800 / Math.max(video.videoWidth, video.videoHeight)), w = Math.round(video.videoWidth * k), hh = Math.round(video.videoHeight * k);
+        if (cam.width !== w) { cam.width = w; cam.height = hh; }
+        cx.drawImage(video, 0, 0, w, hh);
+        const t = decode(cx.getImageData(0, 0, w, hh));
+        if (t && t !== last) { last = t; show(t, 'the camera'); if (navigator.vibrate) navigator.vibrate(60); }
+      };
+      startB.addEventListener('click', () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status.textContent = 'This browser can’t open the camera here. Choose a photo instead.'; return; }
+        status.textContent = 'Asking for the camera…';
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then((st) => {
+          stop(); stream = st; video.srcObject = st; video.style.display = ''; last = '';
+          const p = video.play(); if (p && p.catch) p.catch(() => {});
+          status.textContent = 'Scanning. Hold the code steady in view.'; timer = setInterval(tick, 150);
+        }).catch((e) => { status.textContent = (e && e.name === 'NotAllowedError') ? 'The camera was not allowed. You can allow it in the browser’s settings, or choose a photo instead.' : 'The camera could not start. Choose a photo instead.'; });
+      });
+      stopB.addEventListener('click', () => { stop(); status.textContent = 'Camera stopped.'; });
+      pick.addEventListener('click', () => file.click());
+      const fromFile = (f) => {
+        if (!f) return; status.textContent = 'Reading the photo…';
+        const url = URL.createObjectURL(f), im = new Image();
+        im.onload = () => {
+          let found = null;
+          for (const max of [1600, 800, 2400]) { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * k)), hh = Math.max(1, Math.round(im.naturalHeight * k)); const c = PW.createCanvas(w, hh), x = PW.ctx2d(c); x.drawImage(im, 0, 0, w, hh); found = decode(x.getImageData(0, 0, w, hh)); if (found || k === 1) break; }
+          URL.revokeObjectURL(url);
+          if (found) show(found, 'the photo'); else { PW.clear(out); status.textContent = 'No QR code found in that photo. Try a sharper, closer photo with the whole code in view.'; }
+        };
+        im.onerror = () => { URL.revokeObjectURL(url); status.textContent = 'That file could not be opened as a picture.'; };
+        im.src = url;
+      };
+      file.addEventListener('change', () => { fromFile(file.files[0]); file.value = ''; });
+      video.style.display = 'none';
+      s.main.appendChild(h('div', { class: 'out-card' }, h('div', { class: 'ut-actions' }, startB, stopB, pick), video, status, file));
+      s.main.appendChild(out);
+      s.main.appendChild(h('div', { class: 'out-card' }, h('b', null, 'Scanned this visit'), hist));
+      return { show, decode, fromFile, stop, seen };
+    });
+  }
+
+  const LIVE = { 'scientific-calculator': mountSci, stopwatch: mountStopwatch, timer: (r) => mountTimer(r, false), 'pomodoro-timer': (r) => mountTimer(r, true), 'countdown-timer': mountCountdown, 'world-clock': mountWorldClock, 'qr-scanner': mountQrScanner };
   PW.utilKit = { C, LIVE, mount: (root, id, opt) => (LIVE[id] ? LIVE[id](root) : mountCalc(root, id, opt)), digits: (s) => String(s).replace(/\D/g, ''), calc: mountCalc, fmt, rowsText, money };
 })(window.PW);

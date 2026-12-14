@@ -13,6 +13,7 @@ Everything below is bundled in `vendor/` so the site works offline. Each folder 
 | exifr | 7.1.3 | MIT | Metadata Viewer, Remove Metadata | `vendor/exifr/` |
 | EFF Large Wordlist for Passphrases | 2016 | CC BY 3.0 US (Electronic Frontier Foundation) | Passphrase Generator. Dice numbers removed, words unchanged | `vendor/eff-wordlist/` |
 | js-yaml | 4.3.3 | MIT (Vitaly Puzrin) | YAML to JSON Converter, JSON Studio’s YAML export. Unchanged minified build | `vendor/js-yaml/` |
+| jsQR | 1.4.0 | Apache-2.0 (Cosmo Wolfe) | QR Scanner, unchanged build | `vendor/jsqr/` |
 | Lucide icons (lucide-static) | 1.91.0 | ISC | Interface icons (`assets/js/icons.js`) | `vendor/LICENSE-lucide.txt` |
 | Fraunces | variable | SIL Open Font License 1.1 | Display type | `vendor/fonts/` |
 | Instrument Sans | variable | SIL Open Font License 1.1 | Interface type | `vendor/fonts/` |
