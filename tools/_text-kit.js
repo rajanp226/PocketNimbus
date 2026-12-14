@@ -543,7 +543,7 @@
         case 'quote': return '<blockquote>\n' + renderBlocks(b.kids, ctx) + '\n</blockquote>';
         case 'list': {
           const tag = b.ordered ? 'ol' : 'ul';
-          return '<' + tag + (b.ordered && b.start !== 1 ? ' start="' + b.start + '"' : '') + (b.items.some((x) => x.task != null) ? ' class="tk-tasks"' : '') + '>\n' + b.items.map((it) => '<li>' + (it.task != null ? '<input type="checkbox" disabled' + (it.task ? ' checked' : '') + '> ' : '') + renderBlocks(it.kids, ctx, !b.loose) + '</li>').join('\n') + '\n</' + tag + '>';
+          return '<' + tag + (b.ordered && b.start !== 1 ? ' start="' + b.start + '"' : '') + (b.items.some((x) => x.task != null) ? ' class="tk-tasks"' : '') + '>\n' + b.items.map((it) => (it.task != null ? '<li class="tk-task">' : '<li>') + (it.task != null ? '<input type="checkbox" disabled' + (it.task ? ' checked' : '') + '> ' : '') + renderBlocks(it.kids, ctx, !b.loose) + '</li>').join('\n') + '\n</' + tag + '>';
         }
         case 'table': return '<table>\n<thead><tr>' + b.head.map((c, i) => '<th' + (b.align[i] ? ' style="text-align:' + b.align[i] + '"' : '') + '>' + inline(c, ctx) + '</th>').join('') + '</tr></thead>\n<tbody>\n' + b.rows.map((r) => '<tr>' + b.head.map((x, i) => '<td' + (b.align[i] ? ' style="text-align:' + b.align[i] + '"' : '') + '>' + inline(r[i] || '', ctx) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table>';
         case 'html': return '<p>' + esc(b.text).replace(/\n/g, '<br>') + '</p>';
@@ -898,7 +898,7 @@
     .tk-md table { border-collapse: collapse; display: block; overflow: auto; }
     .tk-md th, .tk-md td { border: 1px solid var(--line); padding: 5px 10px; }
     .tk-md img { max-width: 100%; }
-    .tk-md ul.tk-tasks { list-style: none; padding-left: 1.2em; }
+    .tk-md li.tk-task { list-style: none; margin-left: -1.2em; }
     .tk-md mark { background: #fff1a8; }
     .tk-img-off { display: inline-block; border: 1px dashed var(--line); border-radius: 6px; padding: 2px 8px; font-size: .9em; color: var(--muted); }
     .tk-diff { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; font-variant-ligatures: none; }
