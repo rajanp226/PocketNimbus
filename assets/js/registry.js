@@ -28,6 +28,8 @@
       extra: ['file-encrypt', 'file-decrypt', 'file-hash', 'file-inspector', 'remove-metadata', 'image-metadata', 'blur-redact', 'pdf-protect', 'pdf-unlock', 'pdf-change-password', 'pdf-restrict', 'pdf-redact', 'pdf-remove-metadata', 'url-cleaner'] },
     { id: 'data', name: 'Data', short: 'Data', icon: 'braces', tint: 'sky', blurb: 'CSV and JSON: convert, clean, check, compare and chart them, plus YAML, SQL, statistics and test data.',
       extra: ['excel-editor', 'excel-viewer'] },
+    { id: 'design', name: 'Design', short: 'Design', icon: 'palette', tint: 'plum', blurb: 'Colours and palettes, contrast checks, CSS effects, fonts and type scales, SVG clean-up, and size and unit maths.',
+      extra: ['svg-to-png', 'color-blindness', 'color-blindness-simulator', 'background-generator', 'mesh-gradient-generator', 'pattern-generator', 'noise-texture-generator', 'css-pattern-generator', 'image-palette', 'color-extractor', 'favicon-generator', 'text-favicon', 'sprite-sheet', 'placeholder-image', 'code-to-image'] },
     { id: 'dev', name: 'Developer tools', short: 'Developer', icon: 'code', tint: 'sky', blurb: 'Test web APIs and work with requests.' },
   ];
 
@@ -68,14 +70,14 @@
     ['photo-to-sketch', 'Photo to Sketch', 'effects', 'pencil', 'Turn a photo into pencil, charcoal or coloured-pencil art.', 'sketch pencil drawing charcoal'],
     ['edge-detection', 'Edge Detection', 'effects', 'scan-line', 'Find outlines with Sobel, Prewitt or Laplacian operators.', 'edges outline sobel line art'],
     ['pixel-art', 'Pixel Art Maker', 'effects', 'grid-3x3', 'Blocky pixel art with retro palettes and dithering.', 'pixelate 8-bit retro palette dither mosaic'],
-    ['color-blindness', 'Colour Vision Simulator', 'effects', 'eye', 'See an image the way people with colour vision deficiencies do.', 'color blind protanopia deuteranopia tritanopia accessibility'],
+    ['color-blindness', 'Colour Vision Simulator', 'effects', 'eye', 'See an image the way people with colour vision deficiencies do.', 'color blind protanopia deuteranopia tritanopia accessibility blindness simulator'],
 
     // Compose & layout
     ['image-combine', 'Image Combiner', 'compose', 'columns-2', 'Join images side by side, stacked or in a grid.', 'merge join combine collage side by side'],
     ['stitch-images', 'Screenshot Stitcher', 'compose', 'panels-top-left', 'Stitch screenshots into one long image, trimming overlaps.', 'stitch long screenshot scroll vertical horizontal'],
     ['image-split', 'Image Splitter', 'compose', 'grid-2x2', 'Cut an image into a grid of tiles or a carousel.', 'split slice tiles grid instagram carousel'],
     ['contact-sheet', 'Contact Sheet', 'compose', 'layout-grid', 'Lay out many images in a labelled grid.', 'contact sheet thumbnails proof grid'],
-    ['sprite-sheet', 'Sprite Sheet Generator', 'compose', 'boxes', 'Pack icons or frames into one PNG, with CSS and JSON.', 'sprite atlas css json game'],
+    ['sprite-sheet', 'Sprite Sheet Generator', 'compose', 'boxes', 'Pack icons or frames into one PNG, with CSS and JSON.', 'sprite atlas css json game sheet generator'],
     ['image-compare', 'Image Compare', 'compose', 'git-compare', 'Compare two images with a slider, onion skin or difference view.', 'diff compare before after difference'],
     ['add-border', 'Border & Frame', 'compose', 'square', 'Add borders, padding, mats, shadows and polaroid frames.', 'border frame padding polaroid mat shadow'],
     ['rounded-corners', 'Rounded Corners', 'compose', 'square-dashed', 'Round the corners, or make a squircle, with transparency.', 'rounded corners radius squircle transparent'],
@@ -87,11 +89,11 @@
     ['device-mockup', 'Device Mockup', 'frames', 'smartphone', 'Place a screenshot on a phone, tablet or laptop.', 'phone laptop tablet device mockup'],
 
     // Icons & web
-    ['favicon-generator', 'Favicon Generator', 'web', 'badge', 'favicon.ico, PNGs, Apple and PWA icons from an image or letter.', 'favicon ico apple touch manifest pwa letter emoji'],
+    ['favicon-generator', 'Favicon Generator', 'web', 'badge', 'favicon.ico, PNGs, Apple and PWA icons from an image or letter.', 'favicon ico apple touch manifest pwa letter emoji generator'],
     ['image-to-ico', 'Image to ICO', 'web', 'file-image', 'Make a multi-size Windows .ico file.', 'ico icon windows'],
     ['app-icon-generator', 'App Icon Generator', 'web', 'layout-dashboard', 'Every iOS and Android launcher size from one image.', 'app icon ios android mipmap adaptive'],
-    ['placeholder-image', 'Placeholder Image', 'web', 'image-plus', 'Dummy images of any size in PNG, JPG, WebP or SVG.', 'placeholder dummy mock size'],
-    ['image-palette', 'Palette Extractor', 'web', 'palette', 'Pull the main colours and export them as CSS, Tailwind or JSON.', 'color palette extract dominant css tailwind'],
+    ['placeholder-image', 'Placeholder Image', 'web', 'image-plus', 'Dummy images of any size in PNG, JPG, WebP or SVG.', 'placeholder dummy mock size image'],
+    ['image-palette', 'Palette Extractor', 'web', 'palette', 'Pull the main colours and export them as CSS, Tailwind or JSON.', 'color palette extract dominant css tailwind image extractor'],
 
     // Cutouts & backgrounds
     ['remove-background', 'Remove Solid Background', 'cutout', 'eraser', 'Make a plain or white background transparent.', 'remove background transparent white cutout'],
@@ -130,7 +132,7 @@
     ['avif-to-png', 'AVIF to PNG', 'convert', 'file-image', 'Turn AVIF images into lossless PNGs.', 'avif png convert'],
     ['bmp-to-png', 'BMP to PNG', 'convert', 'file-image', 'Shrink old BMP bitmaps into PNGs with no quality loss.', 'bmp bitmap png convert'],
     ['gif-to-png', 'GIF to PNG', 'convert', 'file-image', 'Save a GIF, or any of its frames, as PNG.', 'gif png convert frame'],
-    ['svg-to-png', 'SVG to PNG', 'convert', 'code-xml', 'Render SVG at any size or scale as a crisp PNG.', 'svg vector png rasterize render'],
+    ['svg-to-png', 'SVG to PNG', 'convert', 'code-xml', 'Render SVG at any size or scale as a crisp PNG.', 'svg vector png rasterize render to'],
     ['pdf-to-images', 'PDF to Images', 'convert', 'file-scan', 'Turn each PDF page into a PNG or JPG.', 'pdf pages png jpg render convert'],
     ['pdf-images', 'Extract Images from PDF', 'convert', 'file-box', 'Pull out the pictures embedded in a PDF.', 'pdf extract images pictures embedded'],
 
@@ -215,7 +217,7 @@
     ['mesh-gradient-generator', 'Mesh Gradient', 'generate', 'blend', 'Soft, flowing multi-colour gradients.', 'mesh gradient aurora blur generator'],
     ['pattern-generator', 'Pattern Generator', 'generate', 'shapes', 'Seamless dots, stripes, grids and more.', 'pattern seamless tile generator'],
     ['noise-texture-generator', 'Noise Texture', 'generate', 'waves', 'Grain, static and cloudy noise textures.', 'noise texture grain perlin generator'],
-    ['css-pattern-generator', 'CSS Pattern Maker', 'generate', 'brackets', 'Pure CSS background patterns to copy.', 'css pattern background code'],
+    ['css-pattern-generator', 'CSS Pattern Maker', 'generate', 'brackets', 'Pure CSS background patterns to copy.', 'css pattern background code generator'],
 
     // Frames & mockups (dedicated pages)
     ['macos-window-frame', 'Mac Window Frame', 'frames', 'app-window-mac', 'A Mac-style window around any screenshot.', 'mac macos window traffic lights screenshot'],
@@ -229,7 +231,7 @@
 
     // Icons & web
     ['text-favicon', 'Text Favicon', 'web', 'letter-text', 'Make a favicon from letters or an emoji.', 'favicon text letter emoji icon'],
-    ['color-extractor', 'Colour Picker', 'web', 'pipette', 'Pick exact colours from any point of an image.', 'color picker eyedropper hex rgb extract'],
+    ['color-extractor', 'Colour Picker', 'web', 'pipette', 'Pick exact colours from any point of an image.', 'color picker eyedropper hex rgb extract extractor'],
 
     // Cutouts
     ['remove-white-background', 'Remove White Background', 'cutout', 'eraser', 'Make white areas transparent, cleanly.', 'remove white background transparent logo'],
@@ -420,6 +422,38 @@
     ['percentile-calculator', 'Percentile Calculator', 'data', 'percent', 'Find any percentile of your numbers, or where a value ranks.', 'percentile calculator quartile percentile rank p90 p95 p99 excel percentile.inc percentile calculator'],
     ['mock-data', 'Mock Data Generator', 'data', 'dices', 'Make realistic fake test data as JSON, CSV or SQL.', 'mock data generator fake test data random names emails json csv sql seed dummy mock data generator'],
     ['mock-csv', 'Mock CSV Generator', 'data', 'sheet', 'Make a fake CSV file of orders, people or anything you set up.', 'mock csv generator fake test data sample csv file random rows dummy mock csv generator'],
+    // Design
+    ['color-converter', 'Colour Converter', 'design', 'swatch-book', 'HEX, RGB, HSL, HWB, OKLCH, OKLab and CMYK for any colour, with lighter and darker steps.', 'color tools colour converter hex rgb hsl hwb oklch oklab cmyk swift android color picker'],
+    ['palette-generator', 'Palette Generator', 'design', 'palette', 'Shades, complementary, triadic and more from one colour, as CSS, Tailwind or JSON.', 'color palette generator colour scheme shades tints complementary analogous triadic tailwind css variables'],
+    ['contrast-checker', 'Contrast Checker', 'design', 'contrast', 'WCAG AA and AAA checks for text and background colours, with fixes that pass.', 'contrast checker wcag aa aaa accessibility color colour readability a11y'],
+    ['gradient-generator', 'Gradient Generator', 'design', 'blend', 'Linear, radial and conic CSS gradients with up to five colours, plus PNG.', 'css gradient generator linear radial conic colour stops background png'],
+    ['box-shadow', 'Box Shadow', 'design', 'square-stack', 'Soft layered CSS box shadows with a live preview.', 'css shadow box shadow generator drop shadow layered soft elevation'],
+    ['border-radius', 'Border Radius', 'design', 'square', 'Rounded corners for each side, in px, % or rem.', 'border radius generator rounded corners css'],
+    ['text-shadow', 'Text Shadow', 'design', 'type', 'Drop, neon, long, outline and retro CSS text shadows.', 'text shadow generator css neon glow outline long shadow retro'],
+    ['glassmorphism', 'Glassmorphism', 'design', 'square-dashed', 'Frosted glass cards with backdrop blur, ready for Safari too.', 'glassmorphism generator frosted glass backdrop blur css'],
+    ['neumorphism', 'Neumorphism', 'design', 'circle', 'Soft UI shapes with matching light and dark shadows.', 'neumorphism generator soft ui css shadow'],
+    ['neo-brutalism', 'Neo Brutalism', 'design', 'box', 'Bold blocky cards and buttons with thick borders and hard shadows.', 'neo brutalism generator brutalist css hard shadow border'],
+    ['css-button', 'CSS Button', 'design', 'text-cursor-input', 'Design a button with hover, press and focus styles.', 'css button generator hover style'],
+    ['css-blob', 'CSS Blob', 'design', 'shapes', 'Organic blob shapes as SVG or CSS border-radius.', 'css blob generator svg shape organic border radius'],
+    ['css-noise', 'CSS Noise', 'design', 'grip', 'Grain and noise backgrounds in pure CSS, no image file.', 'css noise generator grain texture background svg filter'],
+    ['type-scale', 'Type Scale', 'design', 'baseline', 'Font sizes from a base and ratio, as CSS variables.', 'type scale generator typography modular scale font sizes ratio'],
+    ['font-pairing', 'Font Pairing', 'design', 'letter-text', 'Try heading and body font pairs on a sample page.', 'font pairing typography heading body fonts combinations'],
+    ['font-inspector', 'Font Inspector', 'design', 'file-type', 'Names, metrics, features, axes and characters in a TTF, OTF or WOFF file.', 'font inspector ttf otf woff woff2 metadata glyphs opentype features variable axes'],
+    ['svg-studio', 'SVG Studio', 'design', 'pen-tool', 'Preview, export to PNG, optimize, inspect and tidy SVG in one place.', 'svg tools editor preview export png data uri base64'],
+    ['svg-optimizer', 'SVG Optimizer', 'design', 'file-code', 'Make SVG files smaller by removing editor data and rounding numbers.', 'svg optimizer minify compress svgo clean'],
+    ['svg-inspector', 'SVG Inspector', 'design', 'scan', 'See the elements, colours, size and risky parts of an SVG.', 'svg inspector analyze elements colours viewbox'],
+    ['spacing-scale', 'Spacing Scale', 'design', 'ruler', 'A spacing system from one base unit, as CSS or Tailwind.', 'spacing scale generator design tokens margin padding tailwind'],
+    ['clamp-generator', 'Clamp Generator', 'design', 'braces', 'Fluid clamp() values that grow between two screen widths.', 'clamp generator fluid css responsive min max vw'],
+    ['responsive-font', 'Responsive Font Size', 'design', 'smartphone', 'Fluid body text with line height, plus a media query version.', 'responsive font size fluid typography clamp'],
+    ['px-to-rem', 'PX to REM', 'design', 'scaling', 'Convert pixels and rem, or a whole stylesheet.', 'px to rem converter pixels em css'],
+    ['viewport-units', 'Viewport Units', 'design', 'monitor', 'Pixels to vw, vh, vmin and vmax for common screens.', 'viewport units calculator vw vh vmin vmax svh dvh'],
+    ['grid-calculator', 'Grid Calculator', 'design', 'columns-3', 'Column widths, gutters and spans for a layout grid.', 'grid calculator columns gutter layout css grid'],
+    ['golden-ratio', 'Golden Ratio', 'design', 'grid-3x3', 'Split sizes by the golden ratio and build a golden type scale.', 'golden ratio calculator phi 1.618 layout'],
+    ['aspect-ratio', 'Aspect Ratio', 'design', 'ratio', 'Find a ratio from width and height and work out new sizes.', 'aspect ratio calculator 16:9 resize width height'],
+    ['dpi-calculator', 'DPI Calculator', 'design', 'maximize', 'Print sizes from pixels, and screen pixel density.', 'dpi calculator ppi print size resolution screen density'],
+    ['css-formatter', 'CSS Formatter', 'design', 'code', 'Make CSS readable or minify it.', 'css formatter beautify prettify minify'],
+    ['css-playground', 'CSS Playground', 'design', 'eye', 'Write HTML and CSS and see it live, at phone or desktop width.', 'css playground html live editor preview sandbox'],
+    ['lorem-ipsum', 'Lorem Ipsum', 'design', 'text', 'Placeholder paragraphs, sentences, words or lists as text, HTML or Markdown.', 'lorem ipsum generator placeholder dummy text'],
     // Developer
     ['api-tester', 'API Tester', 'dev', 'square-terminal', 'Send web requests, keep them in collections and test the responses.', 'api rest http request client curl json graphql collection environment test endpoint webhook openapi swagger'],
   ];

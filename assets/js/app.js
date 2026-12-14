@@ -215,6 +215,10 @@
             h('li', null, h('b', null, 'Add your data. '), 'Open a CSV, JSON or YAML file, or paste it in. An example shows you what the tool does.'),
             h('li', null, h('b', null, 'Check it. '), 'The result updates as you change the options in the side panel. Errors show the line to fix.'),
             h('li', null, h('b', null, 'Copy or save it. '), 'It all runs in your browser on this device. Your data is never uploaded or saved.')) :
+          meta.cat === 'design' ? h('ol', null,
+            h('li', null, h('b', null, 'Pick your settings. '), id === 'font-inspector' ? 'Drop in a font file. It is read on this device.' : /^svg-|css-formatter/.test(id) ? 'Paste your code or open a file. An example shows you what the tool does.' : 'Choose colours, sizes and options in the side panel.'),
+            h('li', null, h('b', null, 'See it live. '), 'The preview and the code update as you go.'),
+            h('li', null, h('b', null, 'Copy or save it. '), 'Copy the CSS or download the file. It all runs in your browser, and nothing is uploaded.')) :
           meta.cat === 'business' ? h('ol', null,
             h('li', null, h('b', null, 'Fill it in. '), 'Type your numbers or details. Example values show you where things go.'),
             h('li', null, h('b', null, 'Check it. '), 'Results and previews update as you type.'),
