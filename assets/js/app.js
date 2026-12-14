@@ -76,7 +76,7 @@
     const popular = ['image-compress', 'remove-background', 'image-resize', 'pdf-merge', 'pdf-compress', 'pdf-to-jpg']
       .map(PW.toolMeta).filter(Boolean);
     const tiles = h('div', { class: 'nb-tiles' }, PW.CATEGORIES.map((c, i) => {
-      const n = PW.REGISTRY.filter((t) => t.cat === c.id).length;
+      const n = PW.REGISTRY.filter((t) => inCat(t, c)).length;
       const b = h('button', { type: 'button', class: 'nb-tile nb-in tint-' + c.tint, style: { '--d': (i * 45) + 'ms' } },
         h('span', { class: 'ti' }, PW.icon(c.icon, 20)), h('b', null, c.name), h('small', null, n + (n === 1 ? ' tool' : ' tools')));
       b.addEventListener('click', () => {
@@ -140,7 +140,7 @@
         const r = recents().map(PW.toolMeta).filter(Boolean).filter((t) => !pins().includes(t.id)).slice(0, 4);
         if (p.length) results.appendChild(section('Pinned', 'Your favourites, one click away.', p, 'star', 'ochre'));
         if (r.length) results.appendChild(section('Recently used', null, r, 'history', 'sky'));
-        PW.CATEGORIES.forEach((c) => results.appendChild(section(c.name, c.blurb, list.filter((t) => t.cat === c.id), c.icon, c.tint)));
+        PW.CATEGORIES.forEach((c) => results.appendChild(section(c.name, c.blurb, list.filter((t) => inCat(t, c)), c.icon, c.tint)));
       }
       if (animate) results.classList.remove('fade'), void results.offsetWidth, results.classList.add('fade');
       reveal(results);
