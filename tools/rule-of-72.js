@@ -1,0 +1,18 @@
+/* Rule of 72: How long money takes to double at a rate, and the exact answer. Built on tools/_util-kit.js. */
+(function (PW) {
+  'use strict';
+  const load = () => PW.loadScript('tools/_util-core.js').then(() => PW.loadScript('tools/_util-kit.js'));
+  PW.define('rule-of-72', {
+    mountWait: 300,
+    mount(root) { const ready = load().then(() => PW.utilKit.mount(root, 'rule-of-72')); return { load: async () => {}, ready }; },
+    async selfTest() {
+      await load();
+      const K = PW.utilKit, out = [], root = PW.h('div'); document.body.appendChild(root);
+      const api = await K.mount(root, 'rule-of-72', { example: true }), r = api.results(); out.push({ name: 'example works', ok: !r.err && r.rows.length > 0 });
+      if (K.C['rule-of-72'].expect) out.push({ name: 'example gives ' + K.C['rule-of-72'].expect, ok: !r.err && K.digits(K.fmt(r.rows[0][2], r.rows[0][1])) === K.digits(K.C['rule-of-72'].expect) });
+      out.push({ name: 'shows its results', ok: !!api.out().querySelector('.ut-res') });
+      root.remove();
+      return out;
+    },
+  });
+})(window.PW);

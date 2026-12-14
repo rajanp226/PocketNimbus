@@ -224,6 +224,10 @@
             h('li', null, h('b', null, 'Pick your settings. '), id === 'font-inspector' ? 'Drop in a font file. It is read on this device.' : /^svg-|css-formatter/.test(id) ? 'Paste your code or open a file. An example shows you what the tool does.' : 'Choose colours, sizes and options in the side panel.'),
             h('li', null, h('b', null, 'See it live. '), 'The preview and the code update as you go.'),
             h('li', null, h('b', null, 'Copy or save it. '), 'Copy the CSS or download the file. It all runs in your browser, and nothing is uploaded.')) :
+          meta.cat === 'utilities' ? h('ol', null,
+            h('li', null, h('b', null, ['scientific-calculator', 'stopwatch', 'timer', 'pomodoro-timer', 'countdown-timer', 'world-clock'].includes(id) ? 'Start it. ' : 'Type your numbers. '), ['scientific-calculator', 'stopwatch', 'timer', 'pomodoro-timer', 'countdown-timer', 'world-clock'].includes(id) ? 'Use the buttons, or set the times and places you want.' : 'Change the example values to yours. Options are in the boxes and the side panel.'),
+            h('li', null, h('b', null, 'See the answer. '), 'Results update as you go, worked out on this device.'),
+            h('li', null, h('b', null, 'Copy it. '), 'Copy the results to paste elsewhere. It all works offline, and nothing is uploaded.')) :
           meta.cat === 'business' ? h('ol', null,
             h('li', null, h('b', null, 'Fill it in. '), 'Type your numbers or details. Example values show you where things go.'),
             h('li', null, h('b', null, 'Check it. '), 'Results and previews update as you type.'),
