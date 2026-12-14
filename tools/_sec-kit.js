@@ -558,7 +558,7 @@
     .sk-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; background: var(--surface-2); }
     .sk-seg button { border: 0; background: none; padding: 7px 14px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer; color: var(--ink-2); min-height: 36px; }
     .sk-seg button.on { background: var(--ink); color: var(--paper, #fff); }
-    .sk-opts label.sk-chk { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; }
+    label.sk-chk { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; }
     .sk-opts .sk-in { margin-bottom: 2px; }
     .sk-opts select.sk-in, .sk-opts input.sk-in { min-height: 40px; }
     .sk-tok { font-family: var(--mono); font-size: 13px; word-break: break-all; line-height: 1.5; }
