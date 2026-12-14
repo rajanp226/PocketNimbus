@@ -26,6 +26,7 @@
       if (name.startsWith(w)) s += 6; else if (name.includes(w)) s += 4;
       else if (hay.includes(w)) s += 1.5; else return 0;
     }
+    if (name.replace(/[^a-z0-9]+/g, ' ').includes(q.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim())) s += 3; // whole phrase in the name, in order
     return s;
   }
   app.search = (q) => PW.REGISTRY.map((t) => [t, score(t, q)]).filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).map(([t]) => t);
@@ -207,6 +208,10 @@
             h('li', null, h('b', null, 'Paste your text. '), 'Type it or paste a post, caption or list. An example shows you what it does.'),
             h('li', null, h('b', null, 'Check it. '), 'The result updates as you type. Options are in the side panel.'),
             h('li', null, h('b', null, 'Copy it. '), 'Tap copy and paste it into your app. Nothing is uploaded.')) :
+          meta.cat === 'writing' ? h('ol', null,
+            h('li', null, h('b', null, 'Add your text. '), 'Paste it, type it or open a text file. An example shows you what the tool does.'),
+            h('li', null, h('b', null, 'Check it. '), 'The result updates as you type. Options are in the side panel.'),
+            h('li', null, h('b', null, 'Copy or save it. '), 'It all runs in your browser on this device. Your text is never uploaded.')) :
           meta.cat === 'security' ? h('ol', null,
             h('li', null, h('b', null, 'Choose or paste. '), 'Set the length and options in the side panel, or paste the token, text or key you want to check.'),
             h('li', null, h('b', null, 'Check it. '), 'Results update as you go, with strength and warnings in plain words.'),
