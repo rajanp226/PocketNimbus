@@ -405,7 +405,7 @@
       note: 'Your code runs in a sealed frame: it cannot see this site, your files or other tabs, and it cannot load anything from the internet (no outside scripts, fonts, pictures or fetch). Your last code is kept on this device.',
       setup(api, card) {
         const run = btn('play', 'Run', () => go(true), true), con = h('div', { class: 'dv-con', 'aria-live': 'polite' });
-        const frame = h('iframe', { class: 'dv-frame', sandbox: 'allow-scripts allow-modals', title: 'Result', referrerpolicy: 'no-referrer', style: kind === 'js' ? 'display:none' : '' });
+        const frame = h('iframe', { class: 'dv-frame', sandbox: 'allow-scripts allow-modals', title: 'Result', referrerpolicy: 'no-referrer', style: kind === 'js' ? 'position:absolute;left:-9999px;width:10px;height:10px;opacity:0;pointer-events:none' : '', 'aria-hidden': kind === 'js' ? 'true' : null, tabindex: kind === 'js' ? '-1' : null });
         let token = '';
         const add = (level, text) => { const line = h('div', { class: level === 'error' ? 'e' : level === 'warn' ? 'w' : level === 'info' || level === 'debug' ? 'i' : '' }, (level === 'error' ? '✖ ' : level === 'warn' ? '⚠ ' : '› ') + text); con.appendChild(line); con.scrollTop = con.scrollHeight; };
         const onMsg = (e) => { if (!card.isConnected) { removeEventListener('message', onMsg); return; } if (e.source !== frame.contentWindow || !e.data || e.data.pwpg !== token) return; if (e.data.level === 'clear') PW.clear(con); else add(e.data.level, String(e.data.text).slice(0, 20000)); };
@@ -414,11 +414,9 @@
         api.go = go;
         card.insertBefore(h('div', null, h('div', { class: 'tk-actions' }, run, btn('download', 'Save as .html', () => save(pgDoc(kind, api.opts, 'x').replace(/<script>\(function\(\)\{var T=[\s\S]*?<\/script>/, ''), kind === 'js' ? 'script.html' : 'page.html', 'text/html')), btn('rotate-ccw', 'Start over', () => { Object.assign(api.opts, PG[kind]); card.querySelectorAll('textarea').forEach((t, i) => { t.value = api.opts[spec.fields[i].key]; }); go(true); })), frame, h('span', { class: 'tk-lab' }, 'Console'), con), card.lastChild);
       },
-      render(o, out, api) { if (api.go) api.go(false); },
+      render(o, out, api) { if (api.go) api.go(!api.started); api.started = true; },
     };
-    const r = mountForm(root, id, spec);
-    setTimeout(() => r.api.go && r.api.go(true), 0);
-    return r;
+    return mountForm(root, id, spec);
   }
 
   let morseCtx = null;
