@@ -196,6 +196,10 @@
       h('section', { class: 'tool-foot reveal' },
         h('div', { class: 'how' },
           h('h2', null, 'How it works'),
+          meta.cat === 'social' && /image|thumbnail|banner|header|instagram|picture/.test(id) ? h('ol', null,
+            h('li', null, h('b', null, 'Make it. '), 'Type your words, or add a photo. It starts at the exact size the site wants.'),
+            h('li', null, h('b', null, 'Adjust. '), 'Colours, text and placement update the preview as you go.'),
+            h('li', null, h('b', null, 'Download. '), 'Your image is made on this device and never uploaded.')) :
           meta.cat === 'social' ? h('ol', null,
             h('li', null, h('b', null, 'Paste your text. '), 'Type it or paste a post, caption or list. An example shows you what it does.'),
             h('li', null, h('b', null, 'Check it. '), 'The result updates as you type. Options are in the side panel.'),

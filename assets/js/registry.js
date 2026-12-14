@@ -23,7 +23,7 @@
     { id: 'media', name: 'Audio & video', short: 'Media', icon: 'clapperboard', tint: 'plum', blurb: 'Trim, convert and tune sound, turn videos into GIFs and frames, record your screen, voice or camera.' },
     { id: 'files', name: 'Files & archives', short: 'Files', icon: 'files', tint: 'pine', blurb: 'ZIP files, checksums, encryption, renaming and a look inside any file.' },
     { id: 'business', name: 'Business', short: 'Business', icon: 'chart-no-axes-column', tint: 'ochre', blurb: 'Invoices, receipts and quotes as PDFs, QR codes and barcodes, plus calculators for prices, pay, loans and ads.' },
-    { id: 'social', name: 'Social media', short: 'Social', icon: 'share', tint: 'plum', blurb: 'Count, split and tidy posts, clean links, and pull out hashtags and handles.' },
+    { id: 'social', name: 'Social media', short: 'Social', icon: 'share', tint: 'plum', blurb: 'Post images, thumbnails, banners and profile pictures at the right sizes, plus tools to count, split and tidy posts.' },
     { id: 'dev', name: 'Developer tools', short: 'Developer', icon: 'code', tint: 'sky', blurb: 'Test web APIs and work with requests.' },
   ];
 
@@ -342,6 +342,19 @@
     ['extract-mentions', 'Extract Mentions', 'social', 'circle-user', 'Pull every unique @handle out of posts or comments.', 'extract mentions handles usernames at find list unique'],
     ['fancy-text', 'Fancy Text', 'social', 'sparkles', 'Bold, italic, cursive, bubble, strikethrough and more Unicode styles to copy.', 'fancy text generator bold italic cursive script bubble circled small caps strikethrough underline font unicode instagram bio'],
     ['upside-down-text', 'Upside Down Text', 'social', 'flip-vertical-2', 'Flip text upside down or mirror it.', 'upside down text flip reverse mirror backwards unicode'],
+    ['social-image-maker', 'Social Image Maker', 'social', 'image', 'Make a post image for any site, with a headline on colours or your photo.', 'social media image maker post graphic headline photo gradient instagram facebook pinterest threads tiktok'],
+    ['og-image-maker', 'OG Image Maker', 'social', 'panel-top', 'Make the 1200 × 630 picture that shows when your link is shared.', 'og image open graph link preview social card meta twitter card 1200x630'],
+    ['youtube-thumbnail', 'YouTube Thumbnail Maker', 'social', 'monitor-play', 'Make a bold 1280 × 720 thumbnail with outlined text.', 'youtube thumbnail maker video cover 1280x720 clickbait text outline'],
+    ['social-image-resizer', 'Social Image Resizer', 'social', 'scaling', 'Fit photos to Instagram, X, LinkedIn, YouTube and more sizes at once.', 'social media image resizer resize crop instagram story x linkedin youtube sizes batch zip blur fill'],
+    ['instagram-post', 'Instagram Post Maker', 'social', 'square', 'Make a square or portrait Instagram post with a headline.', 'instagram post image maker square portrait 1080x1080 1080x1350 carousel quote'],
+    ['instagram-story', 'Instagram Story Maker', 'social', 'smartphone', 'Make a 1080 × 1920 story or reel cover, with safe-area guides.', 'instagram story image maker reel cover tiktok 1080x1920 vertical'],
+    ['x-post-image', 'X Post Image Maker', 'social', 'image-play', 'Make a 1600 × 900 picture card for a post on X.', 'x twitter post image card maker 1600x900 tweet graphic'],
+    ['x-header', 'X Header Maker', 'social', 'panel-top', 'Make a 1500 × 500 header for your X profile.', 'x twitter header banner cover profile 1500x500'],
+    ['linkedin-post-image', 'LinkedIn Post Maker', 'social', 'layout', 'Make a 1200 × 627 picture for a LinkedIn post.', 'linkedin post image maker 1200x627 hiring announcement graphic'],
+    ['linkedin-banner', 'LinkedIn Banner Maker', 'social', 'panels-top-left', 'Make a 1584 × 396 cover for your LinkedIn profile.', 'linkedin banner background cover profile 1584x396 header'],
+    ['youtube-banner', 'YouTube Banner Maker', 'social', 'app-window', 'Make 2560 × 1440 channel art with the safe area marked.', 'youtube banner channel art header 2560x1440 safe area'],
+    ['profile-picture-maker', 'Profile Picture Maker', 'social', 'circle-user', 'Put your photo on a colour background with a ring, ready for any profile.', 'profile picture maker avatar pfp photo ring background circle linkedin x instagram'],
+    ['code-to-image', 'Code to Image', 'social', 'code-xml', 'Turn a code snippet into a clean picture to share.', 'code to image screenshot snippet carbon syntax highlight share picture'],
 
     // Developer
     ['api-tester', 'API Tester', 'dev', 'square-terminal', 'Send web requests, keep them in collections and test the responses.', 'api rest http request client curl json graphql collection environment test endpoint webhook openapi swagger'],
