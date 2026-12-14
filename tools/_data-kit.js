@@ -28,7 +28,7 @@
     .dk-meta { color: var(--muted); font-size: 12.5px; margin-top: 8px; line-height: 1.45; }
     .dk-scroll { overflow: auto; max-height: 60vh; border: 1px solid var(--line); border-radius: 10px; margin-top: 8px; -webkit-overflow-scrolling: touch; background: #fff; }
     .dk-tbl { border-collapse: collapse; font-size: 13px; min-width: 100%; }
-    .dk-tbl th, .dk-tbl td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; white-space: pre-wrap; max-width: 22em; word-break: break-word; }
+    .dk-tbl th, .dk-tbl td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; white-space: nowrap; max-width: 20em; overflow: hidden; text-overflow: ellipsis; }
     .dk-tbl th { position: sticky; top: 0; background: var(--surface-2, #f3f1ec); font-weight: 600; z-index: 1; }
     .dk-tbl td.n, .dk-tbl th.n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
     .dk-tbl td.num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -60,7 +60,8 @@
     .dk-tree .hit { background: #ffe58a; border-radius: 3px; }
     .dk-tree .pth { opacity: 0; font-size: 11px; color: var(--muted); margin-left: 6px; } .dk-tree li:hover > .ln .pth { opacity: 1; }
     .dk-grid td[contenteditable] { outline: none; min-width: 4em; }
-    .dk-grid td[contenteditable]:focus { background: #eef5ff; box-shadow: inset 0 0 0 2px #5b8def; }
+    .dk-grid td[contenteditable]:focus { background: #eef5ff; box-shadow: inset 0 0 0 2px #5b8def; white-space: pre-wrap; text-overflow: clip; min-width: 10em; }
+    .dk-grid td.n { white-space: nowrap; }
     .dk-grid th button { border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; padding: 0; color: inherit; text-align: left; }
     .dk-grid tr.sel td { background: #eef5ff; }
     .dk-pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 8px; font-size: 13px; color: var(--muted); }
@@ -793,7 +794,7 @@
   }
   const short = (v) => { const a = Math.abs(v); return a >= 1e9 ? D.fmt(v / 1e9, 2) + 'B' : a >= 1e6 ? D.fmt(v / 1e6, 2) + 'M' : a >= 1e4 ? D.fmt(v / 1e3, 1) + 'k' : D.fmt(v, 4); };
   function chartSVG(head, body, o) {
-    const W = 900, H = 520, F = 'font-family="Helvetica, Arial, sans-serif"';
+    const W = 720, H = 460, F = 'font-family="Helvetica, Arial, sans-serif"';
     const xi = head.indexOf(o.x); let ys = (o.y || []).map((c) => head.indexOf(c)).filter((i) => i >= 0).slice(0, 8);
     if (!ys.length) { const first = head.findIndex((_, i) => i !== xi && body.length && body.slice(0, 50).filter((r) => D.isNumText(String(r[i] == null ? '' : r[i]).trim())).length >= Math.min(50, body.length) * 0.8); if (first >= 0) ys = [first]; }
     if (xi < 0) throw new Error('Pick the column for the labels or X axis.');
@@ -821,40 +822,40 @@
       if (labels.length > lim) { labels = labels.slice(0, lim); series.forEach((s) => { s.vals = s.vals.slice(0, lim); }); }
     }
     const title = o.title ? '<text x="' + W / 2 + '" y="34" text-anchor="middle" font-size="22" font-weight="600" fill="#222" ' + F + '>' + esc(o.title) + '</text>' : '';
-    const legend = (names) => names.length > 1 || type === 'pie' ? names.map((n, k) => { const col = Math.floor(k / 1); return '<g transform="translate(' + (W - 200) + ',' + (70 + col * 24) + ')"><rect width="14" height="14" rx="3" fill="' + PALETTE[k % PALETTE.length] + '"/><text x="22" y="12" font-size="14" fill="#333" ' + F + '>' + esc(n.length > 22 ? n.slice(0, 21) + '…' : n) + '</text></g>'; }).join('') : '';
+    const legend = (names) => names.length > 1 || type === 'pie' ? names.map((n, k) => { const col = Math.floor(k / 1); return '<g transform="translate(' + (W - 210) + ',' + (70 + col * 24) + ')"><rect width="14" height="14" rx="3" fill="' + PALETTE[k % PALETTE.length] + '"/><text x="22" y="12" font-size="16" fill="#333" ' + F + '>' + esc(n.length > 22 ? n.slice(0, 21) + '…' : n) + '</text></g>'; }).join('') : '';
     let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '"><rect width="100%" height="100%" fill="#fff"/>' + title;
     if (type === 'pie') {
       const vals = series[0].vals.map((v) => Math.max(0, v)), total = vals.reduce((a, b) => a + b, 0);
       if (!total) throw new Error('The values add up to 0, so there is nothing to draw.');
-      const cx = 330, cy = 280, R = 190; let a0 = -Math.PI / 2;
+      const cx = 250, cy = o.title ? 255 : 235, R = 175; let a0 = -Math.PI / 2;
       vals.forEach((v, k) => {
         const a1 = a0 + (v / total) * Math.PI * 2, large = a1 - a0 > Math.PI ? 1 : 0, col = PALETTE[k % PALETTE.length];
         if (vals.filter((x) => x > 0).length === 1 && v > 0) svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="' + col + '"/>';
         else if (v > 0) svg += '<path d="M' + cx + ',' + cy + ' L' + (cx + R * Math.cos(a0)).toFixed(2) + ',' + (cy + R * Math.sin(a0)).toFixed(2) + ' A' + R + ',' + R + ' 0 ' + large + ' 1 ' + (cx + R * Math.cos(a1)).toFixed(2) + ',' + (cy + R * Math.sin(a1)).toFixed(2) + ' Z" fill="' + col + '" stroke="#fff" stroke-width="2"/>';
         const mid = (a0 + a1) / 2, pct = v / total * 100;
-        if (pct >= 4) svg += '<text x="' + (cx + R * 0.65 * Math.cos(mid)).toFixed(1) + '" y="' + (cy + R * 0.65 * Math.sin(mid) + 5).toFixed(1) + '" text-anchor="middle" font-size="15" font-weight="600" fill="#fff" ' + F + '>' + Math.round(pct) + '%</text>';
+        if (pct >= 4) svg += '<text x="' + (cx + R * 0.65 * Math.cos(mid)).toFixed(1) + '" y="' + (cy + R * 0.65 * Math.sin(mid) + 5).toFixed(1) + '" text-anchor="middle" font-size="17" font-weight="600" fill="#fff" ' + F + '>' + Math.round(pct) + '%</text>';
         a0 = a1;
       });
       svg += legend(labels.map((l, k) => l + ' (' + short(vals[k]) + ')'));
       return svg + '</svg>';
     }
-    const L = 80, R = series.length > 1 ? 220 : 30, Tp = o.title ? 60 : 30, B = 90, pw = W - L - R, ph = H - Tp - B;
+    const L = 70, R = series.length > 1 ? 220 : 24, Tp = o.title ? 60 : 24, B = 90, pw = W - L - R, ph = H - Tp - B;
     let xmin, xmax, ymin, ymax;
     if (type === 'scatter') { const all = [].concat(...series.map((s) => s.pts)); xmin = Math.min(...all.map((p) => p[0])); xmax = Math.max(...all.map((p) => p[0])); ymin = Math.min(...all.map((p) => p[1])); ymax = Math.max(...all.map((p) => p[1])); }
     else { const all = [].concat(...series.map((s) => s.vals)); ymin = Math.min(0, ...all); ymax = Math.max(0, ...all); }
     const yt = niceTicks(ymin, ymax, 6); ymin = yt[0]; ymax = yt[yt.length - 1];
     const Y = (v) => Tp + ph - ((v - ymin) / (ymax - ymin || 1)) * ph;
-    yt.forEach((t) => { svg += '<line x1="' + L + '" x2="' + (L + pw) + '" y1="' + Y(t).toFixed(1) + '" y2="' + Y(t).toFixed(1) + '" stroke="' + (t === 0 ? '#999' : '#e6e6e6') + '"/><text x="' + (L - 10) + '" y="' + (Y(t) + 5).toFixed(1) + '" text-anchor="end" font-size="13" fill="#555" ' + F + '>' + short(t) + '</text>'; });
+    yt.forEach((t) => { svg += '<line x1="' + L + '" x2="' + (L + pw) + '" y1="' + Y(t).toFixed(1) + '" y2="' + Y(t).toFixed(1) + '" stroke="' + (t === 0 ? '#999' : '#e6e6e6') + '"/><text x="' + (L - 10) + '" y="' + (Y(t) + 5).toFixed(1) + '" text-anchor="end" font-size="16" fill="#555" ' + F + '>' + short(t) + '</text>'; });
     if (type === 'scatter') {
       const xt = niceTicks(xmin, xmax, 6); xmin = xt[0]; xmax = xt[xt.length - 1];
       const X = (v) => L + ((v - xmin) / (xmax - xmin || 1)) * pw;
-      xt.forEach((t) => { svg += '<line y1="' + Tp + '" y2="' + (Tp + ph) + '" x1="' + X(t).toFixed(1) + '" x2="' + X(t).toFixed(1) + '" stroke="#f0f0f0"/><text x="' + X(t).toFixed(1) + '" y="' + (Tp + ph + 22) + '" text-anchor="middle" font-size="13" fill="#555" ' + F + '>' + short(t) + '</text>'; });
+      xt.forEach((t) => { svg += '<line y1="' + Tp + '" y2="' + (Tp + ph) + '" x1="' + X(t).toFixed(1) + '" x2="' + X(t).toFixed(1) + '" stroke="#f0f0f0"/><text x="' + X(t).toFixed(1) + '" y="' + (Tp + ph + 22) + '" text-anchor="middle" font-size="16" fill="#555" ' + F + '>' + short(t) + '</text>'; });
       series.forEach((s, k) => s.pts.forEach((p) => { svg += '<circle cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="4.5" fill="' + PALETTE[k % PALETTE.length] + '" fill-opacity=".75"/>'; }));
-      svg += '<text x="' + (L + pw / 2) + '" y="' + (H - 30) + '" text-anchor="middle" font-size="14" fill="#333" ' + F + '>' + esc(o.x) + '</text>';
+      svg += '<text x="' + (L + pw / 2) + '" y="' + (H - 30) + '" text-anchor="middle" font-size="16" fill="#333" ' + F + '>' + esc(o.x) + '</text>';
     } else {
       const n = labels.length, band = pw / Math.max(1, n);
-      const every = Math.ceil(n / Math.floor(pw / 28));
-      labels.forEach((l, i) => { if (i % every) return; const x = L + band * (i + 0.5); const t = l.length > 14 ? l.slice(0, 13) + '…' : l; svg += '<text transform="translate(' + x.toFixed(1) + ',' + (Tp + ph + 16) + ') rotate(' + (n > 8 ? -40 : 0) + ')" text-anchor="' + (n > 8 ? 'end' : 'middle') + '" font-size="13" fill="#555" ' + F + '>' + esc(t) + '</text>'; });
+      const every = Math.ceil(n / Math.floor(pw / 34));
+      labels.forEach((l, i) => { if (i % every) return; const x = L + band * (i + 0.5); const t = l.length > 14 ? l.slice(0, 13) + '…' : l; svg += '<text transform="translate(' + x.toFixed(1) + ',' + (Tp + ph + 16) + ') rotate(' + (n > 8 ? -40 : 0) + ')" text-anchor="' + (n > 8 ? 'end' : 'middle') + '" font-size="16" fill="#555" ' + F + '>' + esc(t) + '</text>'; });
       if (type === 'bar') {
         const gw = band * 0.8, bw = gw / series.length;
         series.forEach((s, k) => s.vals.forEach((v, i) => { const x = L + band * i + band * 0.1 + bw * k, y0 = Y(0), y1 = Y(v); svg += '<rect x="' + x.toFixed(1) + '" y="' + Math.min(y0, y1).toFixed(1) + '" width="' + Math.max(1, bw - 1).toFixed(1) + '" height="' + Math.abs(y1 - y0).toFixed(1) + '" rx="2" fill="' + PALETTE[k % PALETTE.length] + '"/>'; }));
@@ -868,7 +869,7 @@
   async function svgToPng(svg, scale) {
     const img = new Image();
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-    try { await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Could not draw the chart as a picture.')); img.src = url; }); const c = document.createElement('canvas'); c.width = 900 * scale; c.height = 520 * scale; const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height); return await PW.encode(c, 'png'); }
+    try { await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Could not draw the chart as a picture.')); img.src = url; }); const c = document.createElement('canvas'); c.width = 720 * scale; c.height = 460 * scale; const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height); return await PW.encode(c, 'png'); }
     finally { URL.revokeObjectURL(url); }
   }
   T['csv-chart'] = {
