@@ -60,6 +60,7 @@
     .dk-glyphs span { border: 1px solid var(--line); border-radius: 8px; height: 52px; display: grid; place-items: center; font-size: 24px; overflow: hidden; }
     .dk-bar { height: 14px; background: var(--ink); border-radius: 4px; opacity: .8; }
     .dk-frame { width: 100%; height: 420px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; display: block; margin: 0 auto; }
+    textarea.dk-in, .dk-code pre, .dk-item code, .dk-tree, .dk-big { font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'calt' 0; }
     .dk-tree { font-family: var(--mono); font-size: 12.5px; white-space: pre; overflow: auto; max-height: 300px; background: var(--paper-2, #f6f4ef); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; }
     `));
   }
