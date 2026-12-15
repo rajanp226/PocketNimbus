@@ -245,26 +245,71 @@
     return { blob, note: bits.join(', '), info, removed };
   }
 
+  /* Fit under a size, the way the big PDF sites offer "compress to 200 KB":
+     try gentle settings first and stop at the first one that fits, so text stays
+     sharp and selectable for as long as possible. */
+  const LADDER = [
+    { level: 'tidy', label: 'tidy only' },
+    { level: 'images', quality: 75, maxSide: 2000, label: 'pictures at 75%' },
+    { level: 'images', quality: 60, maxSide: 1400, label: 'pictures at 60%, up to 1400 px' },
+    { level: 'images', quality: 45, maxSide: 1000, label: 'pictures at 45%, up to 1000 px' },
+    { level: 'images', quality: 30, maxSide: 800, label: 'pictures at 30%, up to 800 px' },
+    { level: 'flatten', dpi: 100, quality: 55, label: 'pages as pictures at 100 dpi', flat: true },
+    { level: 'flatten', dpi: 72, quality: 40, label: 'pages as pictures at 72 dpi', flat: true },
+  ];
+  /** fitTo(bytes, target, o) -> { blob, step, fits, tried } : the first ladder step under target, else the smallest. */
+  async function fitTo(bytes, target, o, onStep) {
+    let best = null, tried = 0;
+    for (let i = 0; i < LADDER.length; i++) {
+      const st = LADDER[i];
+      if (st.flat && o.noFlatten) break;
+      if (onStep) onStep(i, LADDER.length, st);
+      const r = await compress(bytes, Object.assign({}, st, { gray: !!o.gray, strip: !!o.strip }));
+      tried++;
+      if (!best || r.blob.size < best.blob.size) best = { blob: r.blob, step: st };
+      if (r.blob.size <= target) return { blob: r.blob, step: st, fits: true, tried };
+    }
+    return { blob: best.blob, step: best.step, fits: false, tried };
+  }
+  const KB = (n) => n * 1024;
+
   function spec(K) {
+    async function runFit(c, target) {
+      const orig = c.src.file && c.src.file.size === c.src.size ? c.src.file : new Blob([c.src.bytes], { type: 'application/pdf' });
+      if (c.src.size <= target) return { blob: orig, name: K.fileName(c.src.base, ''), note: 'Already under ' + PW.formatBytes(target) + ' (' + PW.formatBytes(c.src.size) + '), so your original is kept unchanged' };
+      const r = await fitTo(c.src.bytes, target, c.o, (i, n, st) => c.progress.set(i / n, 'Trying ' + st.label + ' (' + (i + 1) + ' of ' + n + ')'));
+      const g = PW.notBigger(r.blob, orig);
+      if (g.kept) return { blob: g.blob, name: K.fileName(c.src.base, ''), note: 'Could not get this PDF smaller, so your original (' + PW.formatBytes(c.src.size) + ') is kept unchanged' };
+      const pct = Math.round((1 - r.blob.size / c.src.size) * 100);
+      const how = 'Used ' + r.step.label + (r.step.flat ? ', so text can no longer be selected' : '');
+      const note = r.fits
+        ? 'Now ' + PW.formatBytes(r.blob.size) + ', under ' + PW.formatBytes(target) + ' (' + pct + '% smaller). ' + how
+        : 'Could not reach ' + PW.formatBytes(target) + '. The smallest I could make is ' + PW.formatBytes(r.blob.size) + ' (' + pct + '% smaller). ' + how + '. Removing pages you do not need can help';
+      return { blob: r.blob, name: K.fileName(c.src.base, '-compressed'), note };
+    }
     return {
       id: 'pdf-compress', title: 'Drop a PDF to make it smaller', icon: 'file-down',
-      hint: 'Pick how hard to squeeze. You see the size before and after.',
+      hint: 'Pick how hard to squeeze, or aim for a size like 500 KB. You see the size before and after.',
       grid: { select: false },
       showSaving: true,
-      defaults: { level: 'images', quality: 70, maxSide: 2000, dpi: 150, gray: false, strip: true },
+      defaults: { target: 0, noFlatten: false, level: 'images', quality: 70, maxSide: 2000, dpi: 150, gray: false, strip: true },
       controls: [
-        { type: 'section', label: 'Level' },
-        { type: 'chips', key: 'level', grid: true, options: [
+        { type: 'section', label: 'Size' },
+        { type: 'select', key: 'target', label: 'Aim for a size', options: [[0, 'No, I will pick a level'], [KB(5120), 'Under 5 MB'], [KB(2048), 'Under 2 MB'], [KB(1024), 'Under 1 MB'], [KB(500), 'Under 500 KB'], [KB(300), 'Under 300 KB'], [KB(200), 'Under 200 KB'], [KB(100), 'Under 100 KB']] },
+        { type: 'note', when: (s) => +s.target > 0, text: 'I try gentle settings first and stop at the first one that fits, so text stays sharp for as long as it can.' },
+        { type: 'toggle', key: 'noFlatten', label: 'Keep text selectable', hint: 'Never turn pages into pictures, even if the size is not reached.', when: (s) => +s.target > 0 },
+        { type: 'section', label: 'Level', when: (s) => !(+s.target > 0) },
+        { type: 'chips', key: 'level', grid: true, when: (s) => !(+s.target > 0), options: [
           { label: 'Tidy (no quality loss)', value: 'tidy', icon: 'sparkles' },
           { label: 'Shrink pictures', value: 'images', icon: 'image' },
           { label: 'Flatten to images', value: 'flatten', icon: 'layers' }] },
-        { type: 'note', text: (s) => (s.level === 'tidy' ? 'Removes unused parts and repacks the file. The pages look exactly the same.' :
+        { type: 'note', when: (s) => !(+s.target > 0), text: (s) => (s.level === 'tidy' ? 'Removes unused parts and repacks the file. The pages look exactly the same.' :
           s.level === 'images' ? 'Saves photos again at a lower quality and scales down very large ones. Text stays sharp and selectable.' :
             'Turns every page into one picture. Best for scans. Text can no longer be selected or searched.') },
-        { type: 'slider', key: 'quality', label: 'Picture quality', min: 20, max: 95, unit: '%', reset: 70, when: (s) => s.level !== 'tidy' },
-        { type: 'select', key: 'maxSide', label: 'Largest picture size', when: (s) => s.level === 'images', options: [[0, 'Keep the size'], [3000, '3000 px (print)'], [2000, '2000 px (good)'], [1400, '1400 px (screen)'], [1000, '1000 px (small)']] },
-        { type: 'chips', key: 'dpi', label: 'Page resolution', when: (s) => s.level === 'flatten', options: [72, 100, 150, 200, 300].map((v) => ({ label: v + ' dpi', value: v })) },
-        { type: 'toggle', key: 'gray', label: 'Black and white pictures', when: (s) => s.level !== 'tidy' },
+        { type: 'slider', key: 'quality', label: 'Picture quality', min: 20, max: 95, unit: '%', reset: 70, when: (s) => !(+s.target > 0) && s.level !== 'tidy' },
+        { type: 'select', key: 'maxSide', label: 'Largest picture size', when: (s) => !(+s.target > 0) && s.level === 'images', options: [[0, 'Keep the size'], [3000, '3000 px (print)'], [2000, '2000 px (good)'], [1400, '1400 px (screen)'], [1000, '1000 px (small)']] },
+        { type: 'chips', key: 'dpi', label: 'Page resolution', when: (s) => !(+s.target > 0) && s.level === 'flatten', options: [72, 100, 150, 200, 300].map((v) => ({ label: v + ' dpi', value: v })) },
+        { type: 'toggle', key: 'gray', label: 'Black and white pictures', when: (s) => +s.target > 0 || s.level !== 'tidy' },
         { type: 'section', label: 'Details' },
         { type: 'toggle', key: 'strip', label: 'Remove title, author and other details', hint: 'Also removes hidden editing data some apps leave behind.' },
       ],
@@ -273,6 +318,8 @@
       actions: [{
         label: () => 'Compress and download', icon: 'download', primary: true,
         async run(c) {
+          const target = +c.o.target || 0;
+          if (target > 0) return runFit(c, target);
           const r = await compress(c.src.bytes, c.o, (p) => c.progress.set(p, (c.o.level === 'flatten' ? 'Drawing pages ' : 'Shrinking pictures ') + Math.round(p * 100) + '%'));
           const g = PW.notBigger(r.blob, c.src.file && c.src.file.size === c.src.size ? c.src.file : new Blob([c.src.bytes], { type: 'application/pdf' }));
           if (g.kept) return { blob: g.blob, name: K.fileName(c.src.base, ''), note: 'This PDF was already as small as it gets at these settings, so your original (' + PW.formatBytes(c.src.size) + ') is kept unchanged. Try Shrink pictures with a lower quality, or Flatten for scans' };
@@ -290,7 +337,7 @@
       const ready = PW.loadScript(KIT).then(() => PW.pdfKit.tool(spec(PW.pdfKit)).mount(root));
       return { load: async (f, s) => (await ready).load(f, s), ready };
     },
-    compress, prune, unpredict, a85,
+    compress, fitTo, LADDER, spec, prune, unpredict, a85,
 
     async selfTest(t) {
       await PW.loadScript(KIT);
