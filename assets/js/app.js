@@ -37,6 +37,11 @@
   // A category can also list tools that live in another group (its extra list), so each tool keeps one page.
   const inCat = (t, c) => !!c && (t.cat === c.id || (c.extra || []).includes(t.id));
   app.inCat = inCat;
+  // what a tool's upload box takes, before the tool itself has loaded (refined from the box once it has)
+  const guessKind = (t) => t.cat === 'pdf' || /^pdf-/.test(t.id) ? 'PDF'
+    : /excel|xlsx|spreadsheet/.test(t.id) ? 'Excel file' : /word-|docx/.test(t.id) ? 'Word file' : /powerpoint|pptx/.test(t.id) ? 'PowerPoint file'
+    : t.cat === 'media' ? (/video|gif|frames|thumbnail|mute/.test(t.id) ? 'video' : /audio|sound|silence|mono|recorder/.test(t.id) ? 'audio file' : 'file')
+    : t.cat === 'files' ? 'file' : 'image';
 
   function card(t, i) {
     const cat = PW.category(t.cat);
@@ -192,7 +197,7 @@
       h('header', { class: 'tool-head' },
         h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' },
           h('a', { href: '#/' }, 'All tools'), PW.icon('chevron-right', 14),
-          h('a', { href: '#/', onClick: () => { homeState.cat = meta.cat; homeState.q = ''; } }, cat.name)),
+          h('a', { href: '#/c/' + encodeURIComponent(meta.cat) }, cat.name)),
         h('div', { class: 'tool-title-row' },
           h('span', { class: 'tool-badge' }, PW.icon(meta.icon, 26)),
           h('div', null, h('h1', { class: 'tool-title' }, meta.name), h('p', { class: 'tool-blurb' }, meta.blurb)),
@@ -247,8 +252,8 @@
             h('li', null, h('b', null, 'Check it. '), 'Results and previews update as you type.'),
             h('li', null, h('b', null, 'Keep it. '), 'Copy the result or download the PDF. Nothing is uploaded, and your details stay on this device.')) :
           h('ol', null,
-            h('li', null, h('b', null, 'Add your image. '), 'Drop it in, choose it, or paste it.'),
-            h('li', null, h('b', null, 'Adjust. '), 'The preview updates as you go, at full quality on export.'),
+            h('li', null, h('b', { class: 'hw-add' }, 'Add your ' + guessKind(meta) + '. '), h('span', { class: 'hw-how' }, guessKind(meta) === 'image' ? 'Drop it in, choose it, or paste it.' : 'Drop it in or choose it.')),
+            h('li', null, h('b', null, 'Adjust. '), guessKind(meta) === 'image' ? 'The preview updates as you go, at full quality on export.' : 'Pick your options. Everything happens on this device.'),
             h('li', null, h('b', null, 'Download. '), 'Your file is made on this device and never uploaded.'))),
         related.length ? h('div', { class: 'related' }, h('h2', null, 'More in ' + cat.name),
           h('div', { class: 'card-grid compact' }, related.map((t, i) => card(t, i)))) : null)));
@@ -261,6 +266,12 @@
       PW.clear(toolRoot);
       if (location.hash.replace(/^#\/t\//, '') !== id) return; // navigated away meanwhile
       def.mount(toolRoot, { meta, category: cat });
+      // name the real file type in "How it works", from the tool's own upload box
+      const dzk = PW.$('.dropzone[data-kind]', toolRoot), add = PW.$('.hw-add', m);
+      if (dzk && add && dzk.dataset.kind !== 'file') {
+        add.textContent = 'Add your ' + dzk.dataset.kind + '. ';
+        if (dzk.dataset.kind !== 'image') { const how = PW.$('.hw-how', m); if (how) how.textContent = 'Drop it in or choose it.'; }
+      }
     } catch (e) {
       console.error(e);
       PW.clear(toolRoot).appendChild(PW.ui.error('Sorry, this tool could not start: ' + e.message));
