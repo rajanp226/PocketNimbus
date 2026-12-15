@@ -247,11 +247,16 @@
     opts = opts || {};
     let drawable;
     const isSvg = file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || '');
+    // Most browsers can't open TIFF, so TIFF always goes through our own reader (first page).
+    if (!isSvg && PW.isTiffFile(file)) return PW.readTiffImage(file, opts);
     if (!isSvg && global.createImageBitmap) {
       try { drawable = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
       catch (e) { drawable = null; }
     }
-    if (!drawable) drawable = await PW.loadImageElement(file);
+    if (!drawable) {
+      try { drawable = await PW.loadImageElement(file); }
+      catch (e) { if (await PW.looksLikeTiff(file)) return PW.readTiffImage(file, opts); throw e; }
+    }
     let w = drawable.naturalWidth || drawable.width, h = drawable.naturalHeight || drawable.height;
     if (isSvg && (!w || !h)) { w = 1024; h = 1024; }
     const max = opts.maxPixels || 50e6;
@@ -260,6 +265,23 @@
     PW.ctx2d(canvas).drawImage(drawable, 0, 0, w, h);
     if (drawable.close) drawable.close();
     return PW.makeSource(canvas, file.name || 'image', file);
+  };
+  PW.isTiffFile = (f) => !!f && (/^image\/tiff?$/i.test(f.type || '') || /\.tiff?$/i.test(f.name || ''));
+  PW.looksLikeTiff = async function (file) {
+    try {
+      const b = new Uint8Array(await (file.slice ? file.slice(0, 4) : file).arrayBuffer());
+      return (b[0] === 0x49 && b[1] === 0x49 && b[2] === 42 && b[3] === 0) || (b[0] === 0x4D && b[1] === 0x4D && b[2] === 0 && b[3] === 42);
+    } catch (e) { return false; }
+  };
+  /** First page of a TIFF as a source. src.tiff = { count, info } tells tools about the other pages. */
+  PW.readTiffImage = async function (file, opts) {
+    opts = opts || {};
+    if (!PW.tiffKit) await PW.loadScript('tools/_tiff-kit.js');
+    const r = await PW.tiffKit.read(file, { first: true, maxPixels: opts.maxPixels || 50e6 });
+    const p = r.pages[0];
+    const src = PW.makeSource(p.canvas, file.name || 'image.tif', file);
+    src.tiff = { count: r.count, info: p.info };
+    return src;
   };
   PW.loadImageElement = function (blobOrUrl) {
     return new Promise((resolve, reject) => {

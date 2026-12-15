@@ -170,6 +170,7 @@
   K.openView = async (bytes, askPassword) => (await K.view()).openPdf(bytes, { askPassword });
   /** Canvas of one page (1-based) of a pdf.js document, fitted inside max x max. */
   K.thumb = async (vdoc, n, max) => {
+    if (vdoc && typeof vdoc.thumb === 'function') return vdoc.thumb(n, max); // pages that are pictures (TIFF tools)
     const kit = await K.view(), page = await vdoc.getPage(n), vp = page.getViewport({ scale: 1 });
     return kit.renderPage(page, { scale: Math.min(3, (max || 220) / Math.max(vp.width, vp.height)), background: '#ffffff' });
   };
