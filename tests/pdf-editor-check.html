@@ -35,9 +35,10 @@
   const tryOk = async (name, fn) => { try { const r = await fn(); ok(name, r === true || (r && r[0]), r && r[1]); } catch (e) { ok(name, false, 'threw: ' + (e && e.stack || e)); } };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   try {
-    await PW.loadScript('tools/_pdf-edit-core.js');
+    const fresh = '?v=' + Date.now(); // always test the newest files, not a cached copy
+    await PW.loadScript('tools/_pdf-edit-core.js' + fresh);
     await PW.loadScript('tools/pdf-to-images.js');
-    await PW.loadScript('tools/pdf-editor.js');
+    await PW.loadScript('tools/pdf-editor.js' + fresh);
     const T = PW.tools['pdf-editor'], E = PW.pdfEdit, L = await PW.lib('pdflib'), kit = PW.tools['pdf-to-images'].kit;
     const sample = new Uint8Array(await (await T.samplePdf()).arrayBuffer());
     const open = (bytes, o) => T.openEditor({ bytes, name: 'sample-form.pdf', base: 'sample-form' }, o);
