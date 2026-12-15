@@ -378,7 +378,7 @@
       { type: 'chips', key: 'mesh', label: 'Mesh', when: (s) => s.bgType === 'mesh', options: MESHES.map((m) => ({ label: m[1], value: m[0], swatch: m[2] })) },
       { type: 'button', label: 'Shuffle the blobs', icon: 'shuffle', when: (s) => s.bgType === 'mesh', onClick: (s, emit) => { s.meshSeed = (s.meshSeed % 997) + 1 + Math.floor(Math.random() * 50); emit('meshSeed'); } },
       { type: 'color', key: 'bgColor', label: 'Colour', when: (s) => s.bgType === 'solid' || (s.bgType === 'image' && !s.bgImage), swatches: ['#ffffff', '#f4f1ea', '#e9e5de', '#1f1c18', '#0b1026', '#bde0fe', '#ffd3a5'] },
-      { type: 'file', key: 'bgImage', label: 'Background image', when: (s) => s.bgType === 'image', button: 'Choose image' },
+      { type: 'file', key: 'bgImage', label: 'Background image', when: (s) => s.bgType === 'image', button: 'Choose an image' },
       { type: 'slider', key: 'bgBlur', label: 'Image blur', min: 0, max: 80, unit: ' px', reset: 24, when: (s) => s.bgType === 'image' },
       { type: 'slider', key: 'bgDim', label: 'Darken image', min: 0, max: 70, unit: '%', reset: 0, when: (s) => s.bgType === 'image' },
       { type: 'section', label: 'Shape' },

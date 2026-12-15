@@ -55,24 +55,84 @@
    * ui.dropzone({ multiple, accept, title, hint, icon, onFiles(files), sample: true })
    * Accepts drag-and-drop, click to choose, and paste.
    */
+  /**
+   * What kind of file an accept list asks for, so upload buttons name it:
+   * ui.fileKind('.xlsx,.csv') -> { one: 'an Excel file', many: 'Excel files', image: false, exts: '.xlsx or .csv' }
+   */
+  const KINDS = [
+    // [test on the accept list, one, many]
+    [/^(image\/gif|\.gif)$/, 'a GIF', 'GIFs'],
+    [/^(\.svg|image\/svg\+xml)$/, 'an SVG file', 'SVG files'],
+    [/^(image\/|\.(png|jpe?g|webp|avif|gif|svg|heic|heif|tiff?|ico|bmp)$)/, 'an image', 'images'],
+    [/^(application\/pdf|\.pdf)$/, 'a PDF', 'PDFs'],
+    [/^(\.xlsx|\.xlsm|\.xls|\.ods)$|spreadsheetml|ms-excel/, 'an Excel file', 'Excel files'],
+    [/^(\.docx|\.docm|\.dotx|\.doc|\.odt|\.rtf)$|wordprocessingml|msword/, 'a Word file', 'Word files'],
+    [/^(\.pptx|\.ppsx|\.potx|\.ppt|\.odp)$|presentationml|ms-powerpoint/, 'a PowerPoint file', 'PowerPoint files'],
+    [/^(video\/|\.(mp4|mov|webm|mkv|m4v|avi)$)/, 'a video', 'videos'],
+    [/^(audio\/|\.(mp3|wav|m4a|ogg|oga|flac|aac|opus)$)/, 'an audio file', 'audio files'],
+    [/^(font\/|\.(ttf|otf|woff2?|ttc)$)/, 'a font file', 'font files'],
+    [/^(\.zip|\.tar|\.gz|\.tgz|application\/(zip|gzip|x-tar))$/, 'a ZIP or archive', 'archives'],
+    [/^(\.csv|\.tsv|text\/csv|text\/tab-separated-values)$/, 'a CSV file', 'CSV files'],
+    [/^(\.json|application\/json)$/, 'a JSON file', 'JSON files'],
+    [/^(\.ya?ml)$/, 'a YAML file', 'YAML files'],
+    [/^(\.md|\.markdown|text\/markdown)$/, 'a Markdown file', 'Markdown files'],
+    [/^(\.css|text\/css)$/, 'a CSS file', 'CSS files'],
+    [/^(\.html?|\.xhtml|text\/html)$/, 'an HTML file', 'HTML files'],
+    [/^(\.epub|application\/epub\+zip)$/, 'an EPUB book', 'EPUB books'],
+    [/^(\.txt|\.text|\.log|text\/plain|text\/\*)$/, 'a text file', 'text files'],
+  ];
+  ui.fileKind = function (accept) {
+    const parts = String(accept || 'image/*').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+    const exts = parts.filter((x) => /^\.[a-z0-9]+$/.test(x));
+    const hits = [];
+    if (!parts.some((x) => x === '*/*' || x === '*')) {
+      for (const p of parts) { const k = KINDS.findIndex((k) => k[0].test(p)); if (k < 0) { hits.length = 0; hits.push(-1); break; } if (!hits.includes(k)) hits.push(k); }
+    }
+    // A lead kind absorbs plain text, CSV and JSON (an Excel tool that also opens .csv is still an Excel tool),
+    // and GIF or SVG beside images is still images. Two real kinds together stay 'a file'.
+    let pick = -1;
+    if (hits.length && !hits.includes(-1)) {
+      const name = (i) => KINDS[i][1], minor = /^(a text file|a CSV file|a JSON file|a Markdown file)$/, imgish = /^(an image|a GIF|an SVG file)$/;
+      let leads = hits.filter((i) => !minor.test(name(i)));
+      if (leads.length > 1 && leads.every((i) => imgish.test(name(i)))) leads = [KINDS.findIndex((k) => k[1] === 'an image')];
+      if (leads.length === 1) pick = leads[0];
+      else if (!leads.length) {
+        const own = hits.filter((i) => name(i) !== 'a text file');
+        pick = own.length === 1 ? own[0] : KINDS.findIndex((k) => k[1] === 'a text file');
+      }
+    }
+    const k = pick >= 0 ? KINDS[pick] : null;
+    const list = exts.slice(0, 6);
+    return {
+      one: k ? k[1] : 'a file', many: k ? k[2] : 'files',
+      image: !!k && /image|GIF|SVG/.test(k[1]),
+      exts: list.length > 1 ? list.slice(0, -1).join(', ') + ' or ' + list[list.length - 1] : (list[0] || ''),
+    };
+  };
+  const bare = (s) => s.replace(/^(a|an) /, '');
+
   ui.dropzone = function (o) {
     o = o || {};
+    const kind = ui.fileKind(o.accept);
     const input = h('input', { type: 'file', accept: o.accept || 'image/*', multiple: !!o.multiple, hidden: true,
       onChange: () => { if (input.files.length) o.onFiles(Array.from(input.files)); input.value = ''; } });
     const choose = h('button', { class: 'btn btn-primary btn-lg', type: 'button', onClick: () => input.click() },
-      PW.icon('upload', 18), o.chooseLabel || (o.multiple ? 'Choose images' : 'Choose an image'));
+      PW.icon('upload', 18), o.chooseLabel || ('Choose ' + (o.multiple ? kind.many : kind.one)));
     const sampleBtn = o.sample === false ? null : h('button', { class: 'btn btn-ghost', type: 'button',
       onClick: async () => {
         if (o.onSample) return o.onSample();
         if (!o.multiple) return o.onFiles(null, PW.sampleImage());
         for (let i = 0; i < 3; i++) await o.onFiles(null, PW.sampleImage(1200, 800, i));
       } }, o.sampleLabel || (o.multiple ? 'or try samples' : 'or try a sample'));
-    const zone = h('div', { class: 'dropzone', tabindex: '0', role: 'button', 'aria-label': o.title || 'Choose an image' },
+    const zTitle = o.title || (o.multiple ? 'Drop your ' + kind.many + ' here' : 'Drop ' + kind.one + ' here');
+    const zHint = o.hint || (kind.image ? 'JPG, PNG, WebP, AVIF, GIF, SVG and more. You can also paste from the clipboard.'
+      : kind.exts ? kind.exts + (o.multiple ? ' files.' : ' file.') : 'Any file. It is read on this device.');
+    const zone = h('div', { class: 'dropzone', tabindex: '0', role: 'button', 'aria-label': zTitle, 'data-kind': bare(kind.one) },
       h('div', { class: 'dz-art', 'aria-hidden': 'true' },
         h('span', { class: 'dz-card c1' }), h('span', { class: 'dz-card c2' }),
         h('span', { class: 'dz-card c3' }, PW.icon(o.icon || 'image-plus', 30))),
-      h('h2', { class: 'dz-title' }, o.title || (o.multiple ? 'Drop your images here' : 'Drop an image here')),
-      h('p', { class: 'dz-hint' }, o.hint || 'JPG, PNG, WebP, AVIF, GIF, SVG and more. You can also paste from the clipboard.'),
+      h('h2', { class: 'dz-title' }, zTitle),
+      h('p', { class: 'dz-hint' }, zHint),
       h('div', { class: 'dz-actions' }, choose, sampleBtn),
       h('p', { class: 'dz-private' }, h('span', { class: 'dot' }), 'Stays on this device. Nothing is uploaded.'),
       input);

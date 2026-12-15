@@ -206,7 +206,7 @@
             { type: 'seg', key: 'weight', label: 'Weight', options: [['400', 'Regular'], ['700', 'Bold'], ['900', 'Heavy']], when: (s) => s.mode === 'text' },
             { type: 'color', key: 'textColor', label: 'Text colour', when: (s) => s.mode === 'text', swatches: ['#ffffff', '#1f1c18', '#e4572e', '#2563eb', '#16a34a', '#f5c518'] },
             { type: 'custom', when: (s) => s.mode === 'image', render: () => h('div', { class: 'field' }, h('span', { class: 'field-label' }, h('span', null, 'Image')),
-              h('div', { class: 'fav-chooser' }, h('button', { type: 'button', class: 'btn btn-soft btn-sm', onClick: pick }, PW.icon('upload', 15), 'Choose image'), h('span', { class: 'tiny fav-src-name' }, src ? src.name : 'Or drop or paste one anywhere here'))) },
+              h('div', { class: 'fav-chooser' }, h('button', { type: 'button', class: 'btn btn-soft btn-sm', onClick: pick }, PW.icon('upload', 15), 'Choose an image'), h('span', { class: 'tiny fav-src-name' }, src ? src.name : 'Or drop or paste one anywhere here'))) },
             { type: 'seg', key: 'fit', label: 'Fit', options: [['contain', 'Fit inside'], ['cover', 'Fill and crop']], when: (s) => s.mode === 'image' },
             { type: 'section', label: 'Shape and colour' },
             { type: 'seg', key: 'shape', label: 'Shape', options: [['square', 'Square', 'square'], ['rounded', 'Rounded', 'squircle'], ['circle', 'Circle', 'circle']] },

@@ -991,7 +991,7 @@
         try { target.value = await f.text(); render(); } catch (e) { PW.toast('Could not read ' + f.name, 'error'); }
       });
       const tools = (ta) => h('div', { class: 'tk-actions' },
-        btn('file-plus', 'Open file', () => { target = ta; picker.click(); }),
+        btn('file-plus', spec.openLabel || (/markdown/.test(id) ? 'Open a Markdown file' : /html/.test(id) ? 'Open a text or HTML file' : /sql|xml|yaml|json/.test(id) ? 'Open ' + ({ sql: 'a SQL', xml: 'an XML', yaml: 'a YAML', json: 'a JSON' })[id.match(/sql|xml|yaml|json/)[0]] + ' or text file' : 'Open a text file'), () => { target = ta; picker.click(); }),
         btn('clipboard-paste', 'Paste', async () => { try { ta.value = await navigator.clipboard.readText(); render(); } catch (e) { PW.toast('Paste with a long press, or Ctrl+V.', 'error'); ta.focus(); } }),
         btn('x', 'Clear', () => { ta.value = ''; render(); ta.focus(); }));
       const main = (spec.mainControls || []).map(control);

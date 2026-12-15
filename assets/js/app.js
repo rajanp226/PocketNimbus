@@ -36,6 +36,7 @@
    * ------------------------------------------------------------------ */
   // A category can also list tools that live in another group (its extra list), so each tool keeps one page.
   const inCat = (t, c) => !!c && (t.cat === c.id || (c.extra || []).includes(t.id));
+  app.inCat = inCat;
 
   function card(t, i) {
     const cat = PW.category(t.cat);
@@ -450,14 +451,23 @@
     const run = () => {
       if (hash.startsWith('#/t/')) renderTool(decodeURIComponent(hash.slice(4)));
       else if (hash === '#/about') renderAbout();
+      else if (hash.startsWith('#/c/')) {
+        // a category opened from the menu: the home page, filtered to it, scrolled to its tools
+        const c = PW.category(decodeURIComponent(hash.slice(4)));
+        homeState.cat = c ? c.id : 'all'; homeState.q = '';
+        renderHome();
+        const bar = PW.$('.cat-bar', main());
+        if (bar && bar.scrollIntoView) setTimeout(() => bar.scrollIntoView({ block: 'start' }), 0);
+        if (c) document.title = c.name + ' · PocketNimbus';
+      }
       else renderHome();
       PW.$$('.nav-link').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === (hash.startsWith('#/t/') ? '#/' : hash)));
     };
     const scrollTop = () => window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
     if (document.startViewTransition && !PW.reducedMotion()) {
-      document.startViewTransition(() => { run(); scrollTop(); });
+      document.startViewTransition(() => { scrollTop(); run(); });
     } else {
-      run(); scrollTop();
+      scrollTop(); run();
       const el = main(); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
     }
   }

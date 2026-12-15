@@ -103,6 +103,15 @@
     return true;
   }
 
+  // The open button names the file this tool reads: Open a CSV file, Open a JSON file, ...
+  function openLabel(id, spec) {
+    const t = (id + ' ' + (spec.inputLabel || '')).toLowerCase();
+    if (/numbers|statistic|deviation|percentile/.test(t)) return 'Open a CSV or text file';
+    if (/^(json-to|json-)|json/.test(t.split(' ')[0]) && !/^(csv|tsv)-/.test(t)) return /yaml/.test(t) ? 'Open a YAML or JSON file' : 'Open a JSON file';
+    if (/yaml/.test(t)) return 'Open a YAML or JSON file';
+    if (/csv|tsv/.test(t)) return 'Open a CSV file';
+    return 'Open a file';
+  }
   // A text box with Open, Paste, Example and Clear.
   function inputBox(o) {
     const id = 'dk-in-' + Math.random().toString(36).slice(2, 8);
@@ -120,7 +129,7 @@
     const el = h('div', { class: 'dk-card' },
       h('div', { class: 'dk-head' }, h('label', { class: 'dk-lab', for: id }, o.label || 'Your data'), name),
       ta, file,
-      h('div', { class: 'dk-row' }, btn('upload', 'Open file', () => file.click(), 'btn-primary'), paste, o.sample != null ? btn('sparkles', 'Example', () => set(o.sample, 'Example')) : null, btn('x', 'Clear', () => { set(''); ta.focus(); })));
+      h('div', { class: 'dk-row' }, btn('upload', o.openLabel || 'Open file', () => file.click(), 'btn-primary'), paste, o.sample != null ? btn('sparkles', 'Example', () => set(o.sample, 'Example')) : null, btn('x', 'Clear', () => { set(''); ta.focus(); })));
     return { el, ta, get: () => ta.value, set };
   }
 
@@ -270,7 +279,7 @@
     }
     s = PW.shell(root, { start: true, stage: false, mode: 'file', wide: spec.wide, panelTitle: 'Options', onReady(sh) {
       s = sh;
-      inputs = (spec.noInput ? [] : spec.inputs || [{}]).map((io) => inputBox(Object.assign({ label: spec.inputLabel, sample: spec.sample, placeholder: spec.placeholder, accept: spec.accept }, io, { onChange: run })));
+      inputs = (spec.noInput ? [] : spec.inputs || [{}]).map((io) => inputBox(Object.assign({ label: spec.inputLabel, sample: spec.sample, placeholder: spec.placeholder, accept: spec.accept, openLabel: openLabel(id, spec) }, io, { onChange: run })));
       inputs.forEach((i) => sh.main.appendChild(i.el));
       view = h('div', { class: 'dk-card', 'aria-live': 'polite' });
       sh.main.appendChild(view);
@@ -635,7 +644,7 @@
     const opts = Object.assign({ search: '' }, store.get('json-viewer', {}));
     let inp, view, current;
     PW.shell(root, { start: true, stage: false, mode: 'file', panelTitle: 'Options', onReady(s) {
-      inp = inputBox({ label: 'JSON', sample: JSON_SAMPLE, accept: '.json,application/json,text/*', onChange: () => draw() });
+      inp = inputBox({ label: 'JSON', sample: JSON_SAMPLE, accept: '.json,application/json,text/*', openLabel: 'Open a JSON file', onChange: () => draw() });
       view = h('div', { class: 'dk-card' });
       s.main.appendChild(inp.el); s.main.appendChild(view);
       const q = h('input', { type: 'search', class: 'input', placeholder: 'Find a key or value', 'aria-label': 'Search', autocapitalize: 'off', spellcheck: 'false' });
@@ -680,7 +689,7 @@
     }
     const act = (fn) => () => { if (!valid) { PW.toast('Fix the JSON first. The message shows where the problem is.', 'error'); return; } ta.value = fn(value); run(); };
     s = PW.shell(root, { start: true, stage: false, mode: 'file', panelTitle: 'Tools', onReady(sh) {
-      const inp = inputBox({ label: 'JSON', sample: JSON_SAMPLE, accept: '.json,application/json,text/*', rows: 16, onChange: run });
+      const inp = inputBox({ label: 'JSON', sample: JSON_SAMPLE, accept: '.json,application/json,text/*', openLabel: 'Open a JSON file', rows: 16, onChange: run });
       ta = inp.ta; status = h('div'); treeBox = h('div');
       sh.main.appendChild(inp.el);
       sh.main.appendChild(h('div', { class: 'dk-card' }, h('div', { class: 'dk-row', style: 'margin-top:0' },
@@ -765,7 +774,7 @@
     }
     s = PW.shell(root, { start: true, stage: false, mode: 'file', wide: true, panelTitle: 'Edit', onReady(sh) {
       s = sh;
-      const inp = inputBox({ label: 'Open a CSV or paste one', sample: CSV_SAMPLE, rows: 6, accept: '.csv,.tsv,.txt,text/*', onChange: () => {}, onFile: (f) => load(inp.get(), f.name) });
+      const inp = inputBox({ label: 'Open a CSV or paste one', sample: CSV_SAMPLE, rows: 6, accept: '.csv,.tsv,.txt,text/*', openLabel: 'Open a CSV file', onChange: () => {}, onFile: (f) => load(inp.get(), f.name) });
       const go = btn('table', 'Open in the grid', () => { if (!inp.get().trim()) { PW.toast('Paste a CSV or open a file first.', 'error'); return; } load(inp.get(), inp.el.querySelector('.dk-meta').textContent.split(' · ')[0] || 'data.csv'); }, 'btn-primary');
       const blank = btn('plus', 'Start an empty table', () => load('Column 1,Column 2,Column 3\n,,\n', 'data.csv'));
       inp.el.appendChild(h('div', { class: 'dk-row' }, go, blank));

@@ -155,7 +155,7 @@
       { type: 'section', label: 'New background' },
       { type: 'seg', key: 'bg', options: [['transparent', 'None'], ['color', 'Colour'], ['image', 'Image'], ['blur', 'Blurred']] },
       { type: 'color', key: 'bgColor', label: 'Background colour', when: (s) => s.bg === 'color', swatches: ['#ffffff', '#000000', '#f6f2eb', '#2f6fa8', '#e0552e', '#1f6b5c'] },
-      { type: 'file', key: 'bgImage', label: 'Background image', button: 'Choose image', when: (s) => s.bg === 'image', hint: 'Fills the frame, cropped to fit.' },
+      { type: 'file', key: 'bgImage', label: 'Background image', button: 'Choose an image', when: (s) => s.bg === 'image', hint: 'Fills the frame, cropped to fit.' },
       { type: 'slider', key: 'bgBlur', label: 'Background blur', min: 0, max: 40, unit: ' px', reset: 0, when: (s) => s.bg === 'image' || s.bg === 'blur' },
       { type: 'note', text: 'Blurred uses a soft copy of the original photo behind the subject.', when: (s) => s.bg === 'blur' },
       { type: 'section', label: 'View' },

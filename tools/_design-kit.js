@@ -206,7 +206,7 @@
   function sourceInput(api, o) {
     const ta = h('textarea', { class: 'input dk-in', rows: o.rows || 10, spellcheck: 'false', autocapitalize: 'off', placeholder: o.placeholder || '' });
     ta.value = api.src != null ? api.src : o.example || '';
-    const open = btn('folder-open', 'Open file', async () => {
+    const open = btn('folder-open', 'Open ' + PW.ui.fileKind(o.accept).one, async () => {
       const f = (await PW.ui.pickFiles({ accept: o.accept }))[0]; if (!f) return;
       if (f.size > (o.maxBytes || 20e6)) { PW.toast('That file is too big for this tool.', 'error'); return; }
       ta.value = await f.text(); api.fileName = f.name.replace(/\.[^.]+$/, ''); fire();
