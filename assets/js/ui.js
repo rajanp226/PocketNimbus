@@ -63,6 +63,7 @@
     // [test on the accept list, one, many]
     [/^(image\/gif|\.gif)$/, 'a GIF', 'GIFs'],
     [/^(\.svg|image\/svg\+xml)$/, 'an SVG file', 'SVG files'],
+    [/^(image\/tiff|\.tiff?)$/, 'a TIFF', 'TIFFs'],
     [/^(image\/|\.(png|jpe?g|webp|avif|gif|svg|heic|heif|tiff?|ico|bmp)$)/, 'an image', 'images'],
     [/^(application\/pdf|\.pdf)$/, 'a PDF', 'PDFs'],
     [/^(\.xlsx|\.xlsm|\.xls|\.ods)$|spreadsheetml|ms-excel/, 'an Excel file', 'Excel files'],
@@ -92,7 +93,7 @@
     // and GIF or SVG beside images is still images. Two real kinds together stay 'a file'.
     let pick = -1;
     if (hits.length && !hits.includes(-1)) {
-      const name = (i) => KINDS[i][1], minor = /^(a text file|a CSV file|a JSON file|a Markdown file)$/, imgish = /^(an image|a GIF|an SVG file)$/;
+      const name = (i) => KINDS[i][1], minor = /^(a text file|a CSV file|a JSON file|a Markdown file)$/, imgish = /^(an image|a GIF|an SVG file|a TIFF)$/;
       let leads = hits.filter((i) => !minor.test(name(i)));
       if (leads.length > 1 && leads.every((i) => imgish.test(name(i)))) leads = [KINDS.findIndex((k) => k[1] === 'an image')];
       if (leads.length === 1) pick = leads[0];
@@ -125,7 +126,7 @@
         for (let i = 0; i < 3; i++) await o.onFiles(null, PW.sampleImage(1200, 800, i));
       } }, o.sampleLabel || (o.multiple ? 'or try samples' : 'or try a sample'));
     const zTitle = o.title || (o.multiple ? 'Drop your ' + kind.many + ' here' : 'Drop ' + kind.one + ' here');
-    const zHint = o.hint || (kind.image ? 'JPG, PNG, WebP, AVIF, GIF, SVG and more. You can also paste from the clipboard.'
+    const zHint = o.hint || (kind.image ? 'JPG, PNG, WebP, AVIF, GIF, SVG, TIFF and more. You can also paste from the clipboard.'
       : kind.exts ? kind.exts + (o.multiple ? ' files.' : ' file.') : 'Any file. It is read on this device.');
     const zone = h('div', { class: 'dropzone', tabindex: '0', role: 'button', 'aria-label': zTitle, 'data-kind': bare(kind.one) },
       h('div', { class: 'dz-art', 'aria-hidden': 'true' },

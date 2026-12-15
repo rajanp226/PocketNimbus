@@ -88,6 +88,23 @@
     return out.length ? out : ifds.filter((d) => d.t256 && d.t257);
   }
 
+  /** Page facts without decoding pictures: { count, pages: [info] }. */
+  K.info = async function (src) {
+    const U = await K.lib(), b = await K.bytes(src);
+    if (!K.sniff(b)) throw new Error('This file is not a TIFF picture.');
+    let ifds;
+    try { ifds = U.decode(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); } catch (e) { throw new Error('This TIFF could not be read. It may be damaged.'); }
+    const list = mainIfds(ifds);
+    if (!list.length) throw new Error('This TIFF has no pages.');
+    return { count: list.length, pages: list.map(infoOf) };
+  };
+  /** One page (0-based) as a canvas. */
+  K.page = async function (src, index, o) {
+    const r = await K.read(src, Object.assign({}, o || {}, { pages: [index], first: false }));
+    if (!r.pages.length) throw new Error('Page ' + (index + 1) + ' could not be read.');
+    return r.pages[0];
+  };
+
   /** Count pages without decoding pictures. */
   K.count = async function (src) {
     const U = await K.lib(), b = await K.bytes(src);
@@ -211,7 +228,7 @@
    */
   K.encode = async function (pages, o) {
     o = o || {};
-    const comp = o.compression || 'lzw', compCode = comp === 'none' ? 1 : comp === 'deflate' ? 8 : 5;
+    const comp = o.compression || 'lzw', compCode = comp === 'none' ? 1 : comp === 'deflate' ? 8 : comp === 'jpeg' ? 7 : 5;
     let pako = null;
     if (compCode === 8) { await K.lib(); pako = (typeof self !== 'undefined' && self.pako) || window.pako; }
     const bg = o.background == null ? 255 : o.background;
@@ -220,6 +237,21 @@
     const add = (u8) => { chunks.push(u8); const at = pos; pos += u8.length; if (pos & 1) { chunks.push(new Uint8Array(1)); pos++; } return at; };
     const built = [];
     for (let n = 0; n < pages.length; n++) {
+      if (compCode === 7) {
+        // JPEG inside TIFF: the browser makes a baseline JPEG, which goes in as one strip
+        let jb = o.jpegBytes && o.jpegBytes[n];
+        if (!jb) {
+          const cv = pages[n].canvas || pages[n];
+          jb = new Uint8Array(await (await PW.encode(cv, 'jpeg', { quality: o.quality == null ? 0.8 : o.quality, background: '#ffffff' })).arrayBuffer());
+        }
+        const f = K.jpegFrame(jb);
+        if (!f || f.progressive) throw new Error('This browser made a kind of JPEG that cannot go inside a TIFF.');
+        const offs = [add(jb)], counts = [jb.length];
+        const dpi = Array.isArray(o.dpi) ? o.dpi[n] : o.dpi;
+        built.push({ w: f.width, h: f.height, jpeg: f, offs, counts, dpi: dpi == null ? 150 : dpi });
+        if (o.onProgress) o.onProgress((n + 1) / pages.length * 0.95);
+        continue;
+      }
       const img = imageDataOf(pages[n]);
       let mode = o.color || 'auto';
       if (mode === 'auto') mode = K.hasAlpha(img.data) ? 'rgba' : K.isGrey(img.data) ? 'gray' : 'rgb';
@@ -248,6 +280,19 @@
     for (const b of built) {
       const tags = [];
       const T = (tag, type, vals) => tags.push({ tag, type, vals: Array.isArray(vals) ? vals : [vals] });
+      if (b.jpeg) {
+        const nc = b.jpeg.comps;
+        T(254, 4, 0); T(256, 4, b.w); T(257, 4, b.h);
+        T(258, 3, new Array(nc).fill(8)); T(259, 3, 7); T(262, 3, nc === 3 ? 6 : 1);
+        T(273, 4, b.offs); T(277, 3, nc); T(278, 4, b.h); T(279, 4, b.counts);
+        if (b.dpi) { T(282, 5, [b.dpi, 1]); T(283, 5, [b.dpi, 1]); }
+        T(284, 3, 1);
+        if (b.dpi) T(296, 3, 2);
+        T(305, 2, software);
+        if (nc === 3) T(530, 3, [b.jpeg.hs, b.jpeg.vs]);
+        ifdAt.push({ tags });
+        continue;
+      }
       T(254, 4, 0);
       T(256, 4, b.w); T(257, 4, b.h);
       T(258, 3, new Array(b.pk.spp).fill(b.pk.bps));
@@ -414,6 +459,25 @@
     if (o.onProgress) o.onProgress(1);
     return out;
   };
+  /** Size and colour layout of a JPEG: { width, height, comps, hs, vs, progressive } or null. */
+  K.jpegFrame = function (b) {
+    if (!(b[0] === 0xFF && b[1] === 0xD8)) return null;
+    for (let i = 2; i + 9 < b.length;) {
+      if (b[i] !== 0xFF) { i++; continue; }
+      const m = b[i + 1];
+      if (m === 0xFF) { i++; continue; }
+      if (m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { i += 2; continue; }
+      const len = (b[i + 2] << 8) | b[i + 3];
+      if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) {
+        const comps = b[i + 9], y = b[i + 11];
+        return { height: (b[i + 5] << 8) | b[i + 6], width: (b[i + 7] << 8) | b[i + 8], comps, hs: comps === 3 ? y >> 4 : 1, vs: comps === 3 ? y & 15 : 1, progressive: m === 0xC2 || m === 0xC6 || m === 0xCA || m === 0xCE };
+      }
+      if (m === 0xDA) return null;
+      i += 2 + len;
+    }
+    return null;
+  };
+
   K.blob = (bytes) => new Blob([bytes], { type: 'image/tiff' });
   K.fileName = (base, suffix) => (base || 'image') + (suffix || '') + '.tif';
 })(window.PW);
