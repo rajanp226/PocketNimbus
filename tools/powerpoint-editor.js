@@ -178,7 +178,7 @@
     const showMaster = (d) => !d || d.documentElement.getAttribute('showMasterSp') !== '0';
     if (masterDoc && showMaster(slide.doc) && showMaster(layoutDoc)) drawTree(Object.assign({}, ctx, { part: slide.master, decor: true, editable: false }), K.find(masterDoc, 'spTree'), page, null);
     if (layoutDoc && showMaster(slide.doc)) drawTree(Object.assign({}, ctx, { part: slide.layout, decor: true, editable: false }), K.find(layoutDoc, 'spTree'), page, null);
-    drawTree(ctx, K.find(slide.doc, 'spTree'), page, null);
+    drawTree(Object.assign({}, ctx, { ix: { n: 0 } }), K.find(slide.doc, 'spTree'), page, null);
     return page;
   }
   function backgroundOf(ctx) {
@@ -192,11 +192,12 @@
   }
   function drawTree(ctx, tree, host, group) {
     if (!tree) return;
-    let n = 0;
     for (const el of ELS(tree)) {
       const kind = el.localName;
       if (kind === 'AlternateContent') { const ch = EL(el, 'Choice'), fb = EL(el, 'Fallback'); drawTree(ctx, fb || ch, host, group); continue; }
       if (!/^(sp|pic|grpSp|graphicFrame|cxnSp)$/.test(kind)) continue;
+      // the number slideShapes gives this shape: only the slide's own top-level shapes get one
+      const ix = !group && !ctx.decor && ctx.ix ? ctx.ix.n++ : -1;
       const ph = phOf(el);
       if (ctx.decor && ph) continue; // placeholders on the layout and master only show through the slide's own
       let box = xfrmOf(el);
@@ -237,9 +238,8 @@
         const tx = EL(el, 'txBody');
         if (tx) node.appendChild(drawText(ctx, el, tx, ph, box));
       }
-      if (!ctx.decor && kind !== 'grpSp') { node.dataset.idx = String(n); }
+      if (ix >= 0) node.dataset.idx = String(ix);
       host.appendChild(node);
-      n++;
     }
   }
   function lineCss(el, ctx) {
@@ -346,7 +346,7 @@
       inner.appendChild(para);
     });
     outer.appendChild(inner);
-    if (ctx.editable && !ctx.decor) { inner.contentEditable = 'true'; inner.spellcheck = true; inner.classList.add('pe-edit'); }
+    if (ctx.editable && !ctx.decor) { inner.contentEditable = 'true'; inner.tabIndex = 0; inner.spellcheck = true; inner.classList.add('pe-edit'); }
     return outer;
   }
   function roman(n) { const v = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]; let s = ''; for (const [k, l] of v) while (n >= k) { s += l; n -= k; } return s; }
@@ -515,6 +515,11 @@
       for (const x of K.findAll(pres, 'sldId')) if (x.namespaceURI !== NS.p && x.getAttribute('id') === el.getAttribute('id')) x.parentNode.removeChild(x); // sections
       for (const x of K.findAll(pres, 'sld')) if (x.getAttributeNS(NS.r, 'id') === rid) x.parentNode.removeChild(x); // custom shows
     }
+    // copies made here and then taken out again are left out of the file
+    for (const p of model.created || []) {
+      if (model.slides.some((s) => s.path === p)) continue;
+      delete files[p]; delete files[relsPathOf(p)];
+    }
     // new slides (copies) and the order
     let nextRel = 1; const usedRel = new Set(Array.from(relDoc.getElementsByTagName('Relationship')).map((r) => r.getAttribute('Id')));
     const newRel = () => { while (usedRel.has('rId' + nextRel)) nextRel++; usedRel.add('rId' + nextRel); return 'rId' + nextRel; };
@@ -558,6 +563,7 @@
     const p = 'ppt/slides/slide' + n + '.xml';
     const doc = new DOMParser().parseFromString(K.ser(src.doc), 'application/xml');
     model.files[p] = K.enc(K.ser(doc));
+    (model.created = model.created || new Set()).add(p);
     const srcRels = src.path.replace(/[^/]*$/, '') + '_rels/' + src.path.replace(/^.*\//, '') + '.rels';
     if (model.files[srcRels]) model.files['ppt/slides/_rels/slide' + n + '.xml.rels'] = K.enc(K.dec(model.files[srcRels]).replace(/<Relationship\b[^>]*\/notesSlide"[^>]*\/>/g, '').replace(/<Relationship\b[^>]*notesSlide[^>]*\/>/g, ''));
     let id = 256; for (const s of model.slides) id = Math.max(id, +s.id + 1);
@@ -578,6 +584,149 @@
     const ext = EL(tree, 'extLst');
     tree.insertBefore(node, ext);
     slide.dirty = true;
+  }
+
+  /* ------------------------------------------------------------ *
+   * Objects on a slide: new slides, position and size, copies,
+   * stacking order and formatting of a whole text box
+   * ------------------------------------------------------------ */
+  const PT_SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 54, 60, 66, 72, 80, 88, 96];
+  const relsPathOf = (p) => p.replace(/[^/]*$/, '') + '_rels/' + p.replace(/^.*\//, '') + '.rels';
+  /** The child of spTree that holds `el` (the shape itself, or the AlternateContent around it). */
+  function topOf(el) { const tree = K.find(el.ownerDocument, 'spTree'); let x = el; while (x && x.parentNode !== tree) x = x.parentNode; return x || el; }
+  /** Give a shape an explicit position and size, in EMU. */
+  function setBox(el, b) {
+    const doc = el.ownerDocument, A = NS.a;
+    let xf;
+    if (el.localName === 'graphicFrame') {
+      xf = ELS(el).find((c) => c.localName === 'xfrm');
+      if (!xf) { xf = doc.createElementNS(NS.p, 'p:xfrm'); el.insertBefore(xf, EL(el, 'graphic')); }
+    } else {
+      const prName = el.localName === 'grpSp' ? 'grpSpPr' : 'spPr';
+      let pr = EL(el, prName);
+      if (!pr) { pr = doc.createElementNS(NS.p, 'p:' + prName); const nv = ELS(el)[0]; el.insertBefore(pr, nv ? nv.nextSibling : null); }
+      xf = EL(pr, 'xfrm');
+      if (!xf) { xf = doc.createElementNS(A, 'a:xfrm'); pr.insertBefore(xf, pr.firstChild); }
+    }
+    let off = EL(xf, 'off'), ext = EL(xf, 'ext');
+    if (!off) { off = doc.createElementNS(A, 'a:off'); xf.insertBefore(off, xf.firstChild); }
+    if (!ext) { ext = doc.createElementNS(A, 'a:ext'); xf.insertBefore(ext, off.nextSibling); }
+    off.setAttribute('x', String(Math.round(b.x))); off.setAttribute('y', String(Math.round(b.y)));
+    ext.setAttribute('cx', String(Math.max(0, Math.round(b.w)))); ext.setAttribute('cy', String(Math.max(0, Math.round(b.h))));
+  }
+  function deleteShape(el) { const t = topOf(el); t.parentNode.removeChild(t); }
+  /** Put a copy of `src` on top of the slide in `doc`, with fresh shape ids. */
+  function pasteShape(doc, src) {
+    const tree = K.find(doc, 'spTree');
+    let id = 2; for (const c of K.findAll(doc, 'cNvPr')) id = Math.max(id, +c.getAttribute('id') + 1);
+    const node = doc.importNode(src, true);
+    for (const c of K.findAll(node, 'cNvPr')) { const nm = c.getAttribute('name') || ''; c.setAttribute('id', String(id)); if (/\d+$/.test(nm)) c.setAttribute('name', nm.replace(/\d+$/, String(id))); id++; }
+    tree.insertBefore(node, EL(tree, 'extLst'));
+    return node;
+  }
+  /** A shape pasted onto another slide brings the pictures and links it points to. */
+  function copyRels(model, fromPath, toPath, node) {
+    const sd = K.xml(model.files, relsPathOf(fromPath)), td = K.xml(model.files, relsPathOf(toPath));
+    if (!sd || !td) return;
+    const rels = Array.from(sd.getElementsByTagName('Relationship'));
+    const used = new Set(Array.from(td.getElementsByTagName('Relationship')).map((r) => r.getAttribute('Id')));
+    const map = {};
+    for (const el of [node].concat(Array.from(node.getElementsByTagName('*')))) {
+      for (const at of Array.from(el.attributes)) {
+        if (at.namespaceURI !== NS.r) continue;
+        const old = at.value;
+        if (!map[old]) {
+          const re = rels.find((r) => r.getAttribute('Id') === old); if (!re) continue;
+          let n = 1; while (used.has('rId' + n)) n++; used.add('rId' + n);
+          const c = td.importNode(re, true); c.setAttribute('Id', 'rId' + n); td.documentElement.appendChild(c); map[old] = 'rId' + n;
+        }
+        el.setAttributeNS(NS.r, at.name, map[old]);
+      }
+    }
+    model.files[relsPathOf(toPath)] = K.enc(K.ser(td));
+  }
+  /** Every run property element of a shape's text; made where missing when `make`. */
+  function runProps(el, make) {
+    const tx = EL(el, 'txBody'); if (!tx) return [];
+    const doc = el.ownerDocument, out = [];
+    for (const p of ELS(tx, 'p')) {
+      for (const r of ELS(p)) {
+        if (/^(r|fld|br)$/.test(r.localName)) { let rp = EL(r, 'rPr'); if (!rp && make) { rp = doc.createElementNS(NS.a, 'a:rPr'); rp.setAttribute('lang', 'en-US'); r.insertBefore(rp, r.firstChild); } if (rp) out.push(rp); }
+        else if (r.localName === 'endParaRPr') out.push(r);
+      }
+    }
+    return out;
+  }
+  /** Bold, italic or underline on or off for the whole box. Returns the new state. */
+  function toggleRun(el, attr, on) {
+    const rps = runProps(el, true); if (!rps.length) return null;
+    const val = attr === 'u' ? 'sng' : '1', runs = rps.filter((x) => x.localName !== 'endParaRPr');
+    if (on == null) on = !(runs.length ? runs : rps).every((x) => x.getAttribute(attr) === val);
+    for (const rp of rps) rp.setAttribute(attr, on ? val : attr === 'u' ? 'none' : '0');
+    return on;
+  }
+  /** One step up or down PowerPoint's list of font sizes, like Ctrl+] and Ctrl+[. */
+  function sizeStep(el, dir, basePt) {
+    for (const rp of runProps(el, true)) {
+      const cur = rp.getAttribute('sz') ? +rp.getAttribute('sz') / 100 : basePt || 18;
+      const n = dir > 0 ? PT_SIZES.find((x) => x > cur + 0.01) || cur + 12 : PT_SIZES.slice().reverse().find((x) => x < cur - 0.01) || Math.max(1, cur - 1);
+      rp.setAttribute('sz', String(Math.round(n * 100)));
+    }
+  }
+  function setAlign(el, algn) {
+    const tx = EL(el, 'txBody'); if (!tx) return false;
+    for (const p of ELS(tx, 'p')) { let pPr = EL(p, 'pPr'); if (!pPr) { pPr = el.ownerDocument.createElementNS(NS.a, 'a:pPr'); p.insertBefore(pPr, p.firstChild); } pPr.setAttribute('algn', algn); }
+    return true;
+  }
+  /** Bring to front, send to back, or one step either way. */
+  function restack(el, where) {
+    const t = topOf(el), tree = t.parentNode;
+    const sibs = ELS(tree).filter((x) => /^(sp|pic|graphicFrame|cxnSp|grpSp|AlternateContent|contentPart)$/.test(x.localName));
+    const i = sibs.indexOf(t);
+    if (where === 'front') tree.insertBefore(t, EL(tree, 'extLst'));
+    else if (where === 'back') { if (sibs[0] !== t) tree.insertBefore(t, sibs[0]); }
+    else if (where === 'forward' && i < sibs.length - 1) tree.insertBefore(t, sibs[i + 1].nextSibling);
+    else if (where === 'backward' && i > 0) tree.insertBefore(t, sibs[i - 1]);
+  }
+  /** A new slide after `index`, like Ctrl+M: the same layout, or "Title and Content" after a title slide, with empty placeholders. */
+  function newSlide(model, index) {
+    const src = model.slides[index], s = duplicateSlide(model, index), rp = relsPathOf(s.path);
+    let lay = src.layout;
+    const ld = lay && part(model, lay);
+    if (ld && /^(title|secHead)$/.test(ld.documentElement.getAttribute('type') || '') && src.master) {
+      const alt = Object.values(K.rels(model.files, src.master)).filter((r) => r.type === 'slideLayout').map((r) => r.target)
+        .find((t) => { const d = part(model, t); return d && /^(obj|tx)$/.test(d.documentElement.getAttribute('type') || ''); });
+      if (alt) lay = alt;
+    }
+    // the new slide points only at its layout
+    const rd = K.xml(model.files, rp);
+    if (rd) {
+      for (const r of Array.from(rd.getElementsByTagName('Relationship'))) {
+        if (/\/slideLayout$/.test(r.getAttribute('Type'))) r.setAttribute('Target', '../' + lay.replace(/^ppt\//, ''));
+        else r.parentNode.removeChild(r);
+      }
+      model.files[rp] = K.enc(K.ser(rd));
+    }
+    const doc = s.doc, tree = K.find(doc, 'spTree');
+    for (const x of ELS(tree)) if (!/^(nvGrpSpPr|grpSpPr|extLst)$/.test(x.localName)) tree.removeChild(x);
+    doc.documentElement.removeAttribute('show');
+    for (const x of ELS(doc.documentElement)) if (/^(timing|custDataLst)$/.test(x.localName)) doc.documentElement.removeChild(x);
+    const layDoc = part(model, lay);
+    let id = 2;
+    for (const p of layDoc ? ELS(K.find(layDoc, 'spTree')) : []) {
+      if (p.localName !== 'sp') continue;
+      const ph = K.find(p, 'ph'); if (!ph) continue;
+      const type = ph.getAttribute('type') || '';
+      if (/^(dt|ftr|sldNum|hdr)$/.test(type)) continue;
+      const attrs = (type ? ' type="' + type + '"' : '') + (ph.getAttribute('idx') ? ' idx="' + ph.getAttribute('idx') + '"' : '');
+      const name = ({ title: 'Title', ctrTitle: 'Title', subTitle: 'Subtitle', body: 'Text Placeholder', pic: 'Picture Placeholder' })[type] || 'Content Placeholder';
+      const xmlStr = '<p:sp xmlns:p="' + NS.p + '" xmlns:a="' + NS.a + '"><p:nvSpPr><p:cNvPr id="' + id + '" name="' + name + ' ' + (id - 1) + '"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph' + attrs + '/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US" dirty="0"/></a:p></p:txBody></p:sp>';
+      tree.insertBefore(doc.importNode(new DOMParser().parseFromString(xmlStr, 'application/xml').documentElement, true), EL(tree, 'extLst'));
+      id++;
+    }
+    s.dirty = true;
+    loadSlide(model, s);
+    return s;
   }
 
   /* ------------------------------------------------------------ *
@@ -609,6 +758,16 @@
 .pe-show{position:fixed;inset:0;z-index:1000;background:#000;display:flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .pe-show .pe-frame{border:0;border-radius:0;box-shadow:none;outline:0}
 .pe-show-bar{position:fixed;right:12px;bottom:12px;display:flex;gap:8px;align-items:center;color:#ddd;font:600 13px var(--font);opacity:.7}
+.pe-sel{outline:1.5px solid #2f6fa8;outline-offset:1px;cursor:move}
+.pe-sel .pe-edit:not(:focus){cursor:move}
+.pe-hd{position:absolute;width:10px;height:10px;background:#fff;border:1.5px solid #2f6fa8;border-radius:50%;box-sizing:border-box;z-index:20}
+.pe-hd-nw{left:-6px;top:-6px;cursor:nwse-resize}.pe-hd-n{left:calc(50% - 5px);top:-6px;cursor:ns-resize}.pe-hd-ne{right:-6px;top:-6px;cursor:nesw-resize}.pe-hd-e{right:-6px;top:calc(50% - 5px);cursor:ew-resize}
+.pe-hd-se{right:-6px;bottom:-6px;cursor:nwse-resize}.pe-hd-s{left:calc(50% - 5px);bottom:-6px;cursor:ns-resize}.pe-hd-sw{left:-6px;bottom:-6px;cursor:nesw-resize}.pe-hd-w{left:-6px;top:calc(50% - 5px);cursor:ew-resize}
+.pe-blank{outline:1px dashed #9aa4b0}
+.pe-blank::after{content:attr(data-hint);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a8f98;font:400 28px var(--font);pointer-events:none}
+.pe-blank:focus-within::after{display:none}
+.pe-list:focus{outline:none}
+.pe-show-cover{position:fixed;inset:0;z-index:1001}
 .pe-show-bar button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:9px;padding:8px 12px;font:inherit;cursor:pointer}
 `);
 
@@ -616,6 +775,8 @@
     let sh, model = null, viewOnly = !!readOnly, cur = 0, listEl, factsEl, saveRow, modeBtn, toolbar, showEl = null;
     const frames = [];
     const unguard = K.guard(() => model && model.dirty && !viewOnly);
+    let sel = null, clip = null;
+    const undoS = [], redoS = [], objBtns = [];
 
     function fit(frame) {
       const w = frame.clientWidth || BASE_W, k = w / BASE_W;
@@ -629,9 +790,9 @@
       frame.addEventListener('focusin', () => setCur(i));
       frame.addEventListener('click', () => setCur(i));
       frame.addEventListener('input', () => { s.pending = true; model.dirty = true; paintFacts(); });
-      frame.addEventListener('focusout', () => commit(i));
+      frame.addEventListener('focusout', () => { commit(frames.indexOf(frame)); markBlanks(frame, frames.indexOf(frame)); });
       frame.addEventListener('paste', (e) => { const t = e.clipboardData && e.clipboardData.getData('text/plain'); if (t == null) return; e.preventDefault(); document.execCommand('insertText', false, t); });
-      frame.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.target.blur && e.target.blur(); });
+      markBlanks(frame, i);
       return frame;
     }
     function render() {
@@ -642,8 +803,8 @@
         if (!viewOnly) head.append(
           K.tb('arrow-up', 'Move slide up', () => move(i, -1), { disabled: i === 0 }),
           K.tb('arrow-down', 'Move slide down', () => move(i, 1), { disabled: i === model.slides.length - 1 }),
-          K.tb('copy', 'Duplicate slide', () => { commitAll(); duplicateSlide(model, i); model.dirty = true; cur = i + 1; render(); }),
-          K.tb('trash-2', 'Delete slide', () => { if (model.slides.length < 2) { PW.toast('A presentation needs at least one slide.', 'info'); return; } if (!confirm('Delete slide ' + (i + 1) + '?')) return; commitAll(); model.slides.splice(i, 1); model.dirty = true; cur = Math.min(cur, model.slides.length - 1); render(); }));
+          K.tb('copy', 'Duplicate slide (Ctrl+D)', () => dupSlide(i)),
+          K.tb('trash-2', 'Delete slide (Delete). Ctrl+Z brings it back', () => delSlide(i)));
         const frame = frameFor(i);
         frames.push(frame);
         item.append(head, frame);
@@ -651,21 +812,245 @@
         if (notes) item.appendChild(h('div', { class: 'pe-notes', 'aria-label': 'Speaker notes' }, notes));
         listEl.appendChild(item);
       });
-      requestAnimationFrame(() => frames.forEach(fit));
-      paintFacts();
+      frames.forEach(fit); requestAnimationFrame(() => frames.forEach(fit));
+      paintSel(); paintFacts();
     }
     function setCur(i) { if (cur === i) return; cur = i; frames.forEach((f, k) => f.classList.toggle('cur', k === i)); }
-    function move(i, d) { const j = i + d; if (j < 0 || j >= model.slides.length) return; commitAll(); const [s] = model.slides.splice(i, 1); model.slides.splice(j, 0, s); model.dirty = true; cur = j; render(); }
+    function show(i) { setCur(i); const f = frames[i]; if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); }
+    /** Draw one slide again after its XML changed. */
+    function redraw(i) { const old = frames[i]; if (!old) { render(); return; } const f = frameFor(i); old.replaceWith(f); frames[i] = f; fit(f); paintSel(); paintFacts(); }
+    function markBlanks(frame, i) {
+      const s = model.slides[i]; if (!s || viewOnly) return;
+      const shapes = slideShapes(s.doc);
+      for (const node of frame.querySelectorAll('.pe-shape[data-idx]')) {
+        const ed = node.querySelector('.pe-edit'), sp = shapes[+node.dataset.idx], ph = sp && K.find(sp, 'ph');
+        const blank = !!(ed && ph && !ed.textContent.trim());
+        node.classList.toggle('pe-blank', blank);
+        if (blank) { const t = ph.getAttribute('type') || ''; node.dataset.hint = /title|ctrTitle/i.test(t) ? 'Click to add title' : t === 'subTitle' ? 'Click to add subtitle' : 'Click to add text'; }
+      }
+    }
+    /* undo and redo: a snapshot of the slide order and of the slides a change touches */
+    function snap(list) { return { order: model.slides.slice(), cur, docs: (list || model.slides).map((s) => [s, K.ser(s.doc)]) }; }
+    function restore(e) {
+      model.slides.splice(0, model.slides.length, ...e.order);
+      for (const [s, xml] of e.docs) { s.doc = new DOMParser().parseFromString(xml, 'application/xml'); model.cache[s.path] = s.doc; s.dirty = true; s.pending = false; s.hidden = s.doc.documentElement.getAttribute('show') === '0'; }
+      cur = Math.max(0, Math.min(e.cur, model.slides.length - 1)); sel = null; model.dirty = true; render();
+    }
+    function record(list) { undoS.push(snap(list)); if (undoS.length > 200) undoS.shift(); redoS.length = 0; }
+    /** Run a change to slides or objects so that Ctrl+Z can take it back. `list` is the slides whose content it changes. */
+    function change(fn, list) { commitAll(); record(list || []); const r = fn(); model.dirty = true; return r; }
+    function undo() { commitAll(); const e = undoS.pop(); if (!e) return false; redoS.push(snap(e.docs.map((d) => d[0]))); restore(e); return true; }
+    function redo() { commitAll(); const e = redoS.pop(); if (!e) return false; undoS.push(snap(e.docs.map((d) => d[0]))); restore(e); return true; }
+    /* slides */
+    function move(i, d) { const j = i + d; if (j < 0 || j >= model.slides.length) return; change(() => { const [s] = model.slides.splice(i, 1); model.slides.splice(j, 0, s); }); cur = j; sel = null; render(); show(j); }
+    function addSlide(i) { i = i == null ? cur : i; change(() => newSlide(model, i)); cur = i + 1; sel = null; render(); show(cur); }
+    function dupSlide(i) { i = i == null ? cur : i; change(() => duplicateSlide(model, i)); cur = i + 1; sel = null; render(); show(cur); }
+    function delSlide(i) {
+      i = i == null ? cur : i;
+      if (model.slides.length < 2) { PW.toast('A presentation needs at least one slide.', 'info'); return; }
+      change(() => model.slides.splice(i, 1)); cur = Math.min(i, model.slides.length - 1); sel = null; render(); show(cur);
+    }
+    /* objects */
+    const S = () => BASE_W / model.W;
+    function shapeNode(i, idx) { const f = frames[i]; return f ? f.querySelector('.pe-shape[data-idx="' + idx + '"]') : null; }
+    function shapeEl(i, idx) { const s = model.slides[i]; return s ? slideShapes(s.doc)[idx] : null; }
+    function frameK(i) { const inner = frames[i] && frames[i].firstChild, m = inner && /scale\(([\d.]+)\)/.exec(inner.style.transform || ''); return m ? +m[1] : 1; }
+    function boxOf(node) { const k = S(); return { x: parseFloat(node.style.left) / k, y: parseFloat(node.style.top) / k, w: parseFloat(node.style.width) / k, h: parseFloat(node.style.height) / k }; }
+    function paintSel() {
+      if (!listEl) return;
+      listEl.querySelectorAll('.pe-sel').forEach((n) => { n.classList.remove('pe-sel'); n.querySelectorAll('.pe-hd').forEach((x) => x.remove()); });
+      const n = sel && shapeNode(sel.i, sel.idx);
+      if (sel && !n) sel = null;
+      if (n) { n.classList.add('pe-sel'); for (const d of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) n.appendChild(h('span', { class: 'pe-hd pe-hd-' + d, 'data-hd': d, contenteditable: 'false' })); }
+      objBtns.forEach((b) => { b.disabled = !sel; });
+    }
+    function select(i, idx, keepFocus) {
+      sel = i == null || idx == null ? null : { i, idx };
+      if (i != null) setCur(i);
+      paintSel();
+      if (sel && !keepFocus && listEl) listEl.focus({ preventScroll: true });
+    }
+    function objChange(fn, after) {
+      if (!sel) { PW.toast('Click an object on the slide first.', 'info'); return; }
+      const { i, idx } = sel, el = shapeEl(i, idx), s = model.slides[i]; if (!el) return;
+      const r = change(() => { const x = fn(el, i, idx); s.dirty = true; return x; }, [s]);
+      if (after) after(r); redraw(i);
+    }
+    function moveTo(b) { objChange((el) => setBox(el, b)); }
+    function ownBox(el) {
+      const pr = EL(el, 'spPr') || EL(el, 'grpSpPr'), own = el.localName === 'graphicFrame' ? ELS(el).find((c) => c.localName === 'xfrm') : pr && EL(pr, 'xfrm');
+      const off = own && EL(own, 'off'), ext = own && EL(own, 'ext');
+      return off && ext ? { x: +off.getAttribute('x'), y: +off.getAttribute('y'), w: +ext.getAttribute('cx'), h: +ext.getAttribute('cy') } : null;
+    }
+    /** Move or resize by amounts in EMU, so the edges that did not move stay exactly where they were. */
+    function moveBy(dx, dy, dw, dh) {
+      const n = sel && shapeNode(sel.i, sel.idx); if (!n) return;
+      const r = (v) => Math.round(v || 0);
+      objChange((el) => { const b = ownBox(el) || boxOf(n); setBox(el, { x: b.x + r(dx), y: b.y + r(dy), w: Math.max(1, b.w + r(dw)), h: Math.max(1, b.h + r(dh)) }); });
+    }
+    function nudge(key, fine) {
+      const d = fine ? 12700 : 76200;
+      if (key === 'ArrowLeft') moveBy(-d, 0); else if (key === 'ArrowRight') moveBy(d, 0); else if (key === 'ArrowUp') moveBy(0, -d); else moveBy(0, d);
+    }
+    function delObj() { objChange((el) => deleteShape(el), () => { sel = null; }); }
+    function copyObj(cut) {
+      const n = sel && shapeNode(sel.i, sel.idx), el = sel && shapeEl(sel.i, sel.idx); if (!n || !el) return;
+      clip = { el: el.cloneNode(true), from: model.slides[sel.i].path, box: ownBox(el) || boxOf(n), n: 0, cut: !!cut };
+      if (cut) delObj();
+    }
+    function pasteObj() {
+      if (!clip) return;
+      const i = sel ? sel.i : cur, s = model.slides[i]; let idx = -1;
+      change(() => {
+        const node = pasteShape(s.doc, clip.el);
+        if (clip.from !== s.path) copyRels(model, clip.from, s.path, node);
+        const off = clip.from === s.path && !clip.cut ? 182880 * ++clip.n : 0;
+        setBox(node, { x: clip.box.x + off, y: clip.box.y + off, w: clip.box.w, h: clip.box.h });
+        s.dirty = true;
+        idx = slideShapes(s.doc).indexOf(node);
+      }, [s]);
+      clip.cut = false;
+      redraw(i); select(i, idx);
+    }
+    function dupObj() { const keep = clip; copyObj(false); if (clip && keep !== clip) { pasteObj(); } clip = keep; }
+    function order(where) { objChange((el, i) => { const t = topOf(el); restack(el, where); return slideShapes(model.slides[i].doc).findIndex((x) => topOf(x) === t); }, (idx) => { if (idx >= 0) sel = { i: sel.i, idx }; }); }
+    function fontPt(i, idx) { const n = shapeNode(i, idx), sp = n && Array.from(n.querySelectorAll('.pe-edit span')).find((x) => !x.classList.contains('pe-bu') && x.style.fontSize); return sp ? parseFloat(sp.style.fontSize) / (12700 * S()) : 18; }
+    function formatSel(kind, val) {
+      if (sel && !EL(shapeEl(sel.i, sel.idx) || model.slides[0].doc.documentElement, 'txBody')) { PW.toast('That object has no text to format.', 'info'); return; }
+      const pt = sel ? fontPt(sel.i, sel.idx) : 18;
+      objChange((el) => (kind === 'size' ? sizeStep(el, val, pt) : kind === 'align' ? setAlign(el, val) : toggleRun(el, kind)));
+    }
+    function editSel(atEnd) {
+      const n = sel && shapeNode(sel.i, sel.idx), ed = n && n.querySelector('.pe-edit'); if (!ed) return false;
+      ed.focus();
+      if (atEnd !== false) { const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); const ws = window.getSelection(); ws.removeAllRanges(); ws.addRange(r); }
+      return true;
+    }
+    function cycle(d) {
+      const i = sel ? sel.i : cur, f = frames[i]; if (!f) return;
+      const all = Array.from(f.querySelectorAll('.pe-shape[data-idx]')).map((x) => +x.dataset.idx); if (!all.length) return;
+      const at = sel ? all.indexOf(sel.idx) : -1;
+      select(i, all[(at + d + all.length) % all.length]);
+    }
+    function placeCaret(ed, x, y) {
+      ed.focus();
+      const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
+      if (r && ed.contains(r.startContainer)) { const ws = window.getSelection(); ws.removeAllRanges(); ws.addRange(r); }
+    }
+    /* the mouse: click to select, drag to move, drag a handle to resize (Shift keeps the shape) */
+    function onDown(e) {
+      if (viewOnly || !model || e.button !== 0) return;
+      const frame = e.target.closest && e.target.closest('.pe-frame'); if (!frame || !listEl.contains(frame)) return;
+      const i = frames.indexOf(frame); if (i < 0) return;
+      const node = e.target.closest('.pe-shape[data-idx]'), hd = e.target.closest('.pe-hd');
+      if (!node) { if (sel) select(null); setCur(i); return; }
+      const idx = +node.dataset.idx, ed = node.querySelector('.pe-edit'), inText = !!(ed && ed.contains(e.target) && !hd);
+      const selected = sel && sel.i === i && sel.idx === idx;
+      if (inText && document.activeElement === ed) return; // already typing here: normal text selection
+      if (inText && !selected) { select(i, idx, true); return; } // the caret goes into the text, as in PowerPoint
+      e.preventDefault();
+      if (!selected) select(i, idx);
+      startDrag(e, i, idx, hd ? hd.dataset.hd : null, inText ? ed : null);
+    }
+    function startDrag(e, i, idx, hd, ed) {
+      const node = shapeNode(i, idx); if (!node) return;
+      const k = frameK(i), sx = e.clientX, sy = e.clientY;
+      const o = { l: parseFloat(node.style.left), t: parseFloat(node.style.top), w: parseFloat(node.style.width), h: parseFloat(node.style.height) };
+      let moved = false;
+      const mv = (ev) => {
+        const dx = (ev.clientX - sx) / k, dy = (ev.clientY - sy) / k;
+        if (!moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+        moved = true;
+        let l = o.l, t = o.t, w = o.w, hh = o.h;
+        if (!hd) { l += dx; t += dy; } else {
+          if (/e/.test(hd)) w = Math.max(4, o.w + dx);
+          if (/w/.test(hd)) { w = Math.max(4, o.w - dx); l = o.l + o.w - w; }
+          if (/s/.test(hd)) hh = Math.max(4, o.h + dy);
+          if (/n/.test(hd)) { hh = Math.max(4, o.h - dy); t = o.t + o.h - hh; }
+          if (ev.shiftKey && hd.length === 2 && o.w && o.h) { const r = Math.max(w / o.w, hh / o.h); w = o.w * r; hh = o.h * r; if (/w/.test(hd)) l = o.l + o.w - w; if (/n/.test(hd)) t = o.t + o.h - hh; }
+        }
+        Object.assign(node.style, { left: l + 'px', top: t + 'px', width: w + 'px', height: hh + 'px' });
+      };
+      const up = () => {
+        document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up);
+        const k2 = S(), st = node.style;
+        if (moved) moveBy((parseFloat(st.left) - o.l) / k2, (parseFloat(st.top) - o.t) / k2, hd ? (parseFloat(st.width) - o.w) / k2 : 0, hd ? (parseFloat(st.height) - o.h) / k2 : 0);
+        else if (ed) placeCaret(ed, e.clientX, e.clientY);
+      };
+      document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+    }
+    /* PowerPoint's keyboard shortcuts */
+    function onKey(e) {
+      if (!model || viewOnly || showEl || e.defaultPrevented) return;
+      const a = document.activeElement;
+      if (a && a !== document.body && !root.contains(a)) return;
+      if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
+      const ctrl = e.ctrlKey || e.metaKey, key = e.key, low = key.length === 1 ? key.toLowerCase() : key, code = e.code || '';
+      const ed = a && a.closest ? a.closest('.pe-edit') : null;
+      const hit = (fn) => { e.preventDefault(); e.stopPropagation(); fn(); };
+      const fmt = () => {
+        if (!ctrl || e.altKey) return null;
+        if (!e.shiftKey && /^[biu]$/.test(low)) return () => formatSel(low);
+        if (!e.shiftKey && low === 'e') return () => formatSel('align', 'ctr');
+        if (!e.shiftKey && low === 'l') return () => formatSel('align', 'l');
+        if (!e.shiftKey && low === 'r') return () => formatSel('align', 'r');
+        if (!e.shiftKey && low === 'j') return () => formatSel('align', 'just');
+        if (!e.shiftKey && (key === ']' || code === 'BracketRight')) return () => formatSel('size', 1);
+        if (!e.shiftKey && (key === '[' || code === 'BracketLeft')) return () => formatSel('size', -1);
+        if (e.shiftKey && (key === '>' || code === 'Period')) return () => formatSel('size', 1);
+        if (e.shiftKey && (key === '<' || code === 'Comma')) return () => formatSel('size', -1);
+        return null;
+      };
+      if (key === 'F5') return hit(() => present(e.shiftKey ? cur : 0));
+      if (ctrl && !e.shiftKey && low === 's') return hit(save);
+      if (ctrl && !e.shiftKey && low === 'm') return hit(() => addSlide());
+      if (ed) {
+        const node = ed.closest('.pe-shape[data-idx]'), i = frames.indexOf(ed.closest('.pe-frame'));
+        if (key === 'Escape') return hit(() => { ed.blur(); select(i, node ? +node.dataset.idx : null); });
+        const f = fmt();
+        if (f && node) return hit(() => { ed.blur(); select(i, +node.dataset.idx); f(); });
+        return; // typing, and the browser's own undo while typing
+      }
+      if (ctrl && !e.shiftKey && low === 'z') return hit(undo);
+      if (ctrl && (low === 'y' || (e.shiftKey && low === 'z'))) return hit(redo);
+      if (sel) {
+        if (key === 'Delete' || key === 'Backspace') return hit(delObj);
+        if (key === 'Escape') return hit(() => select(null));
+        if (/^Arrow/.test(key) && !e.altKey) return hit(() => nudge(key, ctrl));
+        if (key === 'Enter' || key === 'F2') return hit(() => editSel());
+        if (key === 'Tab') return hit(() => cycle(e.shiftKey ? -1 : 1));
+        if (ctrl && !e.shiftKey && low === 'c') return hit(() => copyObj(false));
+        if (ctrl && !e.shiftKey && low === 'x') return hit(() => copyObj(true));
+        if (ctrl && !e.shiftKey && low === 'd') return hit(dupObj);
+        if (ctrl && e.shiftKey && code === 'BracketRight') return hit(() => order('front'));
+        if (ctrl && e.shiftKey && code === 'BracketLeft') return hit(() => order('back'));
+        const f = fmt(); if (f) return hit(f);
+        if (!ctrl && !e.altKey && key.length === 1) { editSel(); return; } // start typing into the box
+      }
+      if (ctrl && !e.shiftKey && low === 'v' && clip) return hit(pasteObj);
+      if (ctrl && !e.shiftKey && low === 'd') return hit(() => dupSlide());
+      if (ctrl && key === 'ArrowUp') return hit(() => move(cur, -1));
+      if (ctrl && key === 'ArrowDown') return hit(() => move(cur, 1));
+      if (ctrl || e.altKey) return;
+      if (key === 'PageDown' || key === 'ArrowDown' || key === 'ArrowRight') return hit(() => show(Math.min(cur + 1, model.slides.length - 1)));
+      if (key === 'PageUp' || key === 'ArrowUp' || key === 'ArrowLeft') return hit(() => show(Math.max(cur - 1, 0)));
+      if (key === 'Home') return hit(() => show(0));
+      if (key === 'End') return hit(() => show(model.slides.length - 1));
+      if (key === 'Delete' || key === 'Backspace') { if (a === listEl || a === document.body || !a) return hit(() => delSlide()); return; }
+      if (key === 'Tab' && (a === listEl || a === document.body || !a)) return hit(() => cycle(e.shiftKey ? -1 : 1));
+    }
     function commit(i) {
       const s = model.slides[i], frame = frames[i];
       if (!s || !frame || !s.pending) return;
       s.pending = false;
-      const shapes = slideShapes(s.doc);
+      const shapes = slideShapes(s.doc), before = K.ser(s.doc);
+      let changed = false;
       for (const node of frame.querySelectorAll('.pe-shape[data-idx]')) {
         const ed = node.querySelector('.pe-edit'); if (!ed) continue;
         const sp = shapes[+node.dataset.idx], tx = sp && EL(sp, 'txBody'); if (!tx) continue;
-        if (applyShapeText(s.doc, tx, readEdited(ed))) s.dirty = true;
+        if (applyShapeText(s.doc, tx, readEdited(ed))) changed = true;
       }
+      if (changed) { s.dirty = true; undoS.push({ order: model.slides.slice(), cur: i, docs: [[s, before]] }); redoS.length = 0; }
     }
     function commitAll() { model.slides.forEach((s, i) => commit(i)); }
     function paintFacts() {
@@ -703,7 +1088,13 @@
       const layout = () => { const k = Math.min(window.innerWidth / BASE_W, window.innerHeight / (model.H * BASE_W / model.W)); stage.style.width = BASE_W * k + 'px'; stage.style.height = model.H * BASE_W / model.W * k + 'px'; if (stage.firstChild) stage.firstChild.style.transform = 'scale(' + k + ')'; };
       const show = () => { PW.clear(stage).appendChild(h('div', { class: 'pe-scale' }, renderSlide(model, model.slides[order[pos]], BASE_W / model.W, false))); counter.textContent = (pos + 1) + ' / ' + order.length; layout(); };
       const go = (d) => { const n = pos + d; if (n < 0) return; if (n >= order.length) { close(); return; } pos = n; show(); };
-      const onKey = (e) => { if (/^(ArrowRight|ArrowDown|PageDown| |Enter)$/.test(e.key)) { e.preventDefault(); go(1); } else if (/^(ArrowLeft|ArrowUp|PageUp|Backspace)$/.test(e.key)) { e.preventDefault(); go(-1); } else if (e.key === 'Escape') close(); else if (e.key === 'Home') { pos = 0; show(); } else if (e.key === 'End') { pos = order.length - 1; show(); } };
+      let cover = null;
+      const blank = (c) => { if (cover) { const same = cover.dataset.c === c; cover.remove(); cover = null; if (same) return; } cover = h('div', { class: 'pe-show-cover', 'data-c': c, style: { background: c } }); cover.addEventListener('click', (e) => { e.stopPropagation(); cover.remove(); cover = null; }); showEl.appendChild(cover); };
+      const onKey = (e) => {
+        if (/^[bB.]$/.test(e.key)) { e.preventDefault(); blank('#000'); return; }
+        if (/^[wW,]$/.test(e.key)) { e.preventDefault(); blank('#fff'); return; }
+        if (cover) { cover.remove(); cover = null; if (e.key === 'Escape') return; }
+        if (/^(ArrowRight|ArrowDown|PageDown| |Enter|n|N)$/.test(e.key)) { e.preventDefault(); go(1); } else if (/^(ArrowLeft|ArrowUp|PageUp|Backspace|p|P)$/.test(e.key)) { e.preventDefault(); go(-1); } else if (e.key === 'Escape') close(); else if (e.key === 'Home') { pos = 0; show(); } else if (e.key === 'End') { pos = order.length - 1; show(); } };
       showEl.addEventListener('click', (e) => { if (e.target.closest('.pe-show-bar')) return; go(e.clientX < window.innerWidth / 3 ? -1 : 1); });
       let sx = null; showEl.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
       showEl.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) { e.preventDefault(); go(dx < 0 ? 1 : -1); } });
@@ -716,6 +1107,7 @@
       if (model) commitAll();
       viewOnly = ro;
       if (toolbar) toolbar.hidden = ro;
+      sel = null;
       if (modeBtn) PW.clear(modeBtn).append(PW.icon(ro ? 'pencil' : 'eye', 16), h('span', null, ro ? 'Edit this presentation' : 'Read only'));
       if (saveRow) saveRow.hidden = ro && !(model && model.dirty);
       if (model) render();
@@ -723,9 +1115,12 @@
 
     const api = {
       get model() { return model; }, save, present, setMode, commitAll,
-      duplicate: (i) => { commitAll(); duplicateSlide(model, i); model.dirty = true; render(); },
-      remove: (i) => { commitAll(); model.slides.splice(i, 1); model.dirty = true; render(); },
-      move, addText: () => { commitAll(); addTextBox(model, model.slides[cur]); model.dirty = true; render(); },
+      duplicate: (i) => dupSlide(i),
+      remove: (i) => delSlide(i),
+      move, addText: () => { const s = model.slides[cur]; change(() => addTextBox(model, s), [s]); redraw(cur); const n = frames[cur].querySelectorAll('.pe-shape[data-idx]'); if (n.length) select(cur, +n[n.length - 1].dataset.idx); },
+      newSlide: (i) => addSlide(i), undo, redo, select, get sel() { return sel; }, get cur() { return cur; },
+      copy: () => copyObj(false), cut: () => copyObj(true), paste: pasteObj, dupObj, delObj, nudge, order, format: formatSel, moveTo,
+      canUndo: () => undoS.length > 0, canRedo: () => redoS.length > 0,
       get frames() { return frames; },
       load: (f, s) => sh.load(f, s),
     };
@@ -735,16 +1130,26 @@
       hint: '.pptx files. Opened here in your browser and never uploaded. Works offline.',
       sample: { name: 'Sample presentation' },
       onReady(s) {
+        const ob = (icon, label, fn) => { const b = K.tb(icon, label, fn); objBtns.push(b); b.disabled = true; return b; };
         toolbar = h('div', { class: 'ok-toolbar', role: 'toolbar', 'aria-label': 'Presentation' },
-          K.tb('type', 'Add a text box to the selected slide', () => api.addText()),
-          K.tb('copy', 'Duplicate the selected slide', () => api.duplicate(cur)), K.sep(),
-          K.tb('play', 'Present from the selected slide', () => present(cur)));
-        listEl = h('div', { class: 'pe-list', 'data-output': '' });
+          K.tb('undo-2', 'Undo (Ctrl+Z)', () => undo()), K.tb('redo-2', 'Redo (Ctrl+Y)', () => redo()), K.sep(),
+          K.tb('square-plus', 'New slide (Ctrl+M)', () => addSlide()),
+          K.tb('copy', 'Duplicate the selected slide (Ctrl+D)', () => dupSlide()),
+          K.tb('type', 'Add a text box to the selected slide', () => api.addText()), K.sep(),
+          ob('bold', 'Bold (Ctrl+B)', () => formatSel('b')), ob('italic', 'Italic (Ctrl+I)', () => formatSel('i')), ob('underline', 'Underline (Ctrl+U)', () => formatSel('u')),
+          ob('a-arrow-up', 'Bigger text (Ctrl+])', () => formatSel('size', 1)), ob('a-arrow-down', 'Smaller text (Ctrl+[)', () => formatSel('size', -1)),
+          ob('align-left', 'Align left (Ctrl+L)', () => formatSel('align', 'l')), ob('align-center', 'Center (Ctrl+E)', () => formatSel('align', 'ctr')), ob('align-right', 'Align right (Ctrl+R)', () => formatSel('align', 'r')), K.sep(),
+          ob('bring-to-front', 'Bring to front (Ctrl+Shift+])', () => order('front')), ob('send-to-back', 'Send to back (Ctrl+Shift+[)', () => order('back')),
+          ob('scissors', 'Cut (Ctrl+X)', () => copyObj(true)), ob('copy', 'Copy (Ctrl+C)', () => copyObj(false)), K.tb('clipboard-paste', 'Paste (Ctrl+V)', () => pasteObj()),
+          ob('trash-2', 'Delete the selected object (Delete)', () => delObj()), K.sep(),
+          K.tb('play', 'Present from the selected slide (Shift+F5)', () => present(cur)));
+        listEl = h('div', { class: 'pe-list', 'data-output': '', tabindex: '-1' });
+        listEl.addEventListener('mousedown', onDown);
         s.main.appendChild(h('div', { class: 'ok-wrap' }, toolbar, listEl));
         factsEl = h('div', { class: 'ok-facts' });
         s.panelBody.append(factsEl,
           h('button', { type: 'button', class: 'btn btn-block', onClick: () => present(viewOnly ? 0 : cur) }, PW.icon('play', 16), h('span', null, viewOnly ? 'Present' : 'Present from the selected slide')),
-          h('p', { class: 'ok-note' }, viewOnly ? 'In the slide show, tap the right side or press the arrow keys to go forward, and the left side to go back.' : 'Tap any text on a slide to change it. Use the buttons above each slide to move, duplicate or delete it.'),
+          h('p', { class: 'ok-note' }, viewOnly ? 'In the slide show, tap the right side or press the arrow keys to go forward, and the left side to go back.' : 'Click text to type. Click a shape or press Esc to select it, then drag to move it, drag a corner to resize, or use the arrow keys. PowerPoint shortcuts work: Ctrl+M new slide, Ctrl+D duplicate, Ctrl+C, X and V, Delete, Ctrl+B, I and U, Ctrl+E, L and R, Ctrl+] and [, Ctrl+Z and Y, F5 and Shift+F5.'),
           h('p', { class: 'ok-note' }, 'Charts and diagrams are shown as grey boxes here, but they stay in the file. Animations, transitions and notes are kept when you save.'));
         saveRow = h('div', { class: 'ok-saves' }, h('button', { type: 'button', class: 'btn btn-primary btn-block', onClick: save }, PW.icon('download', 18), h('span', null, 'Save as PowerPoint (.pptx)')));
         modeBtn = h('button', { type: 'button', class: 'btn btn-block', onClick: () => setMode(!viewOnly) });
@@ -772,7 +1177,8 @@
     };
     const onResize = PW.debounce(() => { if (model) frames.forEach(fit); }, 120);
     window.addEventListener('resize', onResize);
-    api.unmount = () => { unguard(); window.removeEventListener('resize', onResize); };
+    document.addEventListener('keydown', onKey);
+    api.unmount = () => { unguard(); window.removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey); };
     api.isDirty = () => !!(model && model.dirty && !viewOnly); api.fileName = () => (model ? model.name || 'New presentation' : '');
     return api;
   }
