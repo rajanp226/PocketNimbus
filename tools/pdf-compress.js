@@ -281,7 +281,7 @@
       const g = PW.notBigger(r.blob, orig);
       if (g.kept) return { blob: g.blob, name: K.fileName(c.src.base, ''), note: 'Could not get this PDF smaller, so your original (' + PW.formatBytes(c.src.size) + ') is kept unchanged' };
       const pct = Math.round((1 - r.blob.size / c.src.size) * 100);
-      const how = 'Used ' + r.step.label + (r.step.flat ? ', so text can no longer be selected' : '');
+      const how = 'Setting used: ' + r.step.label + (r.step.flat ? ', so text can no longer be selected' : '');
       const note = r.fits
         ? 'Now ' + PW.formatBytes(r.blob.size) + ', under ' + PW.formatBytes(target) + ' (' + pct + '% smaller). ' + how
         : 'Could not reach ' + PW.formatBytes(target) + '. The smallest I could make is ' + PW.formatBytes(r.blob.size) + ' (' + pct + '% smaller). ' + how + '. Removing pages you do not need can help';
