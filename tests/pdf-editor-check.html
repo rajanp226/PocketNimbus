@@ -94,7 +94,7 @@
     ok('finds the PDF’s text lines (page 2)', !!pool && Math.abs(pool.size - 12) < 0.3 && pool.fam === 'times', pool ? pool.text + ' size ' + pool.size + ' ' + pool.fam : runs1.map((r) => r.text).join(' | '));
     ed.setTool('edittext');
     const eo = ed.editRun(p1, pool); eo.text = eo.text.replace('closed', 'open'); ed.stopEditing(); ed.setTool('select');
-    ok('changed text keeps the font and size', eo.font === 'times' && eo.size === 12 && eo.cover && eo.text === '2. The pool is open on public holidays.', JSON.stringify(eo));
+    ok('changed text keeps the font and size', eo.font === 'times' && eo.size === 12 && eo.cover && eo.bg === '#ffffff' && eo.color === '#000000' && eo.text === '2. The pool is open on public holidays.', JSON.stringify(eo));
 
     // find and replace
     S.find.q = '$40'; await ed.findAll();
@@ -130,7 +130,8 @@
     // a picture: a green PNG
     const gc = PW.createCanvas(120, 80); const gx = gc.getContext('2d'); gx.fillStyle = '#00a000'; gx.fillRect(0, 0, 120, 80);
     const pic = await ed.addImageFile(new File([await PW.encode(gc, 'png')], 'green.png', { type: 'image/png' }));
-    ed.change(() => Object.assign(ed.objById(pic.id), { x: 60, y: 640, w: 90, h: 60 }));
+    ok('a new picture lands on the page in view', S.pages.some((p) => p.key === pic.page), pic.page);
+    ed.change(() => Object.assign(ed.objById(pic.id), { page: 'p0', x: 60, y: 640, w: 90, h: 60 }));
     ok('a picture is added', pic && pic.type === 'image' && S.assets[pic.asset] && S.assets[pic.asset].mime === 'image/png', pic && pic.asset);
 
     // signatures through the real dialog: typed, then drawn
@@ -200,6 +201,8 @@
     const px = await pixels(A.bytes, 1);
     ok('whiteout hides the second line', darkIn(px, 50, 130, 280, 142) === 0, darkIn(px, 50, 130, 280, 142) + ' dark pixels left');
     const red = px(60, 525), blue = px(240, 525), green = px(105, 670), lineG = px(350, 525);
+    const px2 = await pixels(A.bytes, 2), poolDark = darkIn(px2, 48, 117, 243, 129);
+    ok('changed line is written over the old one cleanly (no dark box)', poolDark > 80 && poolDark < 1200, poolDark + ' dark pixels in the line');
     ok('rectangle border is drawn red', red[0] > 150 && red[1] < 90, red.join(','));
     ok('ellipse is filled blue', blue[2] > 100 && blue[0] < 80, blue.join(','));
     ok('line is drawn green', lineG[1] > 100 && lineG[0] < 100, lineG.join(','));
@@ -223,7 +226,7 @@
     const docB = await L.PDFDocument.load(Bout.bytes), formB = docB.getForm(), tB = await textOf(Bout.bytes);
     ok('saved PDF has 3 pages in the new order', docB.getPageCount() === 3 && /Centre rules/.test(tB[0]) && /Membership/.test(tB[1]) && /Membership/.test(tB[2]), tB.map((t) => t.slice(0, 30)).join(' | '));
     ok('turned page is turned', docB.getPage(0).getRotation().angle % 360 === 90, docB.getPage(0).getRotation().angle);
-    ok('removed picture is gone, the copy keeps none either', E.pageImages(L, docB.getPage(1)).length === 0 && E.pageImages(L, docB.getPage(2)).length === 0, E.pageImages(L, docB.getPage(1)).length + ' / ' + E.pageImages(L, docB.getPage(2)).length);
+    ok('removed picture is gone; the copy made before keeps it', E.pageImages(L, docB.getPage(1)).length === 0 && E.pageImages(L, docB.getPage(2)).length === 1, E.pageImages(L, docB.getPage(1)).length + ' / ' + E.pageImages(L, docB.getPage(2)).length);
     const dB = await kit.openPdf(Bout.bytes), annB = await (await dB.getPage(2)).getAnnotations(), att = await dB.getAttachments(); dB.destroy();
     ok('deleted link is gone', !annB.some((a) => a.subtype === 'Link'), annB.map((a) => a.subtype).join(', '));
     ok('field renamed, made required, removed and options changed', !!formB.getTextField('Email address') && formB.getTextField('Email address').isRequired() && !formB.getFields().some((f) => f.getName() === 'Newsletter') && formB.getDropdown('Class').getOptions().join() === 'Yoga,Dance', formB.getFields().map((f) => f.getName()).join(', '));

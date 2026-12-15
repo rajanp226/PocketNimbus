@@ -517,7 +517,7 @@
         const c = PW.createCanvas(Math.ceil(vp.width), Math.ceil(vp.height));
         await page.render({ canvasContext: PW.ctx2d(c), viewport: vp, background: '#ffffff', annotationMode: S.showAnnots ? lib.AnnotationMode.ENABLE_FORMS : lib.AnnotationMode.DISABLE }).promise;
         if (token !== pv.token) return;
-        pv.page.replaceChild(c, pv.canvas); pv.canvas = c;
+        pv.page.replaceChild(c, pv.canvas); pv.canvas = c; pv.rendered = true;
       } catch (e) { if (token === pv.token) { pv.rz = 0; console.warn('page render', e); } }
     }
     function rerenderAll() { pvs.forEach((pv) => { pv.rz = 0; renderPv(pv); }); }
@@ -753,7 +753,7 @@
     function sampleColours(pv, box) {
       try {
         const c = pv.canvas, sx = c.width / pv.vw, sy = c.height / pv.vh;
-        if (c.width < 4) return { bg: '#ffffff', fg: '#000000' };
+        if (!pv.rendered || c.width < 4) return { bg: '#ffffff', fg: '#000000' }; // page not drawn yet
         const x0 = Math.max(0, Math.floor(box.x * sx)), y0 = Math.max(0, Math.floor(box.y * sy)), w = Math.max(1, Math.min(c.width - x0, Math.ceil(box.w * sx))), hh = Math.max(1, Math.min(c.height - y0, Math.ceil(box.h * sy)));
         const d = PW.ctx2d(c, true).getImageData(x0, y0, w, hh).data;
         const count = new Map();
