@@ -67,10 +67,14 @@
 
     // fill the form through the boxes on the page
     const fw = (name) => p0.forms.querySelector('[data-field="' + name + '"]');
+    const radiosBefore = Array.from(p0.forms.querySelectorAll('[data-field="Membership"]')), newsBefore = fw('Newsletter');
     const nameBox = fw('Full name'); nameBox.value = 'Rajan Test'; nameBox.dispatchEvent(new Event('change'));
     fw('Email').value = 'r@example.com'; fw('Email').dispatchEvent(new Event('change'));
-    Array.from(p0.forms.querySelectorAll('[data-field="Membership"]'))[1].click();
-    fw('Newsletter').click();
+    // the boxes must still be the same ones, so a click that moves focus out of a text box is not lost
+    ok('field boxes stay in place while filling', radiosBefore[1].isConnected && newsBefore.isConnected && fw('Full name') === nameBox);
+    radiosBefore[1].click(); radiosBefore[1].click(); radiosBefore[1].click();
+    ok('a choice turns off and on again', S.fields.Membership === 'Student' && radiosBefore[1].getAttribute('aria-pressed') === 'true' && radiosBefore[0].getAttribute('aria-pressed') === 'false', S.fields.Membership);
+    newsBefore.click();
     const cls = fw('Class'); cls.value = 'Pottery'; cls.dispatchEvent(new Event('change'));
     ok('typing in form boxes updates the form', S.fields['Full name'] === 'Rajan Test' && S.fields.Membership === 'Student' && S.fields.Newsletter === true && S.fields.Class[0] === 'Pottery', JSON.stringify(S.fields));
 

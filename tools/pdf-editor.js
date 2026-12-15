@@ -830,7 +830,7 @@
           const st = { left: w.x * z + 'px', top: w.y * z + 'px', width: w.w * z + 'px', height: w.h * z + 'px' };
           const fs = Math.max(6, Math.min(w.h * 0.62, 14)) * z;
           const val = S.fields[f.name];
-          const set = (v) => { before(); S.fields[f.name] = v; commit(); undoB.disabled = !S.undo.length; pvs.forEach((o) => paintForms(o)); clearTimeout(saveTimer); saveTimer = setTimeout(autosave, 1200); if (S.side === 'fields') paintSide(); };
+          const set = (v) => { before(); S.fields[f.name] = v; commit(); undoB.disabled = !S.undo.length; pvs.forEach(syncForms); clearTimeout(saveTimer); saveTimer = setTimeout(autosave, 1200); if (S.side === 'fields') paintSide(); };
           let el;
           if (f.type === 'text') {
             el = h(f.multiline ? 'textarea' : 'input', { class: 'pe-fw', type: f.multiline ? null : 'text', maxLength: f.maxLength || undefined, title: f.name, 'aria-label': f.name, style: Object.assign({ fontSize: fs + 'px', letterSpacing: f.comb && f.maxLength ? Math.max(0, (w.w / f.maxLength - fs / z * 0.6)) * z + 'px' : '' }, st) });
@@ -840,7 +840,7 @@
             el = h('button', { type: 'button', class: 'pe-fw pe-cb', title: f.name, 'aria-label': f.name, 'aria-pressed': String(!!val), style: Object.assign({ fontSize: w.h * z * 0.8 + 'px' }, st), onClick: () => { if (!S.formEdit) set(!S.fields[f.name]); } }, val ? '✓' : '');
           } else if (f.type === 'radio') {
             const on = val !== '' && val != null && val === w.on;
-            el = h('button', { type: 'button', class: 'pe-fw pe-cb round', title: f.name + ': ' + w.on, 'aria-label': f.name + ': ' + w.on, 'aria-pressed': String(on), style: Object.assign({ fontSize: w.h * z * 0.7 + 'px' }, st), onClick: () => { if (!S.formEdit) set(on ? '' : w.on); } }, on ? '●' : '');
+            el = h('button', { type: 'button', class: 'pe-fw pe-cb round', title: f.name + ': ' + w.on, 'aria-label': f.name + ': ' + w.on, 'aria-pressed': String(on), style: Object.assign({ fontSize: w.h * z * 0.7 + 'px' }, st), onClick: () => { if (!S.formEdit) set(S.fields[f.name] === w.on ? '' : w.on); } }, on ? '●' : '');
           } else if (f.type === 'dropdown' || f.type === 'list') {
             const cur = Array.isArray(val) ? val : [val];
             const opts2 = ed.options || f.options || [];
@@ -852,10 +852,22 @@
           } else return;
           if (f.readOnly && f.type !== 'signature' && !S.formEdit) el.disabled = true;
           if (ed.remove) el.classList.add('removed');
-          el.dataset.field = f.name;
+          el.dataset.field = f.name; el.dataset.kind = f.type; if (f.type === 'radio') el.dataset.on = w.on;
           if (S.formEdit) { el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); fieldEditDialog(f); }, true); el.tabIndex = -1; }
           pv.forms.appendChild(el);
         });
+      });
+    }
+
+    // Show new field values on the boxes already there. Rebuilding them here would swallow the click
+    // that moved focus out of a text box, and would lose the focus that Tab just moved.
+    function syncForms(pv) {
+      pv.forms.querySelectorAll('[data-field]').forEach((el) => {
+        const v = S.fields[el.dataset.field], k = el.dataset.kind;
+        if (k === 'text') { if (el !== document.activeElement && el.value !== (v || '')) el.value = v || ''; }
+        else if (k === 'checkbox') { el.setAttribute('aria-pressed', String(!!v)); el.textContent = v ? '\u2713' : ''; }
+        else if (k === 'radio') { const on = v !== '' && v != null && v === el.dataset.on; el.setAttribute('aria-pressed', String(on)); el.textContent = on ? '\u25cf' : ''; }
+        else if (k === 'dropdown' || k === 'list') { const cur = Array.isArray(v) ? v : [v]; Array.from(el.options).forEach((o) => { o.selected = o.value ? cur.includes(o.value) : !cur.filter(Boolean).length && k === 'dropdown'; }); }
       });
     }
 
