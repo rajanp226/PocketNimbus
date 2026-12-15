@@ -249,6 +249,42 @@
     const tR = await textOf(R.bytes);
     ok('unsaved edits come back after closing', /Hello from the test/.test(tR[0]) && /pool is open/.test(tR[1]), tR[0].slice(0, 80));
 
+    /* ============ Session D: real pointer events, at the spot a person would click ============ */
+    ed = await open(sample);
+    {
+      const D = ed.S, q0 = ed.pvOf('p0');
+      ed.setZoom(0.6); await wait(500); q0.slot.scrollIntoView({ block: 'start' }); await wait(400);
+      const at = (px, py) => { const r = q0.page.getBoundingClientRect(); return [r.left + px * D.zoom, r.top + py * D.zoom]; };
+      const fire = (el, type, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: 1, button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true, pointerType: 'mouse' }));
+      const gesture = async (tool, a, b) => {
+        ed.setTool(tool); await wait(40);
+        const [x0, y0] = at(a[0], a[1]), [x1, y1] = at(b[0], b[1]);
+        const top = document.elementFromPoint(x0, y0), n = D.objs.length;
+        fire(top, 'pointerdown', x0, y0); fire(top, 'pointermove', (x0 + x1) / 2, (y0 + y1) / 2); fire(top, 'pointermove', x1, y1); fire(top, 'pointerup', x1, y1);
+        await wait(200);
+        return { top, added: D.objs.length - n, last: D.objs[D.objs.length - 1] || {} };
+      };
+      const t1 = await gesture('text', [300, 770], [300, 770]);
+      ok('a real click with Text lands on the page and opens a text box', t1.top === q0.hit && t1.added === 1 && t1.last.type === 'text' && !!D.editing, (t1.top && t1.top.className) + ' / ' + t1.added);
+      ed.stopEditing(); await wait(50);
+      const t2 = await gesture('whiteout', [300, 730], [420, 790]);
+      ok('a real drag with Whiteout makes a white box', t2.top === q0.hit && t2.added === 1 && t2.last.type === 'whiteout' && t2.last.w > 100, (t2.top && t2.top.className) + ' / ' + JSON.stringify(t2.last));
+      const t3 = await gesture('rect', [100, 730], [200, 790]);
+      ok('a real drag with a shape tool draws it', t3.top === q0.hit && t3.added === 1 && t3.last.w > 80, (t3.top && t3.top.className) + ' / ' + JSON.stringify(t3.last));
+      const t4 = await gesture('highlight', [60, 118], [300, 122]);
+      ok('a real drag with Highlight marks text', t4.top === q0.hit && t4.added === 1 && t4.last.type === 'highlight', (t4.top && t4.top.className) + ' / ' + JSON.stringify(t4.last).slice(0, 120));
+      const runEl = q0.runs.querySelectorAll('.pe-run')[1];
+      ed.setTool('edittext'); await wait(60);
+      const rr = (q0.runs.querySelectorAll('.pe-run')[1] || runEl).getBoundingClientRect(), cx = rr.left + rr.width / 2, cy = rr.top + rr.height / 2;
+      const topRun = document.elementFromPoint(cx, cy);
+      if (topRun) fire(topRun, 'pointerdown', cx, cy); await wait(150);
+      ok('a real click on a line of the PDF opens it for changing', !!topRun && topRun.classList.contains('pe-run') && !!D.editing, topRun && topRun.className);
+      ed.stopEditing(); await wait(50);
+      const nb = q0.forms.querySelector('[data-field="Full name"]').getBoundingClientRect();
+      ok('form boxes still take clicks', document.elementFromPoint(nb.left + nb.width / 2, nb.top + nb.height / 2) === q0.forms.querySelector('[data-field="Full name"]'));
+      ed.close();
+    }
+
     /* ============ Odd inputs ============ */
     await tryOk('letters the PDF fonts cannot draw are flagged, not lost', async () => { const bad = E.unsupported('Café ★ 漢'); return [bad.includes('★') && bad.includes('漢') && !bad.includes('é'), bad.join(' ')]; });
     await tryOk('a locked PDF says so', async () => {

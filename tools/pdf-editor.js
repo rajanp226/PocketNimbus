@@ -85,7 +85,8 @@
     .pe-app[data-tool=text] .pe-hit { cursor: text; }
     .pe-app.pe-drawing .pe-hit { touch-action: none; }
     .pe-app.pe-drawing .pe-objs *, .pe-app.pe-drawing .pe-forms *, .pe-app.pe-drawing .pe-runs * { pointer-events: none !important; }
-    .pe-runs, .pe-objs { pointer-events: none; }
+    .pe-runs, .pe-objs, .pe-forms { pointer-events: none; }
+    .pe-forms .pe-fw { pointer-events: auto; }
     .pe-run { position: absolute; border-radius: 2px; cursor: text; }
     .pe-run:hover { outline: 1.5px dashed #1c7ed6; background: rgba(28,126,214,.08); }
     .pe-run.found { background: rgba(255, 212, 0, .45); }
@@ -256,7 +257,7 @@
     const pad = h('canvas', { class: 'pe-pad', width: 900, height: 300 });
     const padPaint = () => { const x = PW.ctx2d(pad); x.clearRect(0, 0, pad.width, pad.height); x.strokeStyle = st.colour; x.lineWidth = 6; x.lineCap = 'round'; x.lineJoin = 'round'; strokes.forEach((s) => { x.beginPath(); s.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); if (s.length === 1) x.lineTo(s[0][0] + 0.1, s[0][1]); x.stroke(); }); };
     const padPt = (e) => { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) * pad.width / r.width, (e.clientY - r.top) * pad.height / r.height]; };
-    pad.addEventListener('pointerdown', (e) => { e.preventDefault(); if (pad.setPointerCapture) pad.setPointerCapture(e.pointerId); drawing = [padPt(e)]; strokes.push(drawing); padPaint(); });
+    pad.addEventListener('pointerdown', (e) => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (_) {} drawing = [padPt(e)]; strokes.push(drawing); padPaint(); });
     pad.addEventListener('pointermove', (e) => { if (!drawing) return; drawing.push(padPt(e)); padPaint(); });
     const endDraw = () => { drawing = null; }; pad.addEventListener('pointerup', endDraw); pad.addEventListener('pointercancel', endDraw);
     const sigCanvas = () => {
@@ -587,7 +588,7 @@
     }
     function thumbDrag(el, key) {
       let start = null, moved = false, over = null;
-      el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; start = [e.clientX, e.clientY]; moved = false; if (el.setPointerCapture) el.setPointerCapture(e.pointerId); });
+      el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; start = [e.clientX, e.clientY]; moved = false; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
       el.addEventListener('pointermove', (e) => {
         if (!start) return;
         if (!moved && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 8) return;
@@ -626,7 +627,7 @@
         if (popup) closePopup();
         if (t === 'select' || t === 'edittext' || t === 'delimage') { select(null); return; }
         if (DRAG_TOOLS.has(t) || FIELD_TOOLS[t] || ['note', 'mark', 'place'].includes(t)) e.preventDefault();
-        if (pv.hit.setPointerCapture) pv.hit.setPointerCapture(e.pointerId);
+        try { pv.hit.setPointerCapture(e.pointerId); } catch (_) {}
         g = { start: p, cur: p, t, pts: [p.x, p.y], el: null };
         if ((DRAG_TOOLS.has(t) && t !== 'ink') || FIELD_TOOLS[t]) { g.el = h('div', { class: 'pe-obj', style: { outline: '1.5px dashed #1c7ed6', background: t === 'whiteout' ? S.whiteColor : 'rgba(28,126,214,.06)', pointerEvents: 'none' } }); pv.objsEl.appendChild(g.el); }
         if (t === 'ink') { g.svg = svg('svg', { style: 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none', viewBox: '0 0 ' + pv.vw + ' ' + pv.vh, preserveAspectRatio: 'none' }); g.path = svg('polyline', { fill: 'none', stroke: S.ink.color, 'stroke-width': S.ink.lw, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-opacity': S.ink.opacity }); g.svg.appendChild(g.path); pv.objsEl.appendChild(g.svg); }
