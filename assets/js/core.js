@@ -274,6 +274,23 @@
     } catch (e) { return false; }
   };
   /** First page of a TIFF as a source. src.tiff = { count, info } tells tools about the other pages. */
+  /**
+   * Every picture in a file: one source for most files, one per page for a multi-page TIFF.
+   * Pages after the first carry no file of their own (file: null, size: 0), so no tool hands
+   * back the whole TIFF as if it were one page.
+   */
+  PW.readImages = async function (file, opts) {
+    const first = await PW.readImage(file, opts);
+    if (!first.tiff || first.tiff.count < 2) return [first];
+    const r = await PW.tiffKit.read(file, { maxPixels: (opts && opts.maxPixels) || 120e6 });
+    const base = PW.baseName(file.name || 'image');
+    return r.pages.map((p, i) => {
+      const src = PW.makeSource(p.canvas, base + '-page-' + String(i + 1).padStart(2, '0') + '.tif', null);
+      src.type = 'image/tiff';
+      src.tiff = { count: r.count, info: p.info, page: i };
+      return src;
+    });
+  };
   PW.readTiffImage = async function (file, opts) {
     opts = opts || {};
     if (!PW.tiffKit) await PW.loadScript('tools/_tiff-kit.js');
@@ -283,7 +300,7 @@
     src.tiff = { count: r.count, info: p.info };
     return src;
   };
-  PW.loadImageElement = function (blobOrUrl) {
+  function loadElement(blobOrUrl) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       const url = typeof blobOrUrl === 'string' ? blobOrUrl : URL.createObjectURL(blobOrUrl);
@@ -292,7 +309,20 @@
       img.decoding = 'async';
       img.src = url;
     });
+  }
+  /** An <img> for a file or address. Browsers can't open TIFF, so a TIFF file comes back as a canvas of its
+   *  first page, with naturalWidth and naturalHeight set, which draws the same way. */
+  PW.loadImageElement = async function (blobOrUrl) {
+    const blob = typeof blobOrUrl !== 'string' && blobOrUrl;
+    if (blob && PW.isTiffFile(blob) && !/svg/i.test(blob.type || '')) return tiffElement(blob);
+    try { return await loadElement(blobOrUrl); }
+    catch (e) { if (blob && await PW.looksLikeTiff(blob)) return tiffElement(blob); throw e; }
   };
+  async function tiffElement(blob) {
+    const c = (await PW.readTiffImage(blob)).canvas;
+    try { c.naturalWidth = c.width; c.naturalHeight = c.height; } catch (e) { /* read-only in some places */ }
+    return c;
+  }
   /** Wrap a canvas as a source object (also used by tests). */
   PW.makeSource = function (canvas, name, file) {
     name = name || 'image.png';

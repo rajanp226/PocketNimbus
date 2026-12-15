@@ -58,7 +58,7 @@
   function openError(name, fmt) {
     if (fmt === 'avif') return name + ': this browser could not open the AVIF file. AVIF opens in current Chrome, Edge and Firefox, and in Safari 16 or newer.';
     if (fmt === 'heic') return name + ' is a HEIC photo, which most browsers cannot open. Save it as JPG on your device first.';
-    if (fmt === 'tiff') return name + ' is a TIFF file, which only Safari can open. Try Safari, or save it as PNG first.';
+    if (fmt === 'tiff') return name + ' could not be read as a TIFF picture. It may be damaged, or use a kind of TIFF this reader does not know.';
     if (fmt === 'svg') return name + ': this SVG could not be drawn. Check that the code is complete and valid.';
     return name + ' could not be opened as an image.';
   }

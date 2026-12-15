@@ -18,6 +18,7 @@
   function kindOf(f) {
     const e = ext(f), t = (f.type || '').toLowerCase();
     if (e === 'pdf' || t === 'application/pdf') return 'pdf';
+    if (e === 'tif' || e === 'tiff' || t === 'image/tiff') return 'tiff';
     if (DOCS[e]) return e === 'htm' ? 'html' : e === 'markdown' ? 'md' : e;
     if (e === 'doc') return 'doc';
     if (e === 'ppt') return 'ppt';
@@ -26,7 +27,7 @@
     if (t.startsWith('audio/') || AUDIO.includes(e)) return 'audio';
     return 'other';
   }
-  const LABEL = { ttf: 'Font', otf: 'Font', woff: 'Font', woff2: 'Font', ttc: 'Font', pdf: 'PDF', image: 'Image', docx: 'Word document', pptx: 'PowerPoint file', xlsx: 'Excel spreadsheet', xlsm: 'Excel spreadsheet', xls: 'Old Excel spreadsheet', ods: 'Spreadsheet', csv: 'CSV file', zip: 'ZIP archive', pnenc: 'Locked file', tsv: 'Tab-separated file', json: 'JSON file', yaml: 'YAML file', yml: 'YAML file', ppt: 'Old PowerPoint file', html: 'Web page', md: 'Markdown file', txt: 'Text file', doc: 'Old Word document', audio: 'Sound file', video: 'Video', other: 'File' };
+  const LABEL = { ttf: 'Font', otf: 'Font', woff: 'Font', woff2: 'Font', ttc: 'Font', pdf: 'PDF', tiff: 'TIFF image', image: 'Image', docx: 'Word document', pptx: 'PowerPoint file', xlsx: 'Excel spreadsheet', xlsm: 'Excel spreadsheet', xls: 'Old Excel spreadsheet', ods: 'Spreadsheet', csv: 'CSV file', zip: 'ZIP archive', pnenc: 'Locked file', tsv: 'Tab-separated file', json: 'JSON file', yaml: 'YAML file', yml: 'YAML file', ppt: 'Old PowerPoint file', html: 'Web page', md: 'Markdown file', txt: 'Text file', doc: 'Old Word document', audio: 'Sound file', video: 'Video', other: 'File' };
 
   /** The tools that fit these files, best first. */
   function suggest(files) {
@@ -36,8 +37,11 @@
     let ids = [];
     if (kind === 'pdf') {
       ids = (many ? ['pdf-merge', 'pdf-page-counter', 'pdf-compare'] : []).concat(TOP_PDF, R.filter((t) => t.id.startsWith('pdf-')).map((t) => t.id));
+    } else if (kind === 'tiff') {
+      const img = R.filter((t) => ['image-compress', 'image-resize', 'image-convert', 'image-crop', 'image-rotate', 'images-to-pdf', 'remove-metadata'].includes(t.id)).map((t) => t.id);
+      ids = (many ? ['tiff-to-pdf', 'tiff-compress'] : []).concat(['tiff-viewer', 'tiff-editor', 'tiff-to-pdf', 'tiff-to-images', 'tiff-split', 'tiff-compress'], img);
     } else if (kind === 'image') {
-      const ok = R.filter((t) => t.cat !== 'pdf' && t.cat !== 'generate' && t.cat !== 'media' && t.cat !== 'dev' && t.cat !== 'business' && t.cat !== 'social' && t.cat !== 'security' && t.cat !== 'data' && t.cat !== 'design' && t.cat !== 'writing' && t.cat !== 'utilities' && !t.id.startsWith('pdf-') && !DOC_TOOLS.includes(t.id)).map((t) => t.id);
+      const ok = R.filter((t) => t.cat !== 'pdf' && t.cat !== 'generate' && t.cat !== 'media' && t.cat !== 'dev' && t.cat !== 'business' && t.cat !== 'social' && t.cat !== 'security' && t.cat !== 'data' && t.cat !== 'design' && t.cat !== 'writing' && t.cat !== 'utilities' && (t.cat !== 'tiff' || t.id === 'images-to-tiff') && !t.id.startsWith('pdf-') && !DOC_TOOLS.includes(t.id)).map((t) => t.id);
       const exact = ok.filter((id) => id.startsWith(e + '-to-'));
       ids = exact.concat(many ? ['images-to-pdf', 'batch-compress', 'batch-resize'] : [], TOP_IMG, ok);
     } else if (kind === 'audio') {
@@ -72,7 +76,7 @@
       const kind = kindOf(files[0]), list = suggest(files);
       PW.clear(out); out.hidden = false;
       const name = files.length > 1 ? files.length + ' files' : files[0].name;
-      out.appendChild(h('p', { class: 'nb-drop-what' }, PW.icon(kind === 'pdf' ? 'file-text' : kind === 'image' ? 'image' : kind === 'audio' ? 'music' : kind === 'video' ? 'clapperboard' : 'file', 16),
+      out.appendChild(h('p', { class: 'nb-drop-what' }, PW.icon(kind === 'pdf' ? 'file-text' : kind === 'tiff' ? 'images' : kind === 'image' ? 'image' : kind === 'audio' ? 'music' : kind === 'video' ? 'clapperboard' : 'file', 16),
         h('b', null, name), ' · ' + LABEL[kind] + (files.length > 1 ? 's' : '') + ' · ' + size(files.reduce((a, f) => a + (f.size || 0), 0))));
       if (!list.length) {
         out.appendChild(h('p', { class: 'nb-drop-none' }, kind === 'doc' || kind === 'ppt'
@@ -97,7 +101,7 @@
         more.addEventListener('click', () => { list.slice(9).forEach(add); more.remove(); });
         out.appendChild(more);
       }
-      if (onCategory && (kind === 'pdf' || kind === 'image' || kind === 'audio' || kind === 'video') && out.scrollIntoView) out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (onCategory && (kind === 'pdf' || kind === 'tiff' || kind === 'image' || kind === 'audio' || kind === 'video') && out.scrollIntoView) out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     /* drag a file anywhere over the home page */

@@ -82,6 +82,27 @@
     doc.setTitle(file.name || 'Picture'); doc.setProducer('PocketNimbus');
     return doc.save();
   }
+  /** A TIFF as a PDF with every page, each page sized from the scan's resolution (150 dpi if it has none).
+   *  JPEG-compressed scans stay JPEG, everything else goes in losslessly. Returns { bytes, count }. */
+  async function tiffToPdf(file) {
+    if (!PW.tiffKit) await PW.loadScript('tools/_tiff-kit.js');
+    const TK = PW.tiffKit, K = PW.pdfKit, L = await K.lib();
+    const raw = new Uint8Array(await file.arrayBuffer());
+    const info = await TK.info(raw), doc = await L.PDFDocument.create();
+    for (let i = 0; i < info.count; i++) {
+      const pg = await TK.page(raw, i, { maxPixels: 60e6 }), pi = pg.info || {};
+      const jpeg = pi.compression === 7 || pi.compression === 6;
+      const blob = await PW.encode(pg.canvas, jpeg ? 'jpeg' : 'png', { quality: 0.92 });
+      const b = new Uint8Array(await blob.arrayBuffer());
+      const img = jpeg ? await doc.embedJpg(b) : await doc.embedPng(b);
+      const dpi = pi.dpi || 150, W = pg.canvas.width / dpi * 72, H = pg.canvas.height / dpi * 72;
+      doc.addPage([W, H]).drawImage(img, { x: 0, y: 0, width: W, height: H });
+      await PW.nextFrame();
+    }
+    doc.setTitle(file.name || 'TIFF'); doc.setProducer('PocketNimbus');
+    return { bytes: await doc.save(), count: info.count };
+  }
+  const isTiff = (f) => /^image\/tiff$/i.test(f.type || '') || /\.tiff?$/i.test(f.name || '');
   const IMG_RE = /^image\/(jpeg|png|webp|gif|bmp|avif)$|\.(jpe?g|png|webp|gif|bmp|avif)$/i;
   const isImage = (f) => IMG_RE.test(f.type || '') || IMG_RE.test(f.name || '');
 
@@ -129,13 +150,13 @@
     let lastSample = 0, rows = [], listEl, headEl, info, progress, result, dlBtn, nextEl, busy = false;
 
     const sh = PW.shell(root, {
-      mode: 'file', multiple: true, accept: '.pdf,application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.webp,.gif,.bmp', stage: false, icon: 'files',
-      title: 'Drop PDFs to merge', hint: 'Add two or more PDFs. Pictures (JPG, PNG, WebP) can go in too, each as a page. Drag to set the order, pick pages, turn files.',
+      mode: 'file', multiple: true, accept: '.pdf,application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff', stage: false, icon: 'files',
+      title: 'Drop PDFs to merge', hint: 'Add two or more PDFs. Pictures (JPG, PNG, WebP) can go in too, each as a page, and TIFF scans with all their pages. Drag to set the order, pick pages, turn files.',
       chooseLabel: 'Choose PDFs or pictures',
       sample: { name: 'Two sample PDFs' },
       onReady(s) {
         if (s.ws && s.ws.reset && s.ws.reset.lastChild) s.ws.reset.lastChild.textContent = 'Start over';
-        const picker = h('input', { type: 'file', accept: '.pdf,application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.webp,.gif,.bmp', multiple: true, hidden: true });
+        const picker = h('input', { type: 'file', accept: '.pdf,application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,image/tiff,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff', multiple: true, hidden: true });
         picker.addEventListener('change', () => { if (picker.files.length) s.load(Array.from(picker.files)); picker.value = ''; });
         const tb = (label, icon, fn) => h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => { fn(); render(); } }, PW.icon(icon, 15), label);
         const cmp = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
@@ -181,6 +202,11 @@
     async function add(files) {
       for (const f of files) {
         try {
+          if (isTiff(f)) {
+            const t = await tiffToPdf(f);
+            rows.push({ id: Math.random().toString(36).slice(2), name: f.name || 'scan.tif', size: f.size, bytes: t.bytes, count: t.count, range: '', rotate: 0, thumb: null, tiff: true });
+            continue;
+          }
           if (isImage(f)) {
             const bytes = new Uint8Array(await imageToPdf(f));
             rows.push({ id: Math.random().toString(36).slice(2), name: f.name || 'picture', size: f.size, bytes, count: 1, range: '', rotate: 0, thumb: null, picture: true });
@@ -225,7 +251,7 @@
         const grip = h('button', { type: 'button', class: 'pm-grip', title: 'Drag to move. Arrow keys move it too.', 'aria-label': 'Move ' + r.name + ', position ' + (i + 1) + ' of ' + rows.length }, PW.icon('grip', 16));
         const row = h('div', { class: 'pm-row', 'data-id': r.id },
           grip, h('div', { class: 'pm-num' }, String(i + 1)), thumb,
-          h('div', null, h('div', { class: 'pm-name' }, r.name, r.picture ? h('span', { class: 'pm-tag' }, 'Picture') : null),
+          h('div', null, h('div', { class: 'pm-name' }, r.name, r.picture || r.tiff ? h('span', { class: 'pm-tag' }, r.tiff ? 'TIFF' : 'Picture') : null),
             h('div', { class: 'pm-meta' }, K.plural(r.count, 'page') + ' · ' + PW.formatBytes(r.size) + (r.rotate ? ' · turned ' + r.rotate + '°' : '')),
             r.picture ? null : h('label', { class: 'pm-range' }, h('span', null, 'Pages'), inp), bad),
           h('div', { class: 'pm-btns' }, ib('rotate-cw', 'Turn right', () => turn(i, 90)), ib('chevron-up', 'Move up', () => move(i, -1), i === 0), ib('chevron-down', 'Move down', () => move(i, 1), i === rows.length - 1), ib('x', 'Remove', () => remove(i))));

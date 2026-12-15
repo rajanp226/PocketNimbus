@@ -13,15 +13,17 @@
     return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)) };
   }
 
-  const spec = (K, T) => ({
-    id: 'tiff-to-images', icon: 'images',
-    title: 'Drop a TIFF to save its pages as pictures', hint: 'PNG, JPG or WebP. Multi-page TIFFs give one picture per page.',
+  /** preset (optional): { id, format, title, hint } for the fixed-format tools TIFF to JPG and TIFF to PNG. */
+  const spec = (K, T, preset) => ({
+    id: preset ? preset.id : 'tiff-to-images', icon: 'images',
+    title: preset ? preset.title : 'Drop a TIFF to save its pages as pictures', hint: preset ? preset.hint : 'PNG, JPG or WebP. Multi-page TIFFs give one picture per page.',
     grid: { select: 'keep', rotate: true },
     selWord: 'to save',
-    defaults: { format: 'png', quality: 90, size: 'full', scale: 50, longSide: 2000, background: '#ffffff', names: 'page' },
+    defaults: { format: preset ? preset.format : 'png', quality: 90, size: 'full', scale: 50, longSide: 2000, background: '#ffffff', names: 'page' },
+    fixed: preset ? { format: preset.format } : null,
     controls: [
-      { type: 'seg', key: 'format', label: 'Save as', options: [['png', 'PNG'], ['jpeg', 'JPG'], ['webp', 'WebP']] },
-      { type: 'note', text: 'PNG is exact and keeps transparency. JPG and WebP are smaller.' },
+      ...(preset ? [] : [{ type: 'seg', key: 'format', label: 'Save as', options: [['png', 'PNG'], ['jpeg', 'JPG'], ['webp', 'WebP']] },
+        { type: 'note', text: 'PNG is exact and keeps transparency. JPG and WebP are smaller.' }]),
       { type: 'slider', key: 'quality', label: 'Quality', min: 40, max: 100, step: 1, unit: '%', when: (o) => o.format !== 'png' },
       { type: 'color', key: 'background', label: 'Fill transparent areas with', when: (o) => o.format === 'jpeg' },
       { type: 'select', key: 'size', label: 'Picture size', options: [['full', 'Full size'], ['scale', 'Scale by percent'], ['long', 'Longest side at most']] },
@@ -65,6 +67,11 @@
     mountWait: 1500,
     mount(root) {
       const ready = PW.loadScript('tools/_tiff-ui.js').then(() => PW.tiffUi.ready()).then((T) => T.tool(spec(PW.tiffKit, T)).mount(root));
+      return { load: async (f, s) => (await ready).load(f, s), ready };
+    },
+    /** Mount the same tool with a fixed output format (TIFF to JPG, TIFF to PNG). */
+    mountPreset(root, preset) {
+      const ready = PW.loadScript('tools/_tiff-ui.js').then(() => PW.tiffUi.ready()).then((T) => T.tool(spec(PW.tiffKit, T, preset)).mount(root));
       return { load: async (f, s) => (await ready).load(f, s), ready };
     },
     outSize,

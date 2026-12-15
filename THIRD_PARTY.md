@@ -6,6 +6,8 @@ Everything below is bundled in `vendor/` so the site works offline. Each folder 
 |---|---|---|---|---|
 | pdf.js (pdfjs-dist, legacy build) | 3.11.174 | Apache-2.0 | PDF to Images, Extract Images from PDF, PDF to Text and the previews in every PDF tool | `vendor/pdfjs/` |
 | pdf-lib | 1.17.1 | MIT | Images to PDF, Contact Sheet PDF, Extract Images from PDF and the PDF tools | `vendor/pdf-lib/` |
+| UTIF.js | 3.1.0 | MIT (Photopea) | Reading and writing TIFF files in the TIFF tools, and opening TIFF pictures in every image tool | `vendor/utif/` |
+| pako | 1.0.11 | MIT and Zlib | Deflate inside TIFF files (used by UTIF.js) | `vendor/utif/` |
 | fflate | 0.8.4 | MIT | ZIP downloads, reading and writing Word, Excel and PowerPoint files | `vendor/fflate/` |
 | SheetJS Community Edition (xlsx) | 0.18.5 | Apache-2.0 | Excel Editor and Excel Viewer (.xlsx, .xls, .ods, .csv) | `vendor/sheetjs/` |
 | gifenc | 1.0.3 | MIT | GIF Maker, GIF export | `vendor/gifenc/` |

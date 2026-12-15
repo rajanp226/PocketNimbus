@@ -5,11 +5,11 @@
   'use strict';
   const h = PW.h;
 
-  const ALL_FORMATS = [['png', 'PNG'], ['jpeg', 'JPG'], ['webp', 'WebP'], ['avif', 'AVIF'], ['bmp', 'BMP'], ['gif', 'GIF'], ['ico', 'ICO']];
+  const ALL_FORMATS = [['png', 'PNG'], ['jpeg', 'JPG'], ['webp', 'WebP'], ['avif', 'AVIF'], ['bmp', 'BMP'], ['gif', 'GIF'], ['ico', 'ICO'], ['tiff', 'TIFF']];
   const LOSSY = { jpeg: 1, webp: 1, avif: 1 };
   const NO_ALPHA = { jpeg: 1, bmp: 1 };
-  const EXT = { png: 'png', jpeg: 'jpg', webp: 'webp', avif: 'avif', bmp: 'bmp', gif: 'gif', ico: 'ico' };
-  const MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', gif: 'image/gif', ico: 'image/x-icon' };
+  const EXT = { png: 'png', jpeg: 'jpg', webp: 'webp', avif: 'avif', bmp: 'bmp', gif: 'gif', ico: 'ico', tiff: 'tif' };
+  const MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', gif: 'image/gif', ico: 'image/x-icon', tiff: 'image/tiff' };
   const DEFAULTS = { format: 'jpeg', quality: 85, bg: '#ffffff', flatten: false, resize: 'keep', long: 1920, percent: 50 };
 
   /* ---------- pixels ---------- */
@@ -79,6 +79,12 @@
     let blob;
     if (o.format === 'gif') blob = await encodeGIF(c);
     else if (o.format === 'ico') blob = await encodeICO(c);
+    else if (o.format === 'tiff') {
+      // lossless TIFF: LZW and Deflate are both tried, the smaller is kept
+      if (!PW.tiffKit) await PW.loadScript('tools/_tiff-kit.js');
+      const K = PW.tiffKit, a = await K.encode([c], { compression: 'lzw' }), b = await K.encode([c], { compression: 'deflate' });
+      blob = K.blob(b.length < a.length ? b : a);
+    }
     else blob = await PW.encode(c, o.format, { quality: o.quality / 100, background: fill ? o.bg : null });
     return { blob, name: PW.fileName(src.base, EXT[o.format]).replace(/\.jpeg$/, '.jpg'), width: c.width, height: c.height, canvas: c };
   }

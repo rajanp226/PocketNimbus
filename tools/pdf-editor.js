@@ -206,7 +206,7 @@
     const exif = isJpg && /Exif/.test(String.fromCharCode.apply(null, bytes.subarray(0, 64)));
     if ((isPng || isJpg) && !exif && Math.max(w, hh) <= 2400 && bytes.length < 6e6) return { bytes, mime: isPng ? 'image/png' : 'image/jpeg', w, h: hh };
     const s = Math.min(1, 2400 / Math.max(w, hh)), c = PW.createCanvas(Math.round(w * s), Math.round(hh * s)); PW.ctx2d(c).drawImage(img, 0, 0, c.width, c.height);
-    const alpha = isPng || /png|gif|webp|svg/i.test(file.type || '');
+    const alpha = isPng || /png|gif|webp|svg|tiff/i.test(file.type || '') || /\.tiff?$/i.test(file.name || '');
     return { bytes: await canvasBytes(c, alpha ? 'image/png' : 'image/jpeg'), mime: alpha ? 'image/png' : 'image/jpeg', w: c.width, h: c.height };
   }
 

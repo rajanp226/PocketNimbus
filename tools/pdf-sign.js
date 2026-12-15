@@ -157,7 +157,7 @@
         h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => st.clear() }, PW.icon('eraser', 14), 'Clear'),
         h('span', null, 'Sign with your mouse, finger or pen.')));
       typeNote = h('p', { class: 'ps-row', hidden: true }, 'Type your name in the panel on the right. The look depends on the fonts on this device.');
-      const picker = h('input', { type: 'file', accept: 'image/*', hidden: true });
+      const picker = h('input', { type: 'file', accept: 'image/*,.tif,.tiff', hidden: true });
       upName = h('span', null, 'PNG with a see-through background works best.');
       picker.addEventListener('change', async () => {
         const f = picker.files[0]; picker.value = '';

@@ -82,6 +82,16 @@
     [/^(\.epub|application\/epub\+zip)$/, 'an EPUB book', 'EPUB books'],
     [/^(\.txt|\.text|\.log|text\/plain|text\/\*)$/, 'a text file', 'text files'],
   ];
+  /** The accept list for a file picker. A plain image list also names .tif and .tiff, since some systems hide TIFF under image/*. */
+  ui.pickAccept = (accept) => (!accept || String(accept).trim() === 'image/*' ? 'image/*,.tif,.tiff' : accept);
+  /** Pictures from a file for a tool: every page of a multi-page TIFF when the tool takes many pictures,
+   *  otherwise the first page, with a note that the TIFF tools handle the rest. */
+  ui.readFor = async function (f, many) {
+    if (many) return PW.readImages(f);
+    const src = await PW.readImage(f);
+    if (src.tiff && src.tiff.count > 1) PW.toast((f.name || 'This TIFF') + ' has ' + src.tiff.count + ' pages. This tool uses page 1; the TIFF tools work with every page.');
+    return [src];
+  };
   ui.fileKind = function (accept) {
     const parts = String(accept || 'image/*').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
     const exts = parts.filter((x) => /^\.[a-z0-9]+$/.test(x));
@@ -115,7 +125,7 @@
   ui.dropzone = function (o) {
     o = o || {};
     const kind = ui.fileKind(o.accept);
-    const input = h('input', { type: 'file', accept: o.accept || 'image/*', multiple: !!o.multiple, hidden: true,
+    const input = h('input', { type: 'file', accept: ui.pickAccept(o.accept), multiple: !!o.multiple, hidden: true,
       onChange: () => { if (input.files.length) o.onFiles(Array.from(input.files)); input.value = ''; } });
     const choose = h('button', { class: 'btn btn-primary btn-lg', type: 'button', onClick: () => input.click() },
       PW.icon('upload', 18), o.chooseLabel || ('Choose ' + (o.multiple ? kind.many : kind.one)));
@@ -173,7 +183,7 @@
   ui.pickFiles = function (opts) {
     opts = opts || {};
     return new Promise((resolve) => {
-      const input = h('input', { type: 'file', accept: opts.accept || 'image/*', multiple: !!opts.multiple, hidden: true });
+      const input = h('input', { type: 'file', accept: ui.pickAccept(opts.accept), multiple: !!opts.multiple, hidden: true });
       input.addEventListener('change', () => { resolve(Array.from(input.files || [])); input.remove(); });
       document.body.appendChild(input); input.click();
     });
@@ -324,7 +334,7 @@
         const btn = h('button', { type: 'button', class: 'btn btn-soft btn-sm' }, PW.icon('upload', 15), it.button || 'Choose');
         const clear = h('button', { type: 'button', class: 'icon-btn', title: 'Remove', hidden: !state[it.key] }, PW.icon('x', 15));
         btn.addEventListener('click', async () => {
-          const files = await ui.pickFiles({ accept: it.accept || 'image/*' });
+          const files = await ui.pickFiles({ accept: it.accept });
           if (!files.length) return;
           try { state[it.key] = await PW.readImage(files[0]); name.textContent = files[0].name; clear.hidden = false; emit(it.key); }
           catch (e) { PW.toast(e.message, 'error'); }
@@ -779,7 +789,7 @@
         if (files) for (const f of files) add.push(f);
       } else {
         if (sample) add.push(sample);
-        if (files) for (const f of files) { try { add.push(await PW.readImage(f)); } catch (e) { PW.toast((f.name || 'File') + ': ' + e.message, 'error'); } }
+        if (files) for (const f of files) { try { add.push(...await ui.readFor(f, o.multiple)); } catch (e) { PW.toast((f.name || 'File') + ': ' + e.message, 'error'); } }
       }
       if (!add.length) return;
       sh.items = o.multiple ? sh.items.concat(add) : add.slice(0, 1);
@@ -853,7 +863,7 @@
       if (sample) add.push(sample);
       if (files) {
         for (const f of files) {
-          try { add.push(await PW.readImage(f)); } catch (e) { PW.toast((f.name || 'File') + ': ' + e.message, 'error'); }
+          try { add.push(...await ui.readFor(f, spec.multiple)); } catch (e) { PW.toast((f.name || 'File') + ': ' + e.message, 'error'); }
         }
       }
       if (!add.length) return;

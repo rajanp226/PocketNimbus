@@ -149,7 +149,7 @@
     return {
       mount(root) {
         const K = PW.tiffKit;
-        const o = Object.assign({}, spec.defaults || {}, PW.store.get('opts:' + spec.id, {}));
+        const o = Object.assign({}, spec.defaults || {}, PW.store.get('opts:' + spec.id, {}), spec.fixed || {});
         const save = PW.debounce(() => PW.store.set('opts:' + spec.id, o), 300);
         let files = [], gen = 0, busy = false, last = null;
         let grid, bar, panel, title, progress, summary, result, buttons = [], infoEl, next;
