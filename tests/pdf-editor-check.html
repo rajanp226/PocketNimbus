@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF Editor check</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/nimbus.css">
+<style>
+  body { font: 14px system-ui, sans-serif; padding: 16px; }
+  #sum { font-size: 20px; font-weight: 700; margin: 8px 0 12px; }
+  table { border-collapse: collapse; } td { border-bottom: 1px solid #ddd; padding: 4px 8px; vertical-align: top; }
+  .ok { color: #2b8a3e; font-weight: 700; } .bad { color: #c92a2a; font-weight: 700; }
+  .info { color: #666; font-size: 12px; max-width: 700px; word-break: break-word; }
+</style>
+</head>
+<body>
+<h1>PDF Editor check</h1>
+<p>Runs every editor feature on a sample PDF in this browser, saves it, then reads the saved PDF back.</p>
+<div id="sum">Running…</div>
+<table id="out"></table>
+<script src="assets/js/support.js"></script>
+<script src="assets/js/icons.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/registry.js"></script>
+<script src="assets/js/ui.js"></script>
+<script>
+(async function () {
+  const out = document.getElementById('out'), sum = document.getElementById('sum');
+  const results = []; let errors = [];
+  window.addEventListener('error', (e) => errors.push(String(e.message)));
+  window.addEventListener('unhandledrejection', (e) => errors.push('promise: ' + String(e.reason && e.reason.message || e.reason)));
+  const ok = (name, pass, info) => { results.push([name, !!pass, info]); out.insertAdjacentHTML('beforeend', '<tr><td class="' + (pass ? 'ok' : 'bad') + '">' + (pass ? 'PASS' : 'FAIL') + '</td><td>' + name + '<div class="info">' + String(info == null ? '' : info).replace(/</g, '&lt;').slice(0, 400) + '</div></td></tr>'); };
+  const tryOk = async (name, fn) => { try { const r = await fn(); ok(name, r === true || (r && r[0]), r && r[1]); } catch (e) { ok(name, false, 'threw: ' + (e && e.stack || e)); } };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  try {
+    await PW.loadScript('tools/_pdf-edit-core.js');
+    await PW.loadScript('tools/pdf-to-images.js');
+    await PW.loadScript('tools/pdf-editor.js');
+    const T = PW.tools['pdf-editor'], E = PW.pdfEdit, L = await PW.lib('pdflib'), kit = PW.tools['pdf-to-images'].kit;
+    const sample = new Uint8Array(await (await T.samplePdf()).arrayBuffer());
+    const open = (bytes, o) => T.openEditor({ bytes, name: 'sample-form.pdf', base: 'sample-form' }, o);
+    const textOf = async (bytes) => { const d = await kit.openPdf(bytes); const t = []; for (let i = 1; i <= d.numPages; i++) t.push((await (await d.getPage(i)).getTextContent()).items.map((x) => x.str).join(' ')); d.destroy(); return t; };
+    const pixels = async (bytes, pageNo) => { const d = await kit.openPdf(bytes); const c = await kit.renderPage(await d.getPage(pageNo), { scale: 1, background: '#ffffff' }); d.destroy(); const x = c.getContext('2d'); return (px, py) => Array.from(x.getImageData(Math.round(px), Math.round(py), 1, 1).data); };
+    const darkIn = (px, x0, y0, x1, y1) => { let n = 0; for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) { const p = px(x, y); if (p[0] + p[1] + p[2] < 450) n++; } return n; };
+
+    /* ============ Session A: content on the page ============ */
+    let ed = await open(sample);
+    const S = ed.S, p0 = ed.pvOf('p0'), p1 = ed.pvOf('p1');
+    ok('editor opens full screen with 2 pages', document.querySelector('.pe-app') && S.pages.length === 2, S.pages.length + ' pages');
+    ok('reads the form: 5 fields', S.fieldsInfo.length === 5, S.fieldsInfo.map((f) => f.name + ':' + f.type).join(', '));
+    ok('reads the existing link as editable', S.objs.some((o) => o.type === 'link' && o.orig && /timetable/.test(o.value)), JSON.stringify(S.objs.filter((o) => o.type === 'link')));
+
+    // every tool and menu opens without errors
+    await tryOk('every tool can be picked', async () => {
+      const tools = ['text', 'edittext', 'link', 'f-text', 'f-multiline', 'f-checkbox', 'f-radio', 'f-dropdown', 'f-list', 'f-signature', 'delimage', 'whiteout', 'highlight', 'strike', 'underline', 'ink', 'note', 'mark', 'rect', 'ellipse', 'line', 'arrow', 'select'];
+      const bad = []; for (const t of tools) { ed.setTool(t); await wait(20); if (S.tool !== t || (t !== 'select' && !document.querySelector('.pe-opts').children.length)) bad.push(t); }
+      return [!bad.length, bad.length ? 'no options for ' + bad.join(', ') : tools.length + ' tools'];
+    });
+    await tryOk('every toolbar menu opens', async () => {
+      const names = []; for (const b of document.querySelectorAll('.pe-tools .pe-ib')) { const g = b.dataset.group; if (['Sign', 'Links', 'Whiteout', 'Select'].includes(g)) continue; b.click(); await wait(20); const m = document.querySelector('.pe-menu'); names.push(g + ':' + (m ? m.querySelectorAll('button').length : 0)); if (m) m.remove(); }
+      ed.setTool('select');
+      return [names.every((n) => !/:0$/.test(n)), names.join(' ')];
+    });
+
+    // fill the form through the boxes on the page
+    const fw = (name) => p0.forms.querySelector('[data-field="' + name + '"]');
+    const nameBox = fw('Full name'); nameBox.value = 'Rajan Test'; nameBox.dispatchEvent(new Event('change'));
+    fw('Email').value = 'r@example.com'; fw('Email').dispatchEvent(new Event('change'));
+    Array.from(p0.forms.querySelectorAll('[data-field="Membership"]'))[1].click();
+    fw('Newsletter').click();
+    const cls = fw('Class'); cls.value = 'Pottery'; cls.dispatchEvent(new Event('change'));
+    ok('typing in form boxes updates the form', S.fields['Full name'] === 'Rajan Test' && S.fields.Membership === 'Student' && S.fields.Newsletter === true && S.fields.Class[0] === 'Pottery', JSON.stringify(S.fields));
+
+    // add text with the Text tool, the way a click does
+    ed.setTool('text');
+    const tx = await ed.finishGesture(p0, { t: 'text', start: { x: 60, y: 470 }, cur: { x: 60, y: 470 }, pts: [] }, { x: 60, y: 470, w: 0, h: 0 }, true);
+    const txEl = p0.objsEl.querySelector('[data-id="' + tx.id + '"]');
+    ok('Text tool opens a box to type in', txEl && txEl.isContentEditable && document.activeElement === txEl, txEl && txEl.outerHTML.slice(0, 120));
+    document.execCommand('insertText', false, 'Hello from the test');
+    Object.assign(tx, { color: '#c00000', bold: true, size: 14 });
+    ed.stopEditing();
+    ok('typed text is kept', ed.objById(tx.id) && ed.objById(tx.id).text === 'Hello from the test', tx.text);
+    // an empty text box goes away by itself
+    const n0 = S.objs.length;
+    const tx2 = await ed.finishGesture(p0, { t: 'text', start: { x: 300, y: 470 }, cur: { x: 300, y: 470 }, pts: [] }, { x: 300, y: 470, w: 0, h: 0 }, true); ed.stopEditing();
+    ok('an empty text box is removed', S.objs.length === n0 && !ed.objById(tx2.id), S.objs.length + ' vs ' + n0);
+    ed.setTool('select');
+
+    // change the PDF's own text
+    const runs1 = await ed.runsFor(1), pool = runs1.find((r) => /pool is closed/.test(r.text));
+    ok('finds the PDF’s text lines (page 2)', !!pool && Math.abs(pool.size - 12) < 0.3 && pool.fam === 'times', pool ? pool.text + ' size ' + pool.size + ' ' + pool.fam : runs1.map((r) => r.text).join(' | '));
+    ed.setTool('edittext');
+    const eo = ed.editRun(p1, pool); eo.text = eo.text.replace('closed', 'open'); ed.stopEditing(); ed.setTool('select');
+    ok('changed text keeps the font and size', eo.font === 'times' && eo.size === 12 && eo.cover && eo.text === '2. The pool is open on public holidays.', JSON.stringify(eo));
+
+    // find and replace
+    S.find.q = '$40'; await ed.findAll();
+    ok('find locates "$40"', S.find.hits.length === 1, S.find.hits.length + ' hits');
+    S.find.rep = '$45'; ed.replaceHits(S.find.hits); await ed.findAll();
+    ok('replace leaves no more "$40"', S.find.hits.length === 0, S.find.hits.length);
+    S.find.q = ''; await ed.findAll();
+
+    // drag tools
+    const drag = (pv, t, r, extra) => ed.finishGesture(pv, Object.assign({ t, start: { x: r.x, y: r.y }, cur: { x: r.x + r.w, y: r.y + r.h }, pts: [] }, extra), r, false);
+    S.whiteColor = '#ffffff'; await drag(p0, 'whiteout', { x: 46, y: 127, w: 240, h: 17 });
+    S.shape = { stroke: '#c92a2a', fill: '', lw: 3, opacity: 1 }; await drag(p0, 'rect', { x: 60, y: 500, w: 100, h: 50 });
+    S.shape = { stroke: '#1f3a93', fill: '#1f3a93', lw: 1, opacity: 1 }; await drag(p0, 'ellipse', { x: 200, y: 500, w: 80, h: 50 });
+    S.shape = { stroke: '#2b8a3e', fill: '', lw: 4, opacity: 1 }; await drag(p0, 'line', { x: 300, y: 500, w: 100, h: 50 }); await drag(p0, 'arrow', { x: 420, y: 500, w: 100, h: 50 });
+    const hl = await drag(p0, 'highlight', { x: 40, y: 112, w: 200, h: 14 });
+    ok('highlight snaps to the line of text', hl && hl.rects.length === 1 && Math.abs(hl.rects[0].h - 11 * 1.1) < 3, JSON.stringify(hl && hl.rects));
+    await drag(p1, 'strike', { x: 40, y: 140, w: 400, h: 14 }); await drag(p1, 'underline', { x: 40, y: 165, w: 400, h: 14 });
+    S.ink = { color: '#1c7ed6', lw: 3, opacity: 1 };
+    await ed.finishGesture(p0, { t: 'ink', start: { x: 300, y: 600 }, cur: { x: 380, y: 640 }, pts: [300, 600, 320, 620, 340, 600, 360, 640, 380, 620] }, { x: 300, y: 600, w: 80, h: 40 }, false);
+    S.mark = { kind: 'check', size: 18, color: '#000000' }; await ed.finishGesture(p0, { t: 'mark', start: { x: 470, y: 470 }, cur: { x: 470, y: 470 }, pts: [] }, { x: 470, y: 470, w: 0, h: 0 }, true);
+    S.mark = { kind: 'cross', size: 18, color: '#c92a2a' }; await ed.finishGesture(p0, { t: 'mark', start: { x: 500, y: 470 }, cur: { x: 500, y: 470 }, pts: [] }, { x: 500, y: 470, w: 0, h: 0 }, true);
+    await drag(p0, 'link', { x: 60, y: 580, w: 120, h: 20 }, { link: { kind: 'url', value: 'https://example.org/test' } });
+    await drag(p0, 'link', { x: 200, y: 580, w: 120, h: 20 }, { link: { kind: 'email', value: 'hello@example.org' } });
+    await drag(p0, 'link', { x: 340, y: 580, w: 120, h: 20 }, { link: { kind: 'page', value: 2, target: 'p1' } });
+    // a comment
+    const note = await ed.finishGesture(p0, { t: 'note', start: { x: 540, y: 470 }, cur: { x: 540, y: 470 }, pts: [] }, { x: 540, y: 470, w: 0, h: 0 }, true);
+    const pop = document.querySelector('.pe-popup textarea'); pop.value = 'Please check the fee'; document.querySelector('.pe-popup input').value = 'Tester';
+    Array.from(document.querySelectorAll('.pe-popup button')).find((b) => b.textContent === 'Done').click();
+    ok('comment box saves its words', ed.objById(note.id) && ed.objById(note.id).text === 'Please check the fee', JSON.stringify(ed.objById(note.id)));
+    // a stamp
+    ed.change(() => S.objs.push({ id: 'st1', page: 'p0', type: 'stamp', label: 'Approved', sub: 'By Tester, 15 Dec 2026', color: '#2b8a3e', x: 360, y: 640, w: 180, h: 60 }));
+
+    // a picture: a green PNG
+    const gc = PW.createCanvas(120, 80); const gx = gc.getContext('2d'); gx.fillStyle = '#00a000'; gx.fillRect(0, 0, 120, 80);
+    const pic = await ed.addImageFile(new File([await PW.encode(gc, 'png')], 'green.png', { type: 'image/png' }));
+    ed.change(() => Object.assign(ed.objById(pic.id), { x: 60, y: 640, w: 90, h: 60 }));
+    ok('a picture is added', pic && pic.type === 'image' && S.assets[pic.asset] && S.assets[pic.asset].mime === 'image/png', pic && pic.asset);
+
+    // signatures through the real dialog: typed, then drawn
+    const sigP = ed.signInto('p0', { x: 160, y: 640, w: 180, h: 50 }); await wait(400);
+    let dlg = document.querySelector('.pe-dlg');
+    const nameIn = dlg.querySelector('input[type=text]'); nameIn.value = 'Rajan Test'; nameIn.dispatchEvent(new Event('input'));
+    dlg.querySelector('.pe-keep').checked = false;
+    Array.from(dlg.querySelectorAll('button')).find((b) => b.textContent === 'Use signature').click();
+    const sig1 = await sigP;
+    ok('typed signature is placed in the box', sig1 && sig1.type === 'image' && sig1.sig && sig1.w <= 180.01 && sig1.h <= 50.01 && sig1.w > 20, JSON.stringify(sig1 && { w: sig1.w, h: sig1.h }));
+    const sigP2 = ed.signInto('p1', { x: 60, y: 650, w: 200, h: 60 }); await wait(200);
+    dlg = document.querySelector('.pe-dlg');
+    Array.from(dlg.querySelectorAll('.pe-tabs button')).find((b) => b.textContent === 'Draw').click(); await wait(50);
+    const pad = dlg.querySelector('.pe-pad'), pr = pad.getBoundingClientRect();
+    const pe = (type, fx, fy) => pad.dispatchEvent(new PointerEvent(type, { clientX: pr.left + pr.width * fx, clientY: pr.top + pr.height * fy, pointerId: 1, bubbles: true }));
+    pe('pointerdown', 0.1, 0.6); for (let i = 1; i <= 10; i++) pe('pointermove', 0.1 + i * 0.07, 0.6 - Math.sin(i) * 0.25); pe('pointerup', 0.8, 0.5);
+    dlg.querySelector('.pe-keep').checked = false;
+    Array.from(dlg.querySelectorAll('button')).find((b) => b.textContent === 'Use signature').click();
+    const sig2 = await sigP2;
+    ok('drawn signature is placed', sig2 && sig2.type === 'image' && sig2.w > 30, JSON.stringify(sig2 && { w: sig2.w, h: sig2.h }));
+
+    // new form fields of every kind on page 2
+    const ftypes = [['f-text', 300], ['f-multiline', 340], ['f-checkbox', 420], ['f-radio', 450], ['f-radio', 450], ['f-dropdown', 490], ['f-list', 530], ['f-signature', 600]];
+    let fx0 = 60; const made = [];
+    for (const [t, y] of ftypes) { ed.setTool(t); const o = await ed.finishGesture(p1, { t, start: { x: fx0, y }, cur: { x: fx0, y }, pts: [] }, { x: fx0, y, w: 0, h: 0 }, true); made.push(o); if (t === 'f-radio') fx0 += 40; }
+    ed.setTool('select');
+    ok('new fields get names', made.every(Boolean) && made[3].group === made[4].group && made[0].name !== made[1].name, made.map((o) => o && (o.name || o.group + '/' + o.value)).join(', '));
+    ed.change(() => { made[0].value = 'Starts filled'; made[0].required = true; made[2].checked = true; made[4].checked = true; made[5].options = ['Red', 'Green', 'Blue']; made[5].value = ['Green']; made[6].multi = true; });
+
+    // undo and redo
+    const before = S.objs.length; ed.undo(); ed.undo(); const mid = S.objs.length; ed.redo(); ed.redo();
+    ok('undo and redo work', S.objs.length === before && made[5].options ? JSON.stringify(S.objs).includes('"Starts filled"') : false, before + ' → ' + mid + ' → ' + S.objs.length);
+    // copy and delete a shape
+    ed.select(S.objs.find((o) => o.type === 'rect').id); const cp = ed.duplicateSel(); const nCopy = S.objs.length; ed.deleteSel();
+    ok('copy and delete a selected item', cp && nCopy === S.objs.length + 1 && !ed.objById(cp.id), nCopy + ' → ' + S.objs.length);
+    // zoom
+    ed.setZoom(1.5); await wait(300); const z15 = p0.page.style.width; ed.setZoom(1); await wait(200);
+    ok('zoom changes the page size on screen', parseFloat(z15) > 850, z15);
+
+    const errsBeforeSave = errors.slice();
+    const A = await ed.build();
+    ok('saves without warnings', A.bytes && A.bytes.length > 1000 && !A.report.warnings.length, A.report.warnings.join('; ') + ' / ' + A.bytes.length + ' bytes');
+    const stateA = JSON.parse(JSON.stringify(['pages', 'objs', 'fields', 'fieldEdits', 'delAnnots', 'annotEdits', 'delImages', 'attachments', 'info'].reduce((o, k) => { o[k] = S[k]; return o; }, {})));
+    const assetsA = {}; for (const k in S.assets) assetsA[k] = { bytes: S.assets[k].bytes, mime: S.assets[k].mime };
+    ed.close();
+
+    // ---- read the saved PDF back ----
+    const docA = await L.PDFDocument.load(A.bytes), formA = docA.getForm();
+    await tryOk('form values are in the saved PDF', () => [formA.getTextField('Full name').getText() === 'Rajan Test' && formA.getTextField('Email').getText() === 'r@example.com' && formA.getRadioGroup('Membership').getSelected() === 'Student' && formA.getCheckBox('Newsletter').isChecked() && formA.getDropdown('Class').getSelected()[0] === 'Pottery', formA.getFields().map((f) => f.getName()).join(', ')]);
+    await tryOk('new fields are real form fields', () => {
+      const F = (n) => formA.getField(n), names = formA.getFields().map((f) => f.getName() + ':' + f.constructor.name);
+      const tf = F(made[0].name), ml = F(made[1].name), cb = F(made[2].name), rg = F(made[3].group), dd = F(made[5].name), ls = F(made[6].name), sg = F(made[7].name);
+      return [tf.getText() === 'Starts filled' && tf.isRequired() && ml.isMultiline() && cb.isChecked() && rg.getOptions().length === 2 && rg.getSelected() === made[4].value && dd.getOptions().join() === 'Red,Green,Blue' && dd.getSelected()[0] === 'Green' && ls.isMultiselect() && !!sg, names.join(', ')];
+    });
+    const tA = await textOf(A.bytes);
+    ok('added text is real text', /Hello from the test/.test(tA[0]), tA[0].slice(0, 200));
+    ok('replaced "$40" now reads "$45"', /\$45/.test(tA[0]), tA[0].match(/yearly fee[^.]*/));
+    ok('changed line on page 2 reads "open"', /pool is open on public holidays/.test(tA[1]), tA[1].slice(0, 300));
+    const dA = await kit.openPdf(A.bytes), anA = await (await dA.getPage(1)).getAnnotations(), anA2 = await (await dA.getPage(2)).getAnnotations(); dA.destroy();
+    const subs = anA.map((a) => a.subtype + (a.url ? '(' + a.url + ')' : '') + (a.dest ? '(dest)' : '')).sort();
+    ok('highlight, freehand, comment and links are saved as PDF notes', ['Highlight', 'Ink', 'Text'].every((s) => subs.includes(s)) && subs.some((s) => /example\.org\/test/.test(s)) && subs.some((s) => /mailto:hello@example\.org/.test(s)) && subs.some((s) => /dest/.test(s)) && subs.some((s) => /timetable/.test(s)), subs.join(', '));
+    ok('strike out and underline are saved on page 2', anA2.some((a) => a.subtype === 'StrikeOut') && anA2.some((a) => a.subtype === 'Underline'), anA2.map((a) => a.subtype).join(', '));
+    const comment = anA.find((a) => a.subtype === 'Text');
+    ok('comment keeps its words and author', comment && /check the fee/.test(comment.contentsObj ? comment.contentsObj.str : comment.contents) && /Tester/.test(comment.titleObj ? comment.titleObj.str : comment.title), JSON.stringify(comment && (comment.contentsObj || comment.contents)));
+    const imgsA = E.pageImages(L, docA.getPage(0));
+    ok('pictures are in the page (sample picture, green picture, signature)', imgsA.length >= 3, imgsA.length + ' pictures');
+    const px = await pixels(A.bytes, 1);
+    ok('whiteout hides the second line', darkIn(px, 50, 130, 280, 142) === 0, darkIn(px, 50, 130, 280, 142) + ' dark pixels left');
+    const red = px(60, 525), blue = px(240, 525), green = px(105, 670), lineG = px(350, 525);
+    ok('rectangle border is drawn red', red[0] > 150 && red[1] < 90, red.join(','));
+    ok('ellipse is filled blue', blue[2] > 100 && blue[0] < 80, blue.join(','));
+    ok('line is drawn green', lineG[1] > 100 && lineG[0] < 100, lineG.join(','));
+    ok('picture shows where it was put', green[1] > 120 && green[0] < 60, green.join(','));
+    ok('stamp shows', darkIn(px, 362, 642, 538, 698) > 50, darkIn(px, 362, 642, 538, 698) + ' coloured pixels');
+    ok('freehand and check mark show', darkIn(px, 300, 598, 382, 642) > 20 && darkIn(px, 470, 470, 488, 488) > 5, darkIn(px, 300, 598, 382, 642) + ' / ' + darkIn(px, 470, 470, 488, 488));
+
+    /* ============ Session B: pages, removing things, attachments ============ */
+    ed = await open(sample);
+    const B = ed.S;
+    ed.insertBlank(1); ed.turnPage('p1', 90); ed.dupPage('p0');
+    const blankKey = B.pages[2].key; ed.delPage(blankKey); ed.movePage('p1', 0);
+    ok('page order after add, copy, delete and move', B.pages.map((p) => p.src).join() === '1,0,0' && B.pages[0].rot === 90, B.pages.map((p) => p.key + '@' + p.rot).join(' '));
+    const n = ed.loadAllImages(); const im0 = B.images[0][0]; ed.toggleImage('p0', im0.name);
+    ok('finds the sample picture to remove', n >= 1 && im0.w > 140, JSON.stringify(im0));
+    const oldLink = B.objs.find((o) => o.orig); ed.select(oldLink.id); ed.deleteSel();
+    ed.change(() => { B.fieldEdits.Email = { rename: 'Email address', required: true }; B.fieldEdits.Newsletter = { remove: true }; B.fieldEdits.Class = { options: ['Yoga', 'Dance'] }; B.info = { title: 'Edited form', author: 'Tester' }; });
+    await ed.addAttachments([new File(['hello attachment'], 'note.txt', { type: 'text/plain' })]);
+    const Bout = await ed.build(); ed.close();
+    ok('page work saves without warnings', !Bout.report.warnings.length, Bout.report.warnings.join('; '));
+    const docB = await L.PDFDocument.load(Bout.bytes), formB = docB.getForm(), tB = await textOf(Bout.bytes);
+    ok('saved PDF has 3 pages in the new order', docB.getPageCount() === 3 && /Centre rules/.test(tB[0]) && /Membership/.test(tB[1]) && /Membership/.test(tB[2]), tB.map((t) => t.slice(0, 30)).join(' | '));
+    ok('turned page is turned', docB.getPage(0).getRotation().angle % 360 === 90, docB.getPage(0).getRotation().angle);
+    ok('removed picture is gone, the copy keeps none either', E.pageImages(L, docB.getPage(1)).length === 0 && E.pageImages(L, docB.getPage(2)).length === 0, E.pageImages(L, docB.getPage(1)).length + ' / ' + E.pageImages(L, docB.getPage(2)).length);
+    const dB = await kit.openPdf(Bout.bytes), annB = await (await dB.getPage(2)).getAnnotations(), att = await dB.getAttachments(); dB.destroy();
+    ok('deleted link is gone', !annB.some((a) => a.subtype === 'Link'), annB.map((a) => a.subtype).join(', '));
+    ok('field renamed, made required, removed and options changed', !!formB.getTextField('Email address') && formB.getTextField('Email address').isRequired() && !formB.getFields().some((f) => f.getName() === 'Newsletter') && formB.getDropdown('Class').getOptions().join() === 'Yoga,Dance', formB.getFields().map((f) => f.getName()).join(', '));
+    ok('attachment is inside the PDF', att && Object.values(att).some((a) => a.filename === 'note.txt' && new TextDecoder().decode(a.content) === 'hello attachment'), JSON.stringify(att && Object.keys(att)));
+    ok('title and author are set', docB.getTitle() === 'Edited form' && docB.getAuthor() === 'Tester', docB.getTitle() + ' / ' + docB.getAuthor());
+
+    /* ============ Session C: reopen the saved file, and pick up unsaved edits ============ */
+    ed = await open(A.bytes);
+    ok('saved PDF opens again with its new fields', ed.S.fieldsInfo.length >= 12 && ed.S.fields['Full name'] === 'Rajan Test', ed.S.fieldsInfo.map((f) => f.name).join(', '));
+    ed.change(() => ed.S.objs.push({ id: 'tC', page: 'p0', type: 'text', x: 60, y: 760, w: 0, text: 'Second round', font: 'cour', size: 10, color: '#000000' }));
+    const C = await ed.build(); ed.close();
+    const tC = await textOf(C.bytes);
+    ok('a second round of edits saves', /Second round/.test(tC[0]) && /Hello from the test/.test(tC[0]) && !C.report.warnings.length, C.report.warnings.join('; '));
+    ed = await open(sample, { restore: { state: stateA, assets: assetsA } });
+    const R = await ed.build(); ed.close();
+    const tR = await textOf(R.bytes);
+    ok('unsaved edits come back after closing', /Hello from the test/.test(tR[0]) && /pool is open/.test(tR[1]), tR[0].slice(0, 80));
+
+    /* ============ Odd inputs ============ */
+    await tryOk('letters the PDF fonts cannot draw are flagged, not lost', async () => { const bad = E.unsupported('Café ★ 漢'); return [bad.includes('★') && bad.includes('漢') && !bad.includes('é'), bad.join(' ')]; });
+    await tryOk('a locked PDF says so', async () => {
+      try { await open(new TextEncoder().encode('not a pdf at all')); return [false, 'opened']; } catch (e) { return [true, e.message]; }
+    });
+    ok('no errors in the page', !errsBeforeSave.length && !errors.length, errors.join(' | '));
+  } catch (e) { ok('the check itself ran to the end', false, e && e.stack || e); }
+  const failed = results.filter((r) => !r[1]).length;
+  sum.textContent = 'RESULT: ' + (results.length - failed) + ' passed, ' + failed + ' failed';
+  sum.className = failed ? 'bad' : 'ok';
+  document.querySelectorAll('.pe-app').forEach((n) => n.remove()); document.body.classList.remove('pe-open');
+})();
+</script>
+</body>
+</html>

@@ -260,7 +260,7 @@
     'vcard-qr': 'Fill in the details you want to share. Phones that scan the code offer to save you as a new contact.',
     'barcode-generator': 'Pick a type, type the value, and download the barcode as SVG for print or PNG for screens.',
     'api-tester': 'Pick a method, type an address and press Send. Add parameters, headers, auth and a body below it, save requests into collections, and switch environments for {{variables}}. Requests go straight from your browser, so the API has to allow calls from web pages (CORS).',
-    'pdf-editor': 'Drop a PDF, pick Text, Signature, Tick, Cross, White box or Highlight, click or drag on the page to place it, then download.',
+    'pdf-editor': 'Drop a PDF and it opens full screen. Pick a tool on top: Text adds or changes text, Forms fills or makes form fields, Images adds pictures and stamps, Sign adds your signature, and Annotate highlights or comments. Download when you are done. Unsaved edits are kept on this device.',
     'word-editor': 'Drop a .docx or start a blank page, type and format with the toolbar (styles, lists, tables, pictures), then save as .docx. It works offline.',
     'word-viewer': 'Drop a .docx to read it with its own fonts, headings, tables and pictures, then print it or switch to editing.',
     'excel-editor': 'Drop an .xlsx, .xls, .ods or .csv (or start blank), tap a cell and type, start with = for a formula, then save. It works offline.',
