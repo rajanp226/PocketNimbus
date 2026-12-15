@@ -1564,7 +1564,7 @@
           h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: () => open(null, saved) }, 'Pick up where you left off'),
           h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: async () => { await idb.clear(); paintRestore(); } }, 'Discard')));
       };
-      const zone = PW.ui.dropzone({ accept: 'application/pdf,.pdf', title: 'Drop a PDF here to edit it', hint: 'Change text, fill in forms, add pictures, sign, highlight and more. Everything happens on this device.', icon: 'file-pen-line', chooseLabel: 'Choose a PDF', sampleLabel: 'or try a sample form', onSample: async () => open(await samplePdf()), onFiles: (files) => files && files[0] && open(files[0]) });
+      const zone = PW.ui.dropzone({ accept: 'application/pdf,.pdf', title: 'Drop a PDF here to edit it', hint: 'Change text, fill in forms, add pictures, sign, highlight and more. Everything happens on this device.', icon: 'file-pen-line', chooseLabel: 'Choose a PDF', sampleLabel: 'or try a sample form', onSample: async () => { try { await open(await samplePdf()); } catch (e) { console.error(e); PW.toast('The sample could not be made: ' + (e.message || e), 'error'); } }, onFiles: (files) => files && files[0] && open(files[0]) });
       root.appendChild(h('div', { class: 'pe-intro' }, restoreBox, zone, status,
         h('ul', { class: 'pe-feats' }, ['Change text', 'Add text', 'Find and replace', 'Fill in forms', 'Make forms', 'Pictures', 'Sign', 'Stamps', 'Whiteout', 'Highlight', 'Freehand', 'Comments', 'Shapes', 'Links', 'Move, turn and add pages', 'Attachments', 'Undo'].map((t) => h('li', null, t)))));
       paintRestore();
