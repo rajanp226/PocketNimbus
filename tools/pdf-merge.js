@@ -1,5 +1,6 @@
-/* Merge PDFs: joins several PDFs into one, in the order you set. Each file can give all its pages or
- * just a range. Optional: a bookmark for each file, a blank page after files with an odd page count (for
+/* Merge PDFs: joins several PDFs into one, in the order you set (drag, arrows or sort). Each file can give all
+ * its pages or just a range, and can be turned. Pictures (JPG, PNG, WebP, GIF, BMP) can be added too: each
+ * becomes an A4 page. After saving, the result can go straight on to Compress, Page numbers or Organize. Optional: a bookmark for each file, a blank page after files with an odd page count (for
  * two-sided printing) and a title for the new PDF. Uses tools/_pdf-kit.js. */
 (function (PW) {
   'use strict';
@@ -7,7 +8,7 @@
   const h = PW.h;
 
   /**
-   * entries: [{ bytes, name, pages: [1-based] | null }]
+   * entries: [{ bytes, name, pages: [1-based] | null, rotate: 0|90|180|270 }]
    * o: { bookmarks, blankOdd, title }
    */
   async function merge(entries, o, onProgress) {
@@ -20,7 +21,8 @@
       const idx = (e.pages && e.pages.length ? e.pages : Array.from({ length: n }, (_, i) => i + 1)).filter((p) => p >= 1 && p <= n).map((p) => p - 1);
       if (!idx.length) throw new Error(e.name + ': none of the pages you typed are in this file.');
       const copied = await out.copyPages(src, idx);
-      copied.forEach((p) => out.addPage(p));
+      const turn = ((+e.rotate || 0) % 360 + 360) % 360;
+      copied.forEach((p) => { if (turn) p.setRotation(L.degrees((p.getRotation().angle + turn) % 360)); out.addPage(p); });
       marks.push({ title: String(e.name || 'File ' + (k + 1)).replace(/\.pdf$/i, ''), page: copied[0] });
       if (o.blankOdd && copied.length % 2 === 1 && k < entries.length - 1) {
         const last = copied[copied.length - 1], s = last.getSize();
@@ -35,6 +37,53 @@
     out.setProducer('PocketNimbus'); out.setCreator('PocketNimbus');
     return out;
   }
+
+  /** JPEG orientation tag (1 when there is none). */
+  function jpegOrientation(u) {
+    if (u[0] !== 0xff || u[1] !== 0xd8) return 1;
+    let i = 2;
+    while (i + 4 < u.length && u[i] === 0xff) {
+      const m = u[i + 1], len = (u[i + 2] << 8) | u[i + 3];
+      if (m === 0xe1 && u[i + 4] === 0x45 && u[i + 5] === 0x78) {
+        const t = i + 10, le = u[t] === 0x49, r16 = (o) => (le ? u[t + o] | (u[t + o + 1] << 8) : (u[t + o] << 8) | u[t + o + 1]);
+        const r32 = (o) => (le ? (u[t + o] | (u[t + o + 1] << 8) | (u[t + o + 2] << 16)) + u[t + o + 3] * 16777216 : u[t + o] * 16777216 + ((u[t + o + 1] << 16) | (u[t + o + 2] << 8) | u[t + o + 3]));
+        const ifd = r32(4), n = r16(ifd);
+        for (let k = 0; k < n; k++) { const e = ifd + 2 + k * 12; if (r16(e) === 0x0112) return r16(e + 8) || 1; }
+        return 1;
+      }
+      if (m === 0xda) break;
+      i += 2 + len;
+    }
+    return 1;
+  }
+
+  /** A picture as a one-page PDF (A4, turned to suit the picture, picture centred with a small margin). */
+  async function imageToPdf(file) {
+    const K = PW.pdfKit, L = await K.lib();
+    const raw = new Uint8Array(await file.arrayBuffer());
+    const isJpg = raw[0] === 0xff && raw[1] === 0xd8, isPng = raw[0] === 0x89 && raw[1] === 0x50;
+    const doc = await L.PDFDocument.create();
+    let img;
+    if (isJpg && jpegOrientation(raw) === 1) img = await doc.embedJpg(raw);
+    else if (isPng) img = await doc.embedPng(raw);
+    else {
+      // other formats, and photos with a rotation tag: draw them the right way up first
+      const el = await PW.loadImageElement(file);
+      const c = PW.cloneCanvas(el, el.naturalWidth || el.width, el.naturalHeight || el.height);
+      const blob = await new Promise((res) => c.toBlob(res, isJpg ? 'image/jpeg' : 'image/png', 0.92));
+      if (!blob) throw new Error('could not be read as a picture.');
+      const b = new Uint8Array(await blob.arrayBuffer());
+      img = isJpg ? await doc.embedJpg(b) : await doc.embedPng(b);
+    }
+    const land = img.width > img.height, W = land ? 841.89 : 595.28, H = land ? 595.28 : 841.89, m = 18;
+    const k = Math.min((W - 2 * m) / img.width, (H - 2 * m) / img.height, 1.5);
+    const w = img.width * k, hh = img.height * k;
+    doc.addPage([W, H]).drawImage(img, { x: (W - w) / 2, y: (H - hh) / 2, width: w, height: hh });
+    doc.setTitle(file.name || 'Picture'); doc.setProducer('PocketNimbus');
+    return doc.save();
+  }
+  const IMG_RE = /^image\/(jpeg|png|webp|gif|bmp|avif)$|\.(jpe?g|png|webp|gif|bmp|avif)$/i;
+  const isImage = (f) => IMG_RE.test(f.type || '') || IMG_RE.test(f.name || '');
 
   /** A flat list of bookmarks, one per merged file, each opening its first page. */
   function addOutline(doc, L, marks) {
@@ -52,10 +101,15 @@
 
   PW.addStyle('pdf-merge', `
     .pm-list { display: grid; gap: 8px; }
-    .pm-row { display: grid; grid-template-columns: 22px 54px 1fr auto; gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--line, #e6e0d6); border-radius: 12px; background: var(--card, #fff); }
+    .pm-row { display: grid; grid-template-columns: 22px 22px 54px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line, #e6e0d6); border-radius: 12px; background: var(--card, #fff); }
     .pm-num { font-weight: 600; opacity: .6; text-align: right; }
     .pm-thumb { width: 54px; height: 70px; display: grid; place-items: center; background: var(--soft, #f4f0e8); border-radius: 6px; overflow: hidden; }
-    .pm-thumb canvas { max-width: 100%; max-height: 100%; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+    .pm-thumb canvas { max-width: 100%; max-height: 100%; box-shadow: 0 1px 3px rgba(0,0,0,.15); transition: transform .15s; }
+    .pm-grip { cursor: grab; touch-action: none; display: grid; place-items: center; opacity: .55; height: 100%; border: 0; background: none; color: inherit; padding: 0; }
+    .pm-grip:hover, .pm-grip:focus-visible { opacity: 1; }
+    .pm-row.pm-dragging { opacity: .85; box-shadow: 0 8px 24px rgba(0,0,0,.18); position: relative; z-index: 2; cursor: grabbing; }
+    .pm-tag { display: inline-block; font-size: .75em; padding: 1px 6px; border-radius: 6px; background: var(--soft, #f4f0e8); margin-left: 6px; font-weight: 500; }
+    .pm-next { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .pm-name { font-weight: 600; word-break: break-word; }
     .pm-meta { font-size: .85em; opacity: .7; margin: 2px 0 6px; }
     .pm-range { display: flex; gap: 6px; align-items: center; font-size: .9em; }
@@ -72,15 +126,16 @@
     const K = PW.pdfKit;
     const o = Object.assign({}, DEFAULTS, PW.store.get('opts:pdf-merge', {}));
     const save = PW.debounce(() => PW.store.set('opts:pdf-merge', o), 300);
-    let lastSample = 0, rows = [], listEl, headEl, info, progress, result, dlBtn, busy = false;
+    let lastSample = 0, rows = [], listEl, headEl, info, progress, result, dlBtn, nextEl, busy = false;
 
     const sh = PW.shell(root, {
-      mode: 'file', multiple: true, accept: '.pdf,application/pdf', stage: false, icon: 'files',
-      title: 'Drop PDFs to merge', hint: 'Add two or more. Set the order and, if you like, which pages to take from each.',
+      mode: 'file', multiple: true, accept: '.pdf,application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.webp,.gif,.bmp', stage: false, icon: 'files',
+      title: 'Drop PDFs to merge', hint: 'Add two or more PDFs. Pictures (JPG, PNG, WebP) can go in too, each as a page. Drag to set the order, pick pages, turn files.',
+      chooseLabel: 'Choose PDFs or pictures',
       sample: { name: 'Two sample PDFs' },
       onReady(s) {
         if (s.ws && s.ws.reset && s.ws.reset.lastChild) s.ws.reset.lastChild.textContent = 'Start over';
-        const picker = h('input', { type: 'file', accept: '.pdf,application/pdf', multiple: true, hidden: true });
+        const picker = h('input', { type: 'file', accept: '.pdf,application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.webp,.gif,.bmp', multiple: true, hidden: true });
         picker.addEventListener('change', () => { if (picker.files.length) s.load(Array.from(picker.files)); picker.value = ''; });
         const tb = (label, icon, fn) => h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => { fn(); render(); } }, PW.icon(icon, 15), label);
         const cmp = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
@@ -90,7 +145,7 @@
           h('div', { class: 'pm-head' }, headEl, h('div', { class: 'pm-tools' },
             tb('A to Z', 'arrow-down-a-z', () => rows.sort(cmp)), tb('Z to A', 'arrow-up-z-a', () => rows.sort((a, b) => cmp(b, a))),
             tb('Reverse', 'arrow-down-up', () => rows.reverse()),
-            h('button', { type: 'button', class: 'btn btn-soft btn-sm', onClick: () => picker.click() }, PW.icon('plus', 15), 'Add PDFs'), picker)),
+            h('button', { type: 'button', class: 'btn btn-soft btn-sm', onClick: () => picker.click() }, PW.icon('plus', 15), 'Add files'), picker)),
           listEl));
         const panel = PW.ui.panel([
           { type: 'section', label: 'Options' },
@@ -106,7 +161,8 @@
         result = h('div', { class: 'pk-result' });
         dlBtn = h('button', { type: 'button', class: 'btn btn-primary btn-block btn-download' }, PW.icon('download', 18), h('span', null, 'Merge and download'));
         dlBtn.addEventListener('click', () => download());
-        s.footer.appendChild(h('div', { class: 'export' }, h('div', { class: 'export-head' }, h('span', null, 'Export')), info, dlBtn, progress, result));
+        nextEl = h('div', { class: 'pm-next', hidden: true });
+        s.footer.appendChild(h('div', { class: 'export' }, h('div', { class: 'export-head' }, h('span', null, 'Export')), info, dlBtn, progress, result, nextEl));
       },
       async onLoad(added) { await add(added); },
       onReset() { rows.forEach(drop); rows = []; },
@@ -125,8 +181,13 @@
     async function add(files) {
       for (const f of files) {
         try {
+          if (isImage(f)) {
+            const bytes = new Uint8Array(await imageToPdf(f));
+            rows.push({ id: Math.random().toString(36).slice(2), name: f.name || 'picture', size: f.size, bytes, count: 1, range: '', rotate: 0, thumb: null, picture: true });
+            continue;
+          }
           const src = await K.readFile(f), d = await K.load(src.bytes);
-          rows.push({ id: Math.random().toString(36).slice(2), name: src.name, size: src.size, bytes: src.bytes, count: d.getPageCount(), range: '', thumb: null });
+          rows.push({ id: Math.random().toString(36).slice(2), name: src.name, size: src.size, bytes: src.bytes, count: d.getPageCount(), range: '', rotate: 0, thumb: null });
         } catch (e) { PW.toast((f.name || 'File') + ': ' + (e.message || 'could not be opened.'), 'error'); }
       }
       if (!rows.length && sh.ws) { sh.ws.reset.click(); return; }
@@ -136,6 +197,7 @@
     /** Close a file's preview document once its thumbnail is drawn. */
     function drop(r) { if (r && r.thumbP) r.thumbP.then(() => setTimeout(() => { try { r.v && r.v.destroy(); } catch (e) { /* ignore */ } }, 0), () => {}); }
     function move(i, d) { const j = i + d; if (j < 0 || j >= rows.length) return; const [r] = rows.splice(i, 1); rows.splice(j, 0, r); render(); }
+    function turn(i, d) { const r = rows[i]; r.rotate = ((r.rotate || 0) + d + 360) % 360; render(); }
     function remove(i) { const [gone] = rows.splice(i, 1); drop(gone); if (!rows.length) { sh.ws.reset.click(); return; } render(); }
 
     async function pagesOf(r) {
@@ -149,24 +211,58 @@
       PW.clear(listEl);
       rows.forEach((r, i) => {
         const thumb = h('div', { class: 'pm-thumb' });
-        if (r.thumb) thumb.appendChild(r.thumb);
+        const spin = (c) => { c.style.transform = r.rotate ? 'rotate(' + r.rotate + 'deg)' : ''; return c; };
+        if (r.thumb) thumb.appendChild(spin(r.thumb));
         else {
           r.thumbP = r.thumbP || K.openView(r.bytes).then((v) => { r.v = v; return K.thumb(v, 1, 140); });
-          r.thumbP.then((c) => { r.thumb = c; if (thumb.isConnected) thumb.appendChild(c); }, () => { thumb.textContent = 'PDF'; });
+          r.thumbP.then((c) => { r.thumb = c; if (thumb.isConnected) thumb.appendChild(spin(c)); }, () => { thumb.textContent = 'PDF'; });
         }
         const inp = h('input', { type: 'text', class: 'input', value: r.range, placeholder: 'All pages', 'aria-label': 'Pages from ' + r.name });
         const bad = h('div', { class: 'pm-bad' });
         inp.addEventListener('input', () => { r.range = inp.value; checkRow(r, bad); paintInfo(); });
         checkRow(r, bad);
         const ib = (icon, label, fn, dis) => h('button', { type: 'button', class: 'btn btn-ghost btn-icon btn-sm', title: label, 'aria-label': label, disabled: !!dis, onClick: fn }, PW.icon(icon, 16));
-        listEl.appendChild(h('div', { class: 'pm-row' },
-          h('div', { class: 'pm-num' }, String(i + 1)), thumb,
-          h('div', null, h('div', { class: 'pm-name' }, r.name), h('div', { class: 'pm-meta' }, K.plural(r.count, 'page') + ' · ' + PW.formatBytes(r.size)),
-            h('label', { class: 'pm-range' }, h('span', null, 'Pages'), inp), bad),
-          h('div', { class: 'pm-btns' }, ib('chevron-up', 'Move up', () => move(i, -1), i === 0), ib('chevron-down', 'Move down', () => move(i, 1), i === rows.length - 1), ib('x', 'Remove', () => remove(i)))));
+        const grip = h('button', { type: 'button', class: 'pm-grip', title: 'Drag to move. Arrow keys move it too.', 'aria-label': 'Move ' + r.name + ', position ' + (i + 1) + ' of ' + rows.length }, PW.icon('grip', 16));
+        const row = h('div', { class: 'pm-row', 'data-id': r.id },
+          grip, h('div', { class: 'pm-num' }, String(i + 1)), thumb,
+          h('div', null, h('div', { class: 'pm-name' }, r.name, r.picture ? h('span', { class: 'pm-tag' }, 'Picture') : null),
+            h('div', { class: 'pm-meta' }, K.plural(r.count, 'page') + ' · ' + PW.formatBytes(r.size) + (r.rotate ? ' · turned ' + r.rotate + '°' : '')),
+            r.picture ? null : h('label', { class: 'pm-range' }, h('span', null, 'Pages'), inp), bad),
+          h('div', { class: 'pm-btns' }, ib('rotate-cw', 'Turn right', () => turn(i, 90)), ib('chevron-up', 'Move up', () => move(i, -1), i === 0), ib('chevron-down', 'Move down', () => move(i, 1), i === rows.length - 1), ib('x', 'Remove', () => remove(i))));
+        grip.addEventListener('keydown', (e) => {
+          const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+          if (!d) return; e.preventDefault(); move(i, d);
+          const g = listEl.querySelector('[data-id="' + r.id + '"] .pm-grip'); if (g) g.focus();
+        });
+        grip.addEventListener('pointerdown', (e) => startDrag(e, row, r));
+        listEl.appendChild(row);
       });
       headEl.textContent = 'Files · ' + rows.length;
       paintInfo();
+    }
+
+    /** Drag a row by its grip: the row follows the pointer, the others make room, the order is set on release. */
+    function startDrag(e, row, r) {
+      if (e.button != null && e.button !== 0) return;
+      e.preventDefault();
+      const els = Array.from(listEl.children), from = els.indexOf(row);
+      const boxes = els.map((x) => x.getBoundingClientRect()), y0 = e.clientY;
+      let to = from;
+      row.classList.add('pm-dragging');
+      try { e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      const mv = (ev) => {
+        const dy = ev.clientY - y0, mid = boxes[from].top + boxes[from].height / 2 + dy;
+        to = 0; boxes.forEach((b, k) => { if (k !== from && mid > b.top + b.height / 2) to++; });
+        row.style.transform = 'translateY(' + dy + 'px)';
+        const step = boxes[from].height + 8;
+        els.forEach((x, k) => { if (x === row) return; x.style.transform = from < to && k > from && k <= to ? 'translateY(' + -step + 'px)' : from > to && k >= to && k < from ? 'translateY(' + step + 'px)' : ''; });
+      };
+      const up = () => {
+        document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+        els.forEach((x) => { x.style.transform = ''; }); row.classList.remove('pm-dragging');
+        if (to !== from) { const [m] = rows.splice(from, 1); rows.splice(to, 0, m); render(); }
+      };
+      document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
     }
 
     async function checkRow(r, el) {
@@ -178,7 +274,8 @@
       if (!info) return;
       let total = 0;
       for (const r of rows) { const p = await pagesOf(r); total += p.pages ? p.pages.length : r.count; }
-      info.textContent = rows.length < 2 ? 'Add one more PDF to merge.' : K.plural(rows.length, 'file') + ', ' + K.plural(total, 'page') + ' in ' + fileName() + '.';
+      if (nextEl) nextEl.hidden = true;
+      info.textContent = rows.length < 2 ? 'Add one more file to merge.' : K.plural(rows.length, 'file') + ', ' + K.plural(total, 'page') + ' in ' + fileName() + '.';
       dlBtn.disabled = busy || !rows.length;
     }
     const fileName = () => K.fileName(String(o.filename || '').trim().replace(/\.pdf$/i, '') || 'merged');
@@ -191,18 +288,22 @@
         for (const r of rows) {
           const p = await pagesOf(r);
           if (p.pages && !p.pages.length) throw new Error(r.name + ': no pages picked.');
-          entries.push({ bytes: r.bytes, name: r.name, pages: p.pages });
+          entries.push({ bytes: r.bytes, name: r.name, pages: p.pages, rotate: r.rotate || 0 });
         }
         const d = await merge(entries, o, (x) => progress.set(x, 'Joining files ' + Math.round(x * 100) + '%'));
         const blob = await K.save(d, { objectStreams: true }), name = fileName();
         PW.download(blob, name);
         progress.done();
         PW.clear(result).append('Saved ', h('b', null, name), ' · ' + K.plural(d.getPageCount(), 'page') + ' · ' + PW.formatBytes(blob.size));
+        // carry the merged PDF on to another tool, as the big PDF sites do
+        const go = (id, label, icon) => h('button', { type: 'button', class: 'btn btn-soft btn-sm', onClick: () => { PW.handoff = [new File([blob], name, { type: 'application/pdf' })]; location.hash = '#/t/' + id; } }, PW.icon(icon, 15), label);
+        PW.clear(nextEl).append(h('span', { class: 'pm-meta' }, 'Next, with this PDF:'), go('pdf-compress', 'Compress', 'file-down'), go('pdf-page-numbers', 'Add page numbers', 'list-ordered'), go('pdf-organize', 'Organize pages', 'layout-grid'));
+        nextEl.hidden = false;
         return { blob, name };
       } catch (e) { progress.done(); PW.toast(e.message || String(e), 'error'); return null; } finally { busy = false; paintInfo(); }
     }
 
-    return { load: sh.load, opts: o, shell: sh, get rows() { return rows; }, render, move, remove, download };
+    return { load: sh.load, opts: o, shell: sh, get rows() { return rows; }, render, move, remove, turn, download };
   }
 
   PW.define('pdf-merge', {
@@ -211,7 +312,7 @@
       const ready = PW.loadScript(KIT).then(() => mountMerge(root));
       return { load: async (f, s) => (await ready).load(f, s), ready };
     },
-    merge,
+    merge, imageToPdf, jpegOrientation,
 
     async selfTest(t) {
       await PW.loadScript(KIT);
