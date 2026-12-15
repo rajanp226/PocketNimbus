@@ -490,14 +490,17 @@
       if (!canvas) return null;
       if (canvas instanceof Blob) return canvas;
       if (o.scale && st.scale !== 1) canvas = PW.cloneCanvas(canvas, canvas.width * st.scale, canvas.height * st.scale);
-      return PW.encode(canvas, resolveFormat(), { quality: st.quality / 100 });
+      const b = await PW.encode(canvas, resolveFormat(), { quality: st.quality / 100 });
+      const orig = o.neverBigger && o.neverBigger();
+      if (orig && orig.size && b.size >= orig.size) { const k = orig.slice(0, orig.size, orig.type); k.kept = true; k.origName = orig.name; return k; }
+      return b;
     }
     const estimate = PW.debounce(async () => {
       if (o.estimate === false) return;
       try {
         sizeOut.textContent = '…';
         const b = await makeBlob();
-        sizeOut.textContent = b ? PW.formatBytes(b.size) : '';
+        sizeOut.textContent = b ? PW.formatBytes(b.size) + (b.kept ? ' (original kept)' : '') : '';
         if (o.onEstimate) o.onEstimate(b);
       } catch (e) { sizeOut.textContent = ''; }
     }, 350);
@@ -507,7 +510,7 @@
       dl.disabled = true; dl.classList.add('working');
       try {
         const b = await makeBlob();
-        if (b) { const f = resolveFormat(); PW.download(b, o.fullName ? o.fullName(f) : PW.fileName(filename(), f)); dl.classList.add('done'); setTimeout(() => dl.classList.remove('done'), 1400); }
+        if (b) { const f = b.kept ? (PW.extOf(b.origName) || resolveFormat()) : resolveFormat(); PW.download(b, b.kept && b.origName ? b.origName : o.fullName ? o.fullName(f) : PW.fileName(filename(), f)); if (b.kept) PW.toast(PW.KEPT_NOTE + '.'); dl.classList.add('done'); setTimeout(() => dl.classList.remove('done'), 1400); }
       } catch (e) { PW.toast(e.message || String(e), 'error'); }
       dl.disabled = false; dl.classList.remove('working');
     });
@@ -894,6 +897,7 @@
         getCanvas: async () => { try { return await full(sel); } catch (e) { PW.toast(e.message, 'error'); return null; } },
         filename: () => (sources[sel] ? sources[sel].base : 'image') + (spec.suffix || ''),
         onDownloadAll: spec.multiple ? downloadAll : null,
+        neverBigger: spec.neverBigger ? () => sources[sel] && sources[sel].file : null,
         extra: progress,
         onChange: () => { saveOpts(); if (spec.renderOnExport) render(); },
         onEstimate: (b) => { lastBlob = b; if (spec.onEstimate) spec.onEstimate(b, api); },
@@ -917,7 +921,9 @@
         const f = bar.format();
         const fmt = ex.format === 'source' ? (PW.EXT[sources[i].type] === 'jpg' ? 'jpeg' : PW.EXT[sources[i].type] || 'png') : f;
         const safeFmt = ['png', 'jpeg', 'webp', 'avif'].includes(fmt) || (fmt === 'bmp' && ex.format !== 'source') ? fmt : 'png';
-        files.push({ name: PW.fileName(sources[i].base + (spec.suffix || ''), safeFmt), blob: await PW.encode(c, safeFmt, { quality: ex.quality / 100 }) });
+        const enc = await PW.encode(c, safeFmt, { quality: ex.quality / 100 }), of = sources[i].file;
+        if (spec.neverBigger && of && of.size && enc.size >= of.size) files.push({ name: of.name, blob: of });
+        else files.push({ name: PW.fileName(sources[i].base + (spec.suffix || ''), safeFmt), blob: enc });
       }
       progress.set(1, 'Zipping…');
       PW.download(await PW.zip(files), 'pocketnimbus-' + id + '.zip');

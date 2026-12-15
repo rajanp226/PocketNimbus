@@ -397,7 +397,10 @@
         const b = n.replace(/(\.[^./]+)?$/, ''), x = n.slice(b.length);
         while (used.has(n.toLowerCase())) n = b + ' (' + (k++) + ')' + x;
         used.add(n.toLowerCase());
-        obj[n] = [it.data, { level: smart && packed.test(n) ? 0 : level, mtime: it.date || new Date() }];
+        let lvl = smart && packed.test(n) ? 0 : level;
+        // never bigger: a file that does not shrink is stored as it is
+        if (lvl > 0 && it.data && it.data.length && f.zipSync({ x: [it.data, { level: lvl }] }).length >= f.zipSync({ x: [it.data, { level: 0 }] }).length) lvl = 0;
+        obj[n] = [it.data, { level: lvl, mtime: it.date || new Date() }];
       }
       return new Blob([f.zipSync(obj)], { type: 'application/zip' });
     },

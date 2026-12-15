@@ -257,7 +257,7 @@
       if (t.t === 'ws') { const p = out[out.length - 1], n = (toks[i + 1] || {}).v || ''; if (p && n && /[\w$"`\]'@:?]/.test(p) && /^[\w$"`\['@:?]/.test(n)) out += ' '; continue; }
       out += t.v;
     }
-    return out.trim();
+    out = out.trim(); return C.utf8(out).length < C.utf8(String(src)).length ? out : String(src); // never bigger than the original
   };
   C.sqlLiteral = (v, o) => {
     o = o || {};
@@ -408,7 +408,7 @@
       if (t.t === 'close' && /^(pre|textarea)$/i.test(t.name)) inPre = Math.max(0, inPre - 1);
       out += t.t === 'doctype' ? t.v.replace(/\s+/g, ' ') : t.v;
     });
-    return out.trim();
+    out = out.trim(); return C.utf8(out).length < C.utf8(String(src)).length ? out : String(src); // never bigger than the original
   };
 
   /* ================= HTTP ================= */

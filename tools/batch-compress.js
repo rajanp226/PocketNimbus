@@ -39,9 +39,8 @@
         ] },
         { type: 'chips', key: '__w', label: 'Quick widths', options: [0, 3840, 2560, 1920, 1280, 800].map((v) => ({ label: v ? v + '' : 'Any', value: v })),
           apply: (opt, s) => { s.maxW = opt.value; s.__w = opt.value; } },
-        { type: 'note', text: 'Leave at 0 for no limit. Images are only ever made smaller, never larger.' },
+        { type: 'note', text: 'Leave at 0 for no limit. No file ever comes out bigger: if compressing would not make it smaller, the original is kept.' },
         { type: 'section', label: 'Safety' },
-        { type: 'toggle', key: 'noBigger', label: 'Never make a file bigger', hint: 'If compressing would grow a file, its original is used instead, with metadata removed where possible.' },
       ],
       size: box,
       process(src, it, o, ctx) {
@@ -53,11 +52,7 @@
         const fmt = fmtOf(it, o);
         let blob = fmt === 'png' && o.pngColors > 0 ? await K.pngIndexed(c, o.pngColors) : await K.encode(c, fmt, o.quality / 100, o.bg);
         let note = fmt === 'png' && o.pngColors > 0 ? o.pngColors + ' colours' : '';
-        if (o.noBigger && it.size && blob.size >= it.size && c.width === it.width && c.height === it.height && K.srcFormat(it) === fmt) {
-          const orig = (await K.originalBlob(it, true)) || (await K.originalBlob(it, false));
-          if (orig && orig.size <= blob.size) return { blob: orig, fmt, kept: true, note: 'original kept, it was already smaller' };
-        }
-        return { blob, fmt, note };
+        return K.notBigger(it, { blob, fmt, note }, true);
       },
     };
   }

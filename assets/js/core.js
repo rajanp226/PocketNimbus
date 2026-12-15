@@ -306,6 +306,15 @@
     do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
     return (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2)) + ' ' + u[i];
   };
+  /** Compression guard: a compressor never hands back a file that is not smaller than the original.
+   *  PW.notBigger(out, original) returns { blob, kept }. kept is true when the original is returned. */
+  PW.notBigger = function (out, original) {
+    const size = original && original.size != null ? original.size : (original && original.byteLength) || 0;
+    if (!out || !size || out.size < size) return { blob: out, kept: false };
+    const blob = original instanceof Blob ? original : new Blob([original], { type: out.type || 'application/octet-stream' });
+    return { blob, kept: true };
+  };
+  PW.KEPT_NOTE = 'This file was already as small as it gets, so your original is kept unchanged';
   PW.download = function (blob, name) {
     const url = typeof blob === 'string' ? blob : URL.createObjectURL(blob);
     const a = document.createElement('a');

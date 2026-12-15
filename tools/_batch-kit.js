@@ -358,6 +358,16 @@
     return null;
   };
 
+  /** Never bigger: when the result is not smaller than the item's original file, return the original instead
+   *  (with metadata removed when strip is set and that makes it smaller). res: { blob, fmt, ... } */
+  K.notBigger = async function (it, res, strip) {
+    if (!it.file || !it.size || !res || !res.blob || res.blob.size < it.size) return res;
+    let orig = strip ? await K.originalBlob(it, true) : null;
+    if (!orig || orig.size >= it.size) orig = it.file.slice(0, it.file.size, it.file.type);
+    return { blob: orig, fmt: K.srcFormat(it) || res.fmt, w: it.width, h: it.height, kept: true,
+      note: 'already as small as it gets, original kept' + (orig.size < it.size ? ' without metadata' : '') };
+  };
+
   /* ------------------------------------------------------------------ *
    * Indexed (palette) PNG: much smaller files for graphics, screenshots and logos
    * ------------------------------------------------------------------ */

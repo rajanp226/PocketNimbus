@@ -274,8 +274,10 @@
         label: () => 'Compress and download', icon: 'download', primary: true,
         async run(c) {
           const r = await compress(c.src.bytes, c.o, (p) => c.progress.set(p, (c.o.level === 'flatten' ? 'Drawing pages ' : 'Shrinking pictures ') + Math.round(p * 100) + '%'));
+          const g = PW.notBigger(r.blob, c.src.file && c.src.file.size === c.src.size ? c.src.file : new Blob([c.src.bytes], { type: 'application/pdf' }));
+          if (g.kept) return { blob: g.blob, name: K.fileName(c.src.base, ''), note: 'This PDF was already as small as it gets at these settings, so your original (' + PW.formatBytes(c.src.size) + ') is kept unchanged. Try Shrink pictures with a lower quality, or Flatten for scans' };
           const pct = Math.round((1 - r.blob.size / c.src.size) * 100);
-          const note = pct > 0 ? pct + '% smaller than ' + PW.formatBytes(c.src.size) : 'this PDF was already compact, the original is ' + PW.formatBytes(c.src.size);
+          const note = (pct > 0 ? pct + '% smaller' : 'Slightly smaller') + ' than ' + PW.formatBytes(c.src.size);
           return { blob: r.blob, name: K.fileName(c.src.base, '-compressed'), note: note + (r.note ? '. ' + r.note[0].toUpperCase() + r.note.slice(1) : '') };
         },
       }],

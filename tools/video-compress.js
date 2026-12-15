@@ -25,7 +25,9 @@
       e.vbps = e.vbps || Math.round(sz.width * sz.height * fps * BPP[api.o.quality || 'medium']);
       try {
         const r = await V.reencode(api.file, Object.assign({ start: s[0], end: s[1], preview: box }, e), (v) => progress(v, 'Making the video… ' + Math.round(v * 100) + '%'), isStale);
-        return { blob: r.blob, kind: 'video', name: V.outName(api, '-small', r.ext), summary: 'From ' + V.fmtBytes(api.file.size) + ' to ' + V.fmtBytes(r.blob.size) + (r.blob.size < api.file.size ? ' (' + Math.round(100 - r.blob.size / api.file.size * 100) + '% smaller).' : '. The original was already small; try Smallest or a lower size.') };
+        const g = PW.notBigger(r.blob, api.file);
+        if (g.kept) return { blob: g.blob, kind: 'video', name: api.file.name, summary: 'This video was already as small as these settings can make it, so your original (' + V.fmtBytes(api.file.size) + ') is kept unchanged. Try Smallest or a lower size.' };
+        return { blob: r.blob, kind: 'video', name: V.outName(api, '-small', r.ext), summary: 'From ' + V.fmtBytes(api.file.size) + ' to ' + V.fmtBytes(r.blob.size) + ' (' + Math.max(1, Math.round(100 - r.blob.size / api.file.size * 100)) + '% smaller).' };
       } finally { api.live.hidden = true; }
     },
   });

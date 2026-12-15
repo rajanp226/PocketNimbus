@@ -379,7 +379,7 @@
   };
   T['json-minifier'] = {
     sample: JSON_SAMPLE, defaults: {},
-    run([t]) { const v = parse(t); const s = JSON.stringify(v); return { text: s, name: 'minified.json', mime: 'application/json', meta: sizeNote(bytes(t), bytes(s)) }; },
+    run([t]) { const v = parse(t); let s = JSON.stringify(v); if (bytes(s) >= bytes(t)) s = t; return { text: s, name: 'minified.json', mime: 'application/json', meta: sizeNote(bytes(t), bytes(s)) }; },
     note: 'Removes spaces and line breaks outside text values. The data stays exactly the same.',
   };
   T['json-validator'] = {

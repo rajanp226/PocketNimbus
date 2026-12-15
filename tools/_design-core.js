@@ -484,6 +484,7 @@
     }
     let out = serialize(root, !!o.pretty);
     if (!/xlink:/.test(out.replace(/xmlns:xlink="[^"]*"/, ''))) out = out.replace(/\s*xmlns:xlink="[^"]*"/, '');
+    if (byteLen(out) >= byteLen(before)) out = before; // never bigger than the original
     return { out, before: byteLen(before), after: byteLen(out), log };
   }
   const byteLen = (s) => (typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(s).length : s.length);

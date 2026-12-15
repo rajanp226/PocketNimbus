@@ -19,6 +19,7 @@
     quality: 75,
     renderOnExport: true,
     suffix: '-compressed',
+    neverBigger: true,
     controls: [
       { type: 'select', key: 'maxDim', label: 'Maximum width or height', options: [[0, 'Keep original size'], [4096, '4096 px'], [2560, '2560 px'], [1920, '1920 px (Full HD)'], [1280, '1280 px'], [800, '800 px']] },
       { type: 'note', text: 'Lower quality and a smaller size give smaller files. Saving re-encodes the image, which also removes EXIF data such as GPS location.' },
@@ -43,8 +44,8 @@
         PW.clear(el).append(
           PW.h('div', { class: 'stat' }, PW.h('span', null, 'Original'), PW.h('b', { class: 'mono' }, orig ? PW.formatBytes(orig) : 'n/a')),
           PW.h('div', { class: 'stat' }, PW.h('span', null, 'Compressed'), PW.h('b', { class: 'mono' }, PW.formatBytes(blob.size))),
-          PW.h('div', { class: 'stat ' + (saved > 0 ? 'good' : 'warn') }, PW.h('span', null, saved == null ? 'Size' : saved >= 0 ? 'Saved' : 'Larger by'),
-            PW.h('b', { class: 'mono' }, saved == null ? base.width + '×' + base.height : Math.abs(saved) + '%')));
+          PW.h('div', { class: 'stat ' + (saved > 0 ? 'good' : 'warn') }, PW.h('span', null, saved == null ? 'Size' : saved > 0 ? 'Saved' : 'Download'),
+            PW.h('b', { class: 'mono' }, saved == null ? base.width + '×' + base.height : saved > 0 ? saved + '%' : 'Original kept')));
       }
       return out;
     },

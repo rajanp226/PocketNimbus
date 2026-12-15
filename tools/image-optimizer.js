@@ -82,7 +82,7 @@
         { type: 'chips', key: 'targetKB', label: 'Quick targets', when: (s) => s.target, options: [50, 100, 200, 500, 1000].map((v) => ({ label: v < 1000 ? v + ' KB' : '1 MB', value: v })) },
         { type: 'section', label: 'Clean up' },
         { type: 'toggle', key: 'strip', label: 'Remove metadata', hint: 'Drops EXIF, GPS location, camera details and comments. Off keeps the EXIF block in JPG files.' },
-        { type: 'toggle', key: 'noBigger', label: 'Never make a file bigger', hint: 'If a file is already as small as it gets, the original is kept (with metadata removed if that is on).' },
+        { type: 'note', text: 'No file ever comes out bigger. If an image is already as small as it gets, the original is kept.' },
       ],
       size: box,
       process(src, it, o, ctx) {
@@ -117,14 +117,7 @@
           best.blob = new Blob([merged], { type: 'image/jpeg' });
         }
         // never bigger: fall back to the original file
-        const sameSize = (best.w || c.width) === it.width && (best.h || c.height) === it.height;
-        const sameFmt = o.format === 'auto' || K.srcFormat(it) === best.fmt;
-        if (o.noBigger && it.size && sameSize && sameFmt && best.blob.size >= it.size && (!o.target || it.size <= +o.targetKB * 1024)) {
-          const orig = await K.originalBlob(it, o.strip);
-          const f = K.srcFormat(it);
-          if (orig && orig.size <= best.blob.size && K.LABEL[f]) return { blob: orig, fmt: f, kept: true, note: 'already optimal, original kept' + (o.strip ? ' without metadata' : '') };
-        }
-        return best;
+        return K.notBigger(it, best, o.strip);
       },
     };
   }
