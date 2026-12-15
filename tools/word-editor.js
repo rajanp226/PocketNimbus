@@ -277,6 +277,20 @@
   /* ------------------------------------------------------------ *
    * Writing: editable HTML -> .docx (keeping the original package)
    * ------------------------------------------------------------ */
+  /** Changes paper size, orientation and margins in a section's settings. */
+  function pageSect(x, pg) {
+    const sz = { letter: [12240, 15840], a4: [11906, 16838], legal: [12240, 20160] }[pg.size || 'letter'];
+    const land = pg.orient === 'landscape', w = land ? sz[1] : sz[0], hh = land ? sz[0] : sz[1];
+    const m = { normal: [1440, 1440], narrow: [720, 720], moderate: [1440, 1080], wide: [1440, 2880] }[pg.margins || 'normal'];
+    const pfx = /<w:sectPr/.test(x) ? 'w:' : '';
+    const pgSz = '<' + pfx + 'pgSz ' + pfx + 'w="' + w + '" ' + pfx + 'h="' + hh + '"' + (land ? ' ' + pfx + 'orient="landscape"' : '') + '/>';
+    x = /<w:pgSz\b[^>]*\/>/.test(x) ? x.replace(/<w:pgSz\b[^>]*\/>/, pgSz) : x.replace(/(<w:sectPr\b[^>]*>)/, '$1' + pgSz);
+    const mar = (tag, attrs) => attrs.replace(/w:(top|bottom)="\d+"/g, (q, k) => 'w:' + k + '="' + m[0] + '"').replace(/w:(left|right)="\d+"/g, (q, k) => 'w:' + k + '="' + m[1] + '"');
+    if (/<w:pgMar\b[^>]*\/>/.test(x)) x = x.replace(/<w:pgMar\b[^>]*\/>/, (t) => mar('pgMar', t));
+    else x = x.replace(pgSz, pgSz + '<w:pgMar w:top="' + m[0] + '" w:right="' + m[1] + '" w:bottom="' + m[0] + '" w:left="' + m[1] + '" w:header="720" w:footer="720" w:gutter="0"/>');
+    return x;
+  }
+
   const BLANK = {
     root: '<w:document xmlns:w="' + NS.w + '" xmlns:r="' + NS.r + '" xmlns:wp="' + NS.wp + '" xmlns:a="' + NS.a + '" xmlns:pic="' + NS.pic + '">',
     sect: '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>',
@@ -330,7 +344,8 @@
 
     // content width in EMU for pictures
     let contentEmu = 6.5 * 914400;
-    const sectXml = model && model.sectXml ? model.sectXml : BLANK.sect;
+    let sectXml = model && model.sectXml ? model.sectXml : BLANK.sect;
+    if (editor.pnPage) sectXml = pageSect(sectXml, editor.pnPage);
     { const w = /pgSz[^>]*w:w="(\d+)"/.exec(sectXml), l = /pgMar[^>]*w:left="(\d+)"/.exec(sectXml), r = /pgMar[^>]*w:right="(\d+)"/.exec(sectXml); if (w) contentEmu = (+w[1] - (l ? +l[1] : 1440) - (r ? +r[1] : 1440)) * 635; }
 
     function rPr(f) {
@@ -456,6 +471,12 @@
         s += raw;
       }
       if (extra.numId && !/<w:ind\b/.test(s)) s += '';
+      const lh = el.style && parseFloat(el.style.lineHeight);
+      if (lh > 0 && lh < 6 && !/px|pt|%/.test(el.style.lineHeight)) {
+        const line = Math.round(lh * 240);
+        if (/<w:spacing\b/.test(s)) s = s.replace(/<w:spacing\b([^>]*?)\/>/, (m, a) => '<w:spacing' + a.replace(/\s*w:line(Rule)?="[^"]*"/g, '') + ' w:line="' + line + '" w:lineRule="auto"/>');
+        else s += '<w:spacing w:line="' + line + '" w:lineRule="auto"/>';
+      }
       const al = (el.style && el.style.textAlign) || (el.getAttribute && el.getAttribute('align')) || '';
       const jc = { center: 'center', right: 'right', justify: 'both', end: 'right' }[al.toLowerCase()];
       if (jc) s += '<w:jc w:val="' + jc + '"/>';
@@ -625,6 +646,12 @@
 .we-page td.we-vm{background:#fafafa}
 .we-page img{max-width:100%;height:auto;vertical-align:bottom}
 .we-page a{color:#0563c1;text-decoration:underline}
+.we-find{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin:6px 0}
+.we-find input[type=search],.we-find input[type=text]{height:32px;min-width:140px;flex:1;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--surface);color:var(--ink);font:14px var(--font)}
+.we-find .we-rep{display:none;gap:6px;flex:2;flex-wrap:wrap}
+.we-find.with-rep .we-rep{display:flex}
+.we-mc{display:flex;gap:4px;align-items:center;font:500 12.5px var(--font)}
+.ok-tb-btn.on{background:var(--sky-soft,#dbe8ff)}
 .we-page .we-obj{display:inline-block;padding:1px 7px;margin:0 2px;border-radius:6px;background:#eef2f7;color:#456;font:600 11.5px var(--font);white-space:nowrap;vertical-align:baseline;user-select:none}
 .we-page .we-pb{display:block;height:0;border-top:1px dashed #b9b9b9;margin:14px 0;position:relative}
 .we-page .we-pb::after{content:'Page break';position:absolute;right:0;top:-9px;background:#fff;padding:0 6px;font:600 10.5px var(--font);color:#999}
@@ -648,7 +675,7 @@
         h('div', null, K.plural(words, 'word') + (s && s.tables ? ' · ' + K.plural(s.tables, 'table') : '') + (s && s.pictures ? ' · ' + K.plural(s.pictures, 'picture') : '')),
         dirty ? h('div', { style: { color: 'var(--persimmon-ink)' } }, 'Unsaved changes') : null);
     }
-    const exec = (cmd, val) => { if (viewOnly) return; editor.focus(); restoreSel(); try { document.execCommand(cmd, false, val == null ? null : val); } catch (e) { /* unsupported */ } saveSel(); setDirty(true); };
+    const exec = (cmd, val) => { if (viewOnly) return; const sl0 = window.getSelection(), live = sl0 && sl0.rangeCount && editor.contains(sl0.anchorNode) ? sl0.getRangeAt(0).cloneRange() : null; if (document.activeElement !== editor) editor.focus(); if (live) { const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(live); } else restoreSel(); try { document.execCommand(cmd, false, val == null ? null : val); } catch (e) { /* unsupported */ } saveSel(); setDirty(true); };
     let savedRange = null;
     const saveSel = () => { const s = window.getSelection && window.getSelection(); if (s && s.rangeCount && editor && editor.contains(s.anchorNode)) savedRange = s.getRangeAt(0).cloneRange(); };
     const restoreSel = () => { if (!savedRange) return; const s = window.getSelection(); if (s.rangeCount && editor.contains(s.anchorNode)) return; s.removeAllRanges(); s.addRange(savedRange); };
@@ -691,6 +718,166 @@
       });
       document.body.appendChild(inp); inp.click();
     }
+    /* ---- Word-style tools ---- */
+    const PT = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
+    const FONTS = ['Calibri', 'Aptos', 'Arial', 'Cambria', 'Georgia', 'Times New Roman', 'Garamond', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Segoe UI', 'Courier New', 'Comic Sans MS'];
+    const inEditor = (n) => n && editor.contains(n);
+    const selRange = () => { const sl = window.getSelection(); return sl && sl.rangeCount && inEditor(sl.anchorNode) ? sl.getRangeAt(0) : null; };
+    /** Sets a text style on the selection: the browser marks it with a placeholder font tag, which then becomes a styled span. */
+    function styleText(prop, value) {
+      if (viewOnly) return;
+      exec('styleWithCSS', false);
+      exec('fontSize', '7');
+      const marks = Array.from(editor.querySelectorAll('font[size="7"]')), made = [];
+      for (const f of marks) {
+        const sp = document.createElement('span'); sp.style[prop] = value;
+        while (f.firstChild) sp.appendChild(f.firstChild);
+        // inner spans with the same style would win, so clear theirs
+        sp.querySelectorAll('[style]').forEach((x) => { x.style[prop] = ''; if (!x.getAttribute('style')) x.removeAttribute('style'); });
+        f.replaceWith(sp); made.push(sp);
+      }
+      if (made.length) { const r = document.createRange(); r.setStart(made[0], 0); r.setEnd(made[made.length - 1], made[made.length - 1].childNodes.length); const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r); saveSel(); }
+      setDirty(true); paintState();
+    }
+    function curSize() { const r = selRange(); let n = r ? r.startContainer : null; if (n && n.nodeType === 3) n = n.parentNode; if (!n || !inEditor(n)) return 11; const px = parseFloat(getComputedStyle(n).fontSize) || 14.67; return Math.round(px * 0.75 * 2) / 2; }
+    function curFont() { const r = selRange(); let n = r ? r.startContainer : null; if (n && n.nodeType === 3) n = n.parentNode; if (!n || !inEditor(n)) return ''; const ff = getComputedStyle(n).fontFamily || ''; return ff.split(',')[0].replace(/["']/g, '').trim(); }
+    function growText(dir) { const c = curSize(); const next = dir > 0 ? PT.find((x) => x > c) || 72 : PT.slice().reverse().find((x) => x < c) || 8; styleText('fontSize', next + 'pt'); }
+    function blocksInSel() {
+      const r = selRange(); if (!r) return [];
+      const all = Array.from(editor.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,div:not(.we-page)')).filter((b) => !b.querySelector('p,h1,h2,h3,h4,h5,h6,li,blockquote'));
+      const hit = all.filter((b) => r.intersectsNode(b));
+      if (hit.length) return hit;
+      const b = currentBlock(); return b ? [b] : [];
+    }
+    function lineSpacing(v) { if (viewOnly) return; for (const b of blocksInSel()) b.style.lineHeight = String(v); setDirty(true); }
+    function caretCell() { const r = selRange(); let n = r ? r.startContainer : null; while (n && n !== editor && !(n.nodeType === 1 && (n.tagName === 'TD' || n.tagName === 'TH'))) n = n.parentNode; return n && n !== editor ? n : null; }
+    function placeIn(cell) { const r = document.createRange(); r.selectNodeContents(cell); r.collapse(true); const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r); saveSel(); }
+    function cellIndex(td) { return Array.from(td.parentNode.cells).indexOf(td); }
+    function newCell(like) { const c = document.createElement(like && like.tagName === 'TH' ? 'th' : 'td'); c.innerHTML = '<br>'; if (like && like.getAttribute('data-tcpr')) c.setAttribute('data-tcpr', like.getAttribute('data-tcpr').replace(/<w:gridSpan[^>]*\/>|<w:vMerge[^>]*\/>/g, '')); return c; }
+    function tableOp(op) {
+      if (viewOnly) return;
+      const td = caretCell();
+      if (!td) { PW.toast('Put the cursor in a table first.', 'info'); return; }
+      const tr = td.parentNode, table = td.closest('table'), ci = cellIndex(td);
+      if (op === 'rowAbove' || op === 'rowBelow') { const n = document.createElement('tr'); for (const c of Array.from(tr.cells)) { const x = newCell(c); if (c.colSpan > 1) x.colSpan = c.colSpan; n.appendChild(x); } tr.parentNode.insertBefore(n, op === 'rowAbove' ? tr : tr.nextSibling); placeIn(n.cells[Math.min(ci, n.cells.length - 1)]); }
+      else if (op === 'colLeft' || op === 'colRight') { for (const row of Array.from(table.rows)) { const ref = row.cells[Math.min(ci, row.cells.length - 1)]; const x = newCell(ref); row.insertBefore(x, op === 'colLeft' ? ref : ref ? ref.nextSibling : null); } table.removeAttribute('data-grid'); placeIn(tr.cells[op === 'colLeft' ? ci : ci + 1]); }
+      else if (op === 'delRow') { const next = tr.nextElementSibling || tr.previousElementSibling; tr.remove(); if (!table.rows.length) table.remove(); else if (next) placeIn(next.cells[Math.min(ci, next.cells.length - 1)]); }
+      else if (op === 'delCol') { for (const row of Array.from(table.rows)) { const c = row.cells[Math.min(ci, row.cells.length - 1)]; if (c && row.cells.length > 1) c.remove(); else if (c && table.rows[0].cells.length <= 1) { table.remove(); break; } } table.removeAttribute('data-grid'); }
+      else if (op === 'delTable') { const after = table.nextElementSibling; table.remove(); if (after) placeIn(after); }
+      setDirty(true);
+    }
+    /* find and replace */
+    let findBar = null;
+    function textNodes() { const out = [], wk = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT); let n; while ((n = wk.nextNode())) out.push(n); return out; }
+    function findNext(q, opt) {
+      opt = opt || {};
+      if (!q) return false;
+      const nodes = textNodes(), cs = !!opt.matchCase, norm = (x) => (cs ? x : x.toLowerCase()), nq = norm(q);
+      const r = selRange();
+      let startNode = r ? r.endContainer : null, startOff = r ? r.endOffset : 0;
+      let i = startNode && startNode.nodeType === 3 ? nodes.indexOf(startNode) : -1;
+      if (i < 0 && startNode) { i = nodes.findIndex((n) => startNode.compareDocumentPosition(n) & 4 || startNode.contains(n)) - 1; startOff = Infinity; if (i < -1) i = -1; }
+      const order = [];
+      for (let k = Math.max(i, 0); k < nodes.length; k++) order.push([nodes[k], k === i ? startOff : 0]);
+      for (let k = 0; k <= Math.max(i, 0) && k < nodes.length; k++) order.push([nodes[k], 0]);
+      for (const [n, from] of order) {
+        const at = norm(n.data).indexOf(nq, from === Infinity ? n.data.length : from);
+        if (at >= 0) { const rr = document.createRange(); rr.setStart(n, at); rr.setEnd(n, at + q.length); const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(rr); saveSel(); const el = n.parentNode; if (el && el.scrollIntoView) try { el.scrollIntoView({ block: 'center' }); } catch (e) { /* old browsers */ } return true; }
+      }
+      PW.toast('“' + q + '” was not found in the document.', 'info'); return false;
+    }
+    function replaceOne(q, w, opt) {
+      if (viewOnly || !q) return false;
+      const r = selRange(), cur = r ? r.toString() : '';
+      if (cur && (opt && opt.matchCase ? cur === q : cur.toLowerCase() === q.toLowerCase())) { const n = r.startContainer; if (n.nodeType === 3 && r.endContainer === n) { n.replaceData(r.startOffset, r.endOffset - r.startOffset, w); const rr = document.createRange(); rr.setStart(n, r.startOffset + w.length); rr.collapse(true); const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(rr); setDirty(true); } }
+      return findNext(q, opt);
+    }
+    function replaceAll(q, w, opt) {
+      if (viewOnly || !q) return 0;
+      const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), (opt && opt.matchCase) ? 'g' : 'gi');
+      let n = 0;
+      for (const t of textNodes()) { const v = t.data.replace(re, () => { n++; return w; }); if (v !== t.data) t.data = v; }
+      if (n) setDirty(true);
+      PW.toast(n ? 'Replaced ' + K.plural(n, 'match') .replace('matchs', 'matches') + '.' : '“' + q + '” was not found in the document.', n ? 'ok' : 'info');
+      return n;
+    }
+    function openFind(replace) {
+      if (!findBar) {
+        const fi = h('input', { type: 'search', placeholder: 'Find', 'aria-label': 'Find' }), ri = h('input', { type: 'text', placeholder: 'Replace with', 'aria-label': 'Replace with' });
+        const mc = h('input', { type: 'checkbox', 'aria-label': 'Match case' });
+        const o = () => ({ matchCase: mc.checked });
+        fi.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); findNext(fi.value, o()); fi.focus(); } if (e.key === 'Escape') closeFind(); });
+        ri.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); replaceOne(fi.value, ri.value, o()); } if (e.key === 'Escape') closeFind(); });
+        findBar = h('div', { class: 'we-find', role: 'search' }, fi,
+          h('button', { type: 'button', class: 'btn btn-sm', onClick: () => findNext(fi.value, o()) }, 'Find next'),
+          h('span', { class: 'we-rep' }, ri, h('button', { type: 'button', class: 'btn btn-sm', onClick: () => replaceOne(fi.value, ri.value, o()) }, 'Replace'), h('button', { type: 'button', class: 'btn btn-sm', onClick: () => replaceAll(fi.value, ri.value, o()) }, 'Replace all')),
+          h('label', { class: 'we-mc' }, mc, 'Match case'),
+          h('button', { type: 'button', class: 'btn btn-sm', 'aria-label': 'Close find', onClick: closeFind }, '×'));
+        findBar.fi = fi; findBar.ri = ri;
+        toolbar.after(findBar);
+      }
+      findBar.hidden = false; findBar.classList.toggle('with-rep', !!replace || findBar.classList.contains('with-rep'));
+      const r = selRange(); if (r && !r.collapsed && r.toString().length < 80) findBar.fi.value = r.toString();
+      findBar.fi.focus(); findBar.fi.select && findBar.fi.select();
+    }
+    function closeFind() { if (findBar) findBar.hidden = true; editor.focus(); restoreSel(); }
+    function setPage(k, v) { editor.pnPage = Object.assign({ size: 'letter', orient: 'portrait', margins: 'normal' }, editor.pnPage || pageOf(), { [k]: v }); applyPageLook(); setDirty(true); }
+    function pageOf() { const x = (model && model.sectXml) || ''; const w = +((/pgSz[^>]*w:w="(\d+)"/.exec(x) || [])[1] || 12240), hh = +((/pgSz[^>]*w:h="(\d+)"/.exec(x) || [])[1] || 15840); const a = Math.min(w, hh), b = Math.max(w, hh); return { size: Math.abs(a - 11906) < 60 && Math.abs(b - 16838) < 60 ? 'a4' : b > 19000 ? 'legal' : 'letter', orient: w > hh ? 'landscape' : 'portrait', margins: 'normal' }; }
+    function applyPageLook() { const pg = editor.pnPage; if (!pg) return; const sz = { letter: [816, 1056], a4: [794, 1123], legal: [816, 1344] }[pg.size]; const land = pg.orient === 'landscape'; editor.style.width = (land ? sz[1] : sz[0]) + 'px'; editor.style.minHeight = (land ? sz[0] : sz[1]) + 'px'; const m = { normal: [96, 96], narrow: [48, 48], moderate: [96, 72], wide: [96, 192] }[pg.margins]; editor.style.setProperty('--pad', m[1] + 'px'); editor.style.paddingTop = editor.style.paddingBottom = m[0] + 'px'; }
+    let fontSel, sizeSel;
+    function paintState() {
+      if (!fontSel || !editor) return;
+      const f = curFont(), z = curSize();
+      fontSel.value = FONTS.find((x) => x.toLowerCase() === f.toLowerCase()) || '';
+      if (!fontSel.value && f) { fontSel.options[0].textContent = f; } else fontSel.options[0].textContent = 'Font';
+      sizeSel.value = PT.includes(z) ? String(z) : ''; sizeSel.options[0].textContent = PT.includes(z) ? 'Size' : String(z);
+      if (toolbar) for (const [cmd, lab] of [['bold', 'Bold (Ctrl+B)'], ['italic', 'Italic (Ctrl+I)'], ['underline', 'Underline (Ctrl+U)']]) { const b = toolbar.querySelector('[aria-label="' + lab + '"]'); let on = false; try { on = document.queryCommandState(cmd); } catch (e) { /* not supported */ } if (b) b.classList.toggle('on', !!on); }
+    }
+    /** Word's keyboard shortcuts. */
+    function onKey(e) {
+      if (viewOnly) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); openFind(false); } return; }
+      const ctrl = e.ctrlKey || e.metaKey, k = e.key.length === 1 ? e.key.toLowerCase() : e.key, sh = e.shiftKey, alt = e.altKey;
+      const go = (fn) => { e.preventDefault(); fn(); };
+      if (e.key === 'Tab' && !ctrl && !alt) {
+        const td = caretCell();
+        if (td) return go(() => { const cells = Array.from(td.closest('table').querySelectorAll('td,th')).filter((c) => c.closest('table') === td.closest('table')); const i = cells.indexOf(td); if (sh) { if (i > 0) placeIn(cells[i - 1]); } else if (i < cells.length - 1) placeIn(cells[i + 1]); else tableOp('rowBelow'); });
+        const b = currentBlock();
+        if (b && b.tagName === 'LI') return go(() => exec(sh ? 'outdent' : 'indent'));
+        if (!sh) return go(() => exec('insertText', '\t'));
+        return;
+      }
+      if (!ctrl) return;
+      if (alt && !sh && (k === '1' || k === '2' || k === '3')) return go(() => setBlock('h' + k));
+      if (sh && k === 'n') return go(() => setBlock('p'));
+      if (alt) return;
+      if (!sh && k === 'b') return go(() => exec('bold'));
+      if (!sh && k === 'i') return go(() => exec('italic'));
+      if (!sh && k === 'u') return go(() => exec('underline'));
+      if (!sh && k === 'e') return go(() => exec('justifyCenter'));
+      if (!sh && k === 'l') return go(() => exec('justifyLeft'));
+      if (!sh && k === 'r') return go(() => exec('justifyRight'));
+      if (!sh && k === 'j') return go(() => exec('justifyFull'));
+      if (sh && k === 'l') return go(() => exec('insertUnorderedList'));
+      if (!sh && k === 'm') return go(() => exec('indent'));
+      if (sh && k === 'm') return go(() => exec('outdent'));
+      if (!sh && k === 'k') return go(insertLink);
+      if (e.key === 'Enter') return go(() => insertHtml('<span class="we-pb" contenteditable="false" data-pb="1"></span>'));
+      if (!sh && k === 's') return go(() => save('docx'));
+      if (!sh && k === 'p') return go(() => window.print());
+      if (!sh && k === 'f') return go(() => openFind(false));
+      if (!sh && k === 'h') return go(() => openFind(true));
+      if (!sh && (k === ']')) return go(() => growText(1));
+      if (!sh && (k === '[')) return go(() => growText(-1));
+      if (sh && (k === '>' || k === '.')) return go(() => growText(1));
+      if (sh && (k === '<' || k === ',')) return go(() => growText(-1));
+      if (!sh && k === '=') return go(() => exec('subscript'));
+      if (sh && (k === '+' || k === '=')) return go(() => exec('superscript'));
+      if (!sh && k === ' ') return go(() => exec('removeFormat'));
+      if (!sh && k === '1') return go(() => lineSpacing(1));
+      if (!sh && k === '5') return go(() => lineSpacing(1.5));
+      if (!sh && k === '2') return go(() => lineSpacing(2));
+      if (sh && k === 'a') return go(() => { const r = selRange(); if (r && !r.collapsed) styleText('textTransform', 'uppercase'); });
+    }
     function colorBtn(icon, label, cmd) {
       const inp = h('input', { type: 'color', value: cmd === 'foreColor' ? '#c00000' : '#ffff00', 'aria-label': label, title: label });
       const lab = h('label', { class: 'ok-color', title: label, onPointerdown: () => saveSel() }, PW.icon(icon, 17), h('i', { style: { color: inp.value } }), inp);
@@ -703,18 +890,31 @@
         h('option', { value: '' }, 'Style'), h('option', { value: 'p' }, 'Normal text'), h('option', { value: 'title' }, 'Title'), h('option', { value: 'subtitle' }, 'Subtitle'),
         h('option', { value: 'h1' }, 'Heading 1'), h('option', { value: 'h2' }, 'Heading 2'), h('option', { value: 'h3' }, 'Heading 3'), h('option', { value: 'quote' }, 'Quote'));
       sel.addEventListener('pointerdown', saveSel); sel.addEventListener('focus', saveSel);
-      const size = h('select', { 'aria-label': 'Text size', onChange: () => { if (size.value) { exec('fontSize', size.value); } size.value = ''; } },
-        h('option', { value: '' }, 'Size'), [['2', 'Small'], ['3', 'Normal'], ['4', 'Large'], ['5', 'Larger'], ['6', 'Huge']].map(([v, l]) => h('option', { value: v }, l)));
+      const size = sizeSel = h('select', { 'aria-label': 'Font size', onChange: () => { if (size.value) styleText('fontSize', size.value + 'pt'); } },
+        h('option', { value: '' }, 'Size'), PT.map((v) => h('option', { value: String(v) }, String(v))));
       size.addEventListener('pointerdown', saveSel); size.addEventListener('focus', saveSel);
+      const font = fontSel = h('select', { 'aria-label': 'Font', onChange: () => { if (font.value) exec('fontName', font.value); paintState(); } },
+        h('option', { value: '' }, 'Font'), FONTS.map((f) => h('option', { value: f, style: { fontFamily: f } }, f)));
+      font.addEventListener('pointerdown', saveSel); font.addEventListener('focus', saveSel);
+      const sp = h('select', { 'aria-label': 'Line spacing', onChange: () => { if (sp.value) lineSpacing(+sp.value); sp.value = ''; } }, h('option', { value: '' }, 'Spacing'), ['1', '1.15', '1.5', '2', '2.5', '3'].map((v) => h('option', { value: v }, v)));
+      sp.addEventListener('pointerdown', saveSel); sp.addEventListener('focus', saveSel);
+      const page = h('select', { 'aria-label': 'Page setup', onChange: () => { const [k, v] = page.value.split(':'); if (k) setPage(k, v); page.value = ''; } }, h('option', { value: '' }, 'Page'),
+        h('optgroup', { label: 'Size' }, h('option', { value: 'size:letter' }, 'Letter'), h('option', { value: 'size:a4' }, 'A4'), h('option', { value: 'size:legal' }, 'Legal')),
+        h('optgroup', { label: 'Orientation' }, h('option', { value: 'orient:portrait' }, 'Portrait'), h('option', { value: 'orient:landscape' }, 'Landscape')),
+        h('optgroup', { label: 'Margins' }, h('option', { value: 'margins:normal' }, 'Normal margins'), h('option', { value: 'margins:narrow' }, 'Narrow margins'), h('option', { value: 'margins:moderate' }, 'Moderate margins'), h('option', { value: 'margins:wide' }, 'Wide margins')));
       const b = (i, l, f) => K.tb(i, l, f);
       toolbar = h('div', { class: 'ok-toolbar', role: 'toolbar', 'aria-label': 'Formatting' },
-        b('undo-2', 'Undo', () => exec('undo')), b('redo-2', 'Redo', () => exec('redo')), K.sep(),
-        sel, size, K.sep(),
-        b('bold', 'Bold', () => exec('bold')), b('italic', 'Italic', () => exec('italic')), b('underline', 'Underline', () => exec('underline')), b('strikethrough', 'Strikethrough', () => exec('strikeThrough')),
+        b('undo-2', 'Undo (Ctrl+Z)', () => exec('undo')), b('redo-2', 'Redo (Ctrl+Y)', () => exec('redo')), K.sep(),
+        sel, font, size, b('a-arrow-up', 'Grow font (Ctrl+])', () => growText(1)), b('a-arrow-down', 'Shrink font (Ctrl+[)', () => growText(-1)), K.sep(),
+        b('bold', 'Bold (Ctrl+B)', () => exec('bold')), b('italic', 'Italic (Ctrl+I)', () => exec('italic')), b('underline', 'Underline (Ctrl+U)', () => exec('underline')), b('strikethrough', 'Strikethrough', () => exec('strikeThrough')),
+        b('subscript', 'Subscript (Ctrl+=)', () => exec('subscript')), b('superscript', 'Superscript (Ctrl+Shift+=)', () => exec('superscript')),
         colorBtn('baseline', 'Text colour', 'foreColor'), colorBtn('highlighter', 'Highlight', 'hiliteColor'), K.sep(),
-        b('align-left', 'Align left', () => exec('justifyLeft')), b('align-center', 'Centre', () => exec('justifyCenter')), b('align-right', 'Align right', () => exec('justifyRight')), b('align-justify', 'Justify', () => exec('justifyFull')), K.sep(),
-        b('list', 'Bulleted list', () => exec('insertUnorderedList')), b('list-ordered', 'Numbered list', () => exec('insertOrderedList')), b('indent-decrease', 'Decrease indent', () => exec('outdent')), b('indent-increase', 'Increase indent', () => exec('indent')), K.sep(),
-        b('link', 'Add link', insertLink), b('image-plus', 'Add picture', insertImage), b('table', 'Add table', insertTable), b('file-minus', 'Page break', () => insertHtml('<span class="we-pb" contenteditable="false" data-pb="1"></span>')), b('remove-formatting', 'Clear formatting', () => exec('removeFormat')));
+        b('align-left', 'Align left (Ctrl+L)', () => exec('justifyLeft')), b('align-center', 'Centre (Ctrl+E)', () => exec('justifyCenter')), b('align-right', 'Align right (Ctrl+R)', () => exec('justifyRight')), b('align-justify', 'Justify (Ctrl+J)', () => exec('justifyFull')), sp, K.sep(),
+        b('list', 'Bulleted list (Ctrl+Shift+L)', () => exec('insertUnorderedList')), b('list-ordered', 'Numbered list', () => exec('insertOrderedList')), b('indent-decrease', 'Decrease indent (Ctrl+Shift+M)', () => exec('outdent')), b('indent-increase', 'Increase indent (Ctrl+M)', () => exec('indent')), K.sep(),
+        b('link', 'Add link (Ctrl+K)', insertLink), b('image-plus', 'Add picture', insertImage), b('table', 'Add table', insertTable), b('file-minus', 'Page break (Ctrl+Enter)', () => insertHtml('<span class="we-pb" contenteditable="false" data-pb="1"></span>')), K.sep(),
+        b('between-horizontal-start', 'Insert row above', () => tableOp('rowAbove')), b('between-horizontal-end', 'Insert row below', () => tableOp('rowBelow')), b('between-vertical-start', 'Insert column left', () => tableOp('colLeft')), b('between-vertical-end', 'Insert column right', () => tableOp('colRight')),
+        b('rows-3', 'Delete row', () => tableOp('delRow')), b('columns-3', 'Delete column', () => tableOp('delCol')), b('trash-2', 'Delete table', () => tableOp('delTable')), K.sep(),
+        b('search', 'Find (Ctrl+F)', () => openFind(false)), b('replace', 'Replace (Ctrl+H)', () => openFind(true)), page, b('remove-formatting', 'Clear formatting (Ctrl+Space)', () => exec('removeFormat')));
       return toolbar;
     }
     function setMode(ro) {
@@ -725,6 +925,7 @@
     }
     function show(m, f) {
       opened = true; model = m; file = f; base = f ? K.base(f.name) : 'document';
+      editor.pnPage = null; editor.style.minHeight = ''; editor.style.paddingTop = editor.style.paddingBottom = '';
       editor.innerHTML = m ? m.html : '<h1 data-kind="title"><br></h1><p><br></p>';
       if (m) {
         editor.style.setProperty('--fs', m.defSize + 'pt');
@@ -750,7 +951,7 @@
         const blob = new Blob([editor.innerText.replace(/\n{3,}/g, '\n\n')], { type: 'text/plain' }); PW.download(blob, base + '.txt'); return blob;
       } catch (e) { PW.toast(e.message || 'The file could not be saved.', 'error'); return null; }
     }
-    const api = { get editor() { return editor; }, get model() { return model; }, save, load: (f, s) => sh.load(f, s), newDoc: null, setMode, get dirty() { return dirty; } };
+    const api = { get editor() { return editor; }, get model() { return model; }, save, load: (f, s) => sh.load(f, s), newDoc: null, setMode, get dirty() { return dirty; }, styleText, growText, lineSpacing, tableOp, findNext, replaceOne, replaceAll, openFind, setPage, get findBar() { return findBar; }, get toolbar() { return toolbar; } };
 
     sh = PW.shell(root, {
       mode: 'file', accept: ACCEPT, stage: false, wide: false, icon: 'file-type', panelTitle: viewOnly ? 'Document' : 'Document',
@@ -760,6 +961,8 @@
       onReady(s) {
         editor = h('div', { class: 'we-page', contenteditable: 'true', spellcheck: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Document' });
         editor.addEventListener('input', () => setDirty(true));
+        editor.addEventListener('keydown', onKey);
+        editor.addEventListener('keyup', () => { saveSel(); paintState(); }); editor.addEventListener('mouseup', () => { saveSel(); paintState(); });
         editor.addEventListener('keyup', saveSel); editor.addEventListener('mouseup', saveSel); editor.addEventListener('touchend', saveSel);
         editor.addEventListener('blur', saveSel);
         editor.addEventListener('paste', (e) => {
@@ -782,7 +985,7 @@
         saveBtn = h('button', { type: 'button', class: 'btn btn-primary btn-block', onClick: () => save('docx') }, PW.icon('download', 18), h('span', null, 'Save as Word (.docx)'));
         modeBtn = h('button', { type: 'button', class: 'btn btn-block', onClick: () => setMode(!viewOnly) });
         s.panelBody.append(facts,
-          h('p', { class: 'ok-note' }, 'Edit the text right on the page. Saving keeps the original file\'s styles, page setup, headers, footers, spacing and table borders. Shapes, equations and footnotes show as grey labels and are kept as they were.'));
+          h('p', { class: 'ok-note' }, 'Edit the text right on the page. Word shortcuts work, like Ctrl+B, Ctrl+E, Ctrl+Alt+1 for a heading, Ctrl+] for bigger text, Ctrl+Enter for a page break and Ctrl+F to find. Saving keeps the original file\'s styles, page setup, headers, footers, spacing and table borders. Shapes, equations and footnotes show as grey labels and are kept as they were.'));
         s.footer.append(h('div', { class: 'export ok-saves' }, h('div', { class: 'export-head' }, h('span', null, 'Save')), saveBtn,
           h('div', { class: 'ok-row' }, h('button', { type: 'button', class: 'btn btn-sm', onClick: () => save('html') }, 'Web page'), h('button', { type: 'button', class: 'btn btn-sm', onClick: () => save('txt') }, 'Text'), h('button', { type: 'button', class: 'btn btn-sm', onClick: () => window.print() }, 'Print')),
           modeBtn));
