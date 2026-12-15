@@ -1505,7 +1505,7 @@
     p.drawText('Riverside Community Centre', { x: 48, y: 740, size: 14, font: bold, color: ink });
     p.drawText('Please fill in this form and sign it at the bottom. The yearly fee is $40.', { x: 48, y: 718, size: 11, font, color: ink });
     p.drawText('Classes start on Monday, 4 January 2027.', { x: 48, y: 702, size: 11, font, color: ink });
-    const c = PW.sampleImage(480, 320, 1);
+    const si = PW.sampleImage(480, 320, 1), c = si.canvas || si;
     const png = await doc.embedPng(new Uint8Array(await (await PW.encode(c, 'png')).arrayBuffer()));
     p.drawImage(png, { x: 400, y: 600, width: 150, height: 100 });
     const form = doc.getForm();
