@@ -875,6 +875,7 @@
       return baseLoad(files, null);
     };
     api.unmount = unguard;
+    api.isDirty = () => !!(model && model.dirty && !viewOnly); api.fileName = () => (model ? model.name : '');
     return api;
   }
 
@@ -912,7 +913,7 @@
     PW.define(id, {
       mountWait: 800,
       mount(root) {
-        const p = ready().then(() => mountEditor(root, readOnly));
+        const p = ready().then(() => { const w = !readOnly && root.classList && root.classList.contains('tool-root') ? K.appWindow(root, { id }) : null; const a = mountEditor(root, readOnly); if (w) w.bind(a); return a; });
         return { load: async (f, s) => (await p).load(f, s), ready: p, destroy: () => p.then((a) => a.unmount && a.unmount()) };
       },
       sampleXlsx: () => ready().then(sampleXlsx), shiftFormula, parseFormula: parse,

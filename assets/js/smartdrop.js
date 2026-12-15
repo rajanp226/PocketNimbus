@@ -86,6 +86,7 @@
         const cat = PW.category(t.cat);
         const b = h('button', { type: 'button', class: 'nb-drop-tool tint-' + cat.tint },
           h('span', { class: 'ti' }, PW.icon(t.icon, 18)), h('span', null, h('b', null, t.name), h('small', null, t.blurb)));
+        b.dataset.pnApp = t.id;
         b.addEventListener('click', () => { PW.handoff = files.slice(); location.hash = '#/t/' + t.id; });
         grid.appendChild(b);
       };

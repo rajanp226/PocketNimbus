@@ -634,7 +634,7 @@
 `);
 
   function mountEditor(root, readOnly) {
-    let sh, editor, model = null, file = null, base = 'document', dirty = false, facts, saveBtn, modeBtn, toolbar, viewOnly = !!readOnly;
+    let opened = false, sh, editor, model = null, file = null, base = 'document', dirty = false, facts, saveBtn, modeBtn, toolbar, viewOnly = !!readOnly;
     const unguard = K.guard(() => dirty && !viewOnly);
     const setDirty = (v) => { dirty = v; if (saveBtn) saveBtn.classList.toggle('btn-primary', true); paintFacts(); };
 
@@ -724,7 +724,7 @@
       if (modeBtn) PW.clear(modeBtn).append(PW.icon(ro ? 'pencil' : 'eye', 16), h('span', null, ro ? 'Edit this document' : 'Read only'));
     }
     function show(m, f) {
-      model = m; file = f; base = f ? K.base(f.name) : 'document';
+      opened = true; model = m; file = f; base = f ? K.base(f.name) : 'document';
       editor.innerHTML = m ? m.html : '<h1 data-kind="title"><br></h1><p><br></p>';
       if (m) {
         editor.style.setProperty('--fs', m.defSize + 'pt');
@@ -797,7 +797,7 @@
         try { show(await readDocx(new Uint8Array(await f.arrayBuffer())), f); }
         catch (e) { PW.toast(e.message || 'This file could not be opened.', 'error'); sh.ws.reset.click(); }
       },
-      onReset() { model = null; file = null; setDirty(false); },
+      onReset() { opened = false; model = null; file = null; setDirty(false); },
     });
     // the dropzone also offers a blank document
     if (!viewOnly) {
@@ -810,6 +810,7 @@
     };
     api.newDoc = () => { const f = new File([], 'Document.docx'); f.pnBlank = true; return baseLoad([f], null); };
     api.unmount = unguard;
+    api.isDirty = () => dirty && !viewOnly; api.fileName = () => (opened ? (file ? file.name : 'New document') : '');
     return api;
   }
 
@@ -830,7 +831,7 @@
     PW.define(id, {
       mountWait: 800,
       mount(root) {
-        const p = ready().then(() => mountEditor(root, readOnly));
+        const p = ready().then(() => { const w = !readOnly && root.classList && root.classList.contains('tool-root') ? K.appWindow(root, { id }) : null; const a = mountEditor(root, readOnly); if (w) w.bind(a); return a; });
         return { load: async (f, s) => (await p).load(f, s), ready: p, destroy: () => p.then((a) => a.unmount && a.unmount()) };
       },
       readDocx: (b) => ready().then(() => readDocx(b)), writeDocx: (e, m) => ready().then(() => writeDocx(e, m)), sampleDocx,

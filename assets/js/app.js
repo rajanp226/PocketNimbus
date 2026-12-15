@@ -464,6 +464,15 @@
 
   function boot() {
     window.addEventListener('hashchange', route);
+    // opening the Word, Excel or PowerPoint editor switches to full screen in that same tap, as browsers require
+    document.addEventListener('click', (e) => {
+      const el = e.target && e.target.closest && e.target.closest('a[href],[data-pn-app]');
+      if (!el || document.fullscreenElement || document.webkitFullscreenElement) return;
+      const to = el.dataset.pnApp ? '#/t/' + el.dataset.pnApp : el.getAttribute('href');
+      if (!/^#\/t\/(word|excel|powerpoint)-editor$/.test(to)) return;
+      const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+      if (f && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) { try { const r = f.call(d, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } catch (err) { /* the window offers a button instead */ } }
+    }, true);
     document.addEventListener('keydown', (e) => {
       const typing = /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSwitcher(); }

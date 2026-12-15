@@ -773,6 +773,7 @@
     const onResize = PW.debounce(() => { if (model) frames.forEach(fit); }, 120);
     window.addEventListener('resize', onResize);
     api.unmount = () => { unguard(); window.removeEventListener('resize', onResize); };
+    api.isDirty = () => !!(model && model.dirty && !viewOnly); api.fileName = () => (model ? model.name || 'New presentation' : '');
     return api;
   }
 
@@ -837,7 +838,7 @@
     PW.define(id, {
       mountWait: 800,
       mount(root) {
-        const p = ready().then(() => mountEditor(root, readOnly));
+        const p = ready().then(() => { const w = !readOnly && root.classList && root.classList.contains('tool-root') ? K.appWindow(root, { id }) : null; const a = mountEditor(root, readOnly); if (w) w.bind(a); return a; });
         return { load: async (f, s) => (await p).load(f, s), ready: p, destroy: () => p.then((a) => a.unmount && a.unmount()) };
       },
       readPptx: (b) => ready().then(() => readPptx(b)), writePptx, samplePptx: () => ready().then(samplePptx),
