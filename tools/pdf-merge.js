@@ -270,11 +270,11 @@
       el.textContent = p.bad.length ? 'Not understood or not in this file: ' + p.bad.join(', ') : (p.pages && !p.pages.length ? 'No pages picked.' : '');
     }
 
-    async function paintInfo() {
+    async function paintInfo(keepNext) {
       if (!info) return;
       let total = 0;
       for (const r of rows) { const p = await pagesOf(r); total += p.pages ? p.pages.length : r.count; }
-      if (nextEl) nextEl.hidden = true;
+      if (nextEl && !keepNext) nextEl.hidden = true;
       info.textContent = rows.length < 2 ? 'Add one more file to merge.' : K.plural(rows.length, 'file') + ', ' + K.plural(total, 'page') + ' in ' + fileName() + '.';
       dlBtn.disabled = busy || !rows.length;
     }
@@ -300,7 +300,7 @@
         PW.clear(nextEl).append(h('span', { class: 'pm-meta' }, 'Next, with this PDF:'), go('pdf-compress', 'Compress', 'file-down'), go('pdf-page-numbers', 'Add page numbers', 'list-ordered'), go('pdf-organize', 'Organize pages', 'layout-grid'));
         nextEl.hidden = false;
         return { blob, name };
-      } catch (e) { progress.done(); PW.toast(e.message || String(e), 'error'); return null; } finally { busy = false; paintInfo(); }
+      } catch (e) { progress.done(); PW.toast(e.message || String(e), 'error'); return null; } finally { busy = false; paintInfo(true); }
     }
 
     return { load: sh.load, opts: o, shell: sh, get rows() { return rows; }, render, move, remove, turn, download };
