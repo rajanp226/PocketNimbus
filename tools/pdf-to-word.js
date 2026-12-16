@@ -919,13 +919,16 @@
         const panel = PW.ui.panel([
           { type: 'section', label: 'Conversion' },
           { type: 'seg', key: 'mode', label: 'Make', options: [['edit', 'Editable text'], ['exact', 'Exact look']] },
-          { type: 'note', text: (st) => (st.mode === 'edit' ? 'Text you can edit, with headings, fonts, colours, lists, tables and pictures. Lines may wrap a little differently than in the PDF.' : 'Every page goes in as a picture, so it looks exactly like the PDF, but the text cannot be edited.') },
-          { type: 'section', label: 'Keep' },
-          { type: 'toggle', key: 'pictures', label: 'Pictures, charts and drawings' },
-          { type: 'toggle', key: 'tables', label: 'Tables as Word tables' },
-          { type: 'toggle', key: 'pageBreaks', label: 'Start each PDF page on a new page' },
-          { type: 'seg', key: 'edges', label: 'Headers and footers', options: [['word', 'As header'], ['text', 'In text'], ['drop', 'Leave out']] },
-          { type: 'note', text: (st) => (st.edges === 'word' ? 'Lines that repeat at the top and bottom of the pages become a real Word header and footer, with live page numbers.' : st.edges === 'text' ? 'Repeating lines stay where they are on each page, as normal text.' : 'Repeating lines and page numbers are left out.') },
+          { type: 'note', when: (st) => st.mode === 'edit', text: 'Text you can edit, with headings, fonts, colours, lists, tables and pictures. Lines may wrap a little differently than in the PDF.' },
+          { type: 'note', when: (st) => st.mode === 'exact', text: 'Every page goes in as a picture, so it looks exactly like the PDF, but the text cannot be edited.' },
+          { type: 'section', label: 'Keep', when: (st) => st.mode === 'edit' },
+          { type: 'toggle', key: 'pictures', label: 'Pictures, charts and drawings', when: (st) => st.mode === 'edit' },
+          { type: 'toggle', key: 'tables', label: 'Tables as Word tables', when: (st) => st.mode === 'edit' },
+          { type: 'toggle', key: 'pageBreaks', label: 'Start each PDF page on a new page', when: (st) => st.mode === 'edit' },
+          { type: 'seg', key: 'edges', label: 'Headers and footers', options: [['word', 'As header'], ['text', 'In text'], ['drop', 'Leave out']], when: (st) => st.mode === 'edit' },
+          { type: 'note', when: (st) => st.mode === 'edit' && st.edges === 'word', text: 'Lines that repeat at the top and bottom of the pages become a real Word header and footer, with live page numbers.' },
+          { type: 'note', when: (st) => st.mode === 'edit' && st.edges === 'text', text: 'Repeating lines stay where they are on each page, as normal text.' },
+          { type: 'note', when: (st) => st.mode === 'edit' && st.edges === 'drop', text: 'Repeating lines and page numbers are left out.' },
         ], o, () => { save(); schedule(true); });
         s.panelBody.appendChild(panel);
         info = h('div', { class: 'pk-result' });
