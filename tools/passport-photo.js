@@ -201,7 +201,8 @@
       const photo = drawPhoto(full.canvas, o, W, H);
       const plan = o.layout === 'single' ? null : sheetPlan(s, o);
       const out = plan ? drawSheet(photo, s, plan, dpi, o.cut) : photo;
-      const ex = ctx.ex || {}, fmt = ex.format;
+      // in the real export (ctx.api is set) the file is made here, so the DPI can be written into it
+      const ex = ctx.ex || {}, fmt = ctx.api ? ex.format : null;
       if (fmt === 'pdf') return makePdf(out, plan ? plan.pw : s.w, plan ? plan.ph : s.h, (ex.quality || 95) / 100);
       if (fmt === 'jpeg' || fmt === 'png') {
         return PW.encode(out, fmt, { quality: (ex.quality || 95) / 100 }).then(async (b) => new Blob([withDpi(new Uint8Array(await b.arrayBuffer()), fmt, dpi)], { type: b.type }));
@@ -216,7 +217,7 @@
     },
     selfTest(t) {
       const PW = t.PW, s = t.small('portrait.jpg', 600);
-      const run = (x, ex) => PW.runProcess(this, s, Object.assign({}, this.defaults, x), { scale: 1, final: true, ex: ex || { format: 'canvas' } });
+      const run = (x, ex) => PW.runProcess(this, s, Object.assign({}, this.defaults, x), { scale: 1, final: true, ex: ex || { format: 'canvas' }, api: {} });
       return (async () => {
         const us = await run({});
         const eu = await run({ size: 'eu', dpi: 600 });
