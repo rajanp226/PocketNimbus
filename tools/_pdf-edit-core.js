@@ -6,7 +6,8 @@
  * The user's extra page turns are applied after drawing, so objects turn with their page.
  *
  * model = {
- *   pages: [{ key, src: index in the source PDF or null for a blank page, rot: extra turn 0/90/180/270, w, h (blank only) }],
+ *   pages: [{ key, src: index in the source PDF or null for a blank page, rot: extra turn 0/90/180/270, w, h (blank only),
+ *             crop: { x, y, w, h } the part of the page to keep, in visual points (optional) }],
  *   objs: [{ id, page: key, type, ... }],              see draw* below for each type
  *   fields: { name: value },                            fills for fields already in the PDF
  *   fieldEdits: { name: { rename, required, readOnly, remove } },
@@ -322,7 +323,7 @@
     opts = opts || {};
     findRef.cache = null;
     const doc = await L.PDFDocument.load(srcBytes, { updateMetadata: false });
-    const report = { warnings: [], fields: 0, objects: 0 };
+    const report = { warnings: [], fields: 0, objects: 0, redact: [] };
     const ctx = doc.context, N = (s) => L.PDFName.of(s);
     const srcCount = doc.getPageCount();
 
@@ -374,6 +375,8 @@
     }
     for (let i = doc.getPageCount() - 1; i >= 0; i--) doc.removePage(i);
     finalPages.forEach((p) => doc.addPage(p));
+    // a page left out keeps nothing: a bookmark may still point at it, but its words and pictures go
+    orig.forEach((p, idx) => { if (!used.has(idx)) ['Contents', 'Resources', 'Annots', 'Thumb', 'PieceInfo'].forEach((k) => p.node.delete(N(k))); });
     // fields whose boxes were all on removed pages are dropped
     if (form && used.size < srcCount) {
       const present = new Set();
@@ -404,7 +407,10 @@
       const entry = model.pages[i], page = pageList[i], f = E.frame(page);
       const objs = byPage.get(entry.key) || [];
       if (model.delImages && model.delImages[entry.key]) E.removeImages(L, page, model.delImages[entry.key]);
-      const content = objs.filter((o) => CONTENT.has(o.type));
+      // boxes that black out are drawn last, so nothing added sits on top of them
+      const content = objs.filter((o) => CONTENT.has(o.type)).sort((a, b) => (a.type === 'redact') - (b.type === 'redact'));
+      const reds = content.filter((o) => o.type === 'redact' && o.w > 0 && o.h > 0);
+      if (reds.length) report.redact.push({ index: i, rects: reds.map((o) => E.pageRect(f, o.x, o.y, o.w, o.h)) });
       if (content.length) {
         const m = E.matrix(f);
         page.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(...m));
@@ -427,7 +433,17 @@
       }
     }
 
-    // 6. page turns, attachments, info
+    // 6. crops, page turns, attachments, info
+    model.pages.forEach((entry, i) => {
+      const c = entry.crop; if (!c || !(c.w > 1) || !(c.h > 1)) return;
+      const p = pageList[i], f = E.frame(p);
+      const x = PW_clamp(c.x, 0, f.vw), y = PW_clamp(c.y, 0, f.vh), w = Math.min(c.w, f.vw - x), hh = Math.min(c.h, f.vh - y);
+      if (!(w > 1) || !(hh > 1)) return;
+      const r = E.pageRect(f, x, y, w, hh);
+      p.setCropBox(r[0], r[1], r[2] - r[0], r[3] - r[1]);
+      // a smaller trim or art box would cut the page again in some viewers
+      ['TrimBox', 'ArtBox', 'BleedBox'].forEach((k) => p.node.delete(N(k)));
+    });
     model.pages.forEach((entry, i) => { if (entry.rot) { const p = pageList[i]; p.setRotation(L.degrees(norm(norm(p.getRotation().angle) + entry.rot))); } });
     for (const at of model.attachments || []) {
       const a = assets[at.asset]; if (!a) continue;
@@ -437,6 +453,8 @@
     doc.setModificationDate(opts.now || new Date());
     doc.setProducer('PocketNimbus PDF Editor (pdf-lib)');
 
+    // leave out what nothing points to any more (deleted pages, removed pictures), so it is not hidden in the file
+    try { await doc.flush(); report.dropped = E.gc(L, doc); } catch (e) { report.dropped = 0; }
     let bytes;
     try { bytes = await doc.save({ updateFieldAppearances: true }); }
     catch (e) {
@@ -448,7 +466,7 @@
     return { bytes, report };
   };
 
-  const CONTENT = new Set(['text', 'image', 'rect', 'ellipse', 'line', 'arrow', 'whiteout', 'stamp', 'mark']);
+  const CONTENT = new Set(['text', 'image', 'rect', 'ellipse', 'line', 'arrow', 'whiteout', 'stamp', 'mark', 'redact']);
   const ANNOT = new Set(['highlight', 'underline', 'strike', 'ink', 'note', 'link']);
   E.CONTENT = CONTENT; E.ANNOT = ANNOT;
 
@@ -497,6 +515,10 @@
       const lines = E.wrap(fo, size, o.text || '', o.w > 0 ? o.w : 0);
       const base0 = o.base != null ? o.base : o.y + size * (E.BASELINE[o.font] || E.BASELINE.helv);
       const boxW = o.w > 0 ? o.w : Math.max(...lines.map((ln) => fo.widthOfTextAtSize(E.safe(fo, ln), size)), 0);
+      if (!o.cover && (o.boxFill || o.boxStroke)) { // a frame or a coloured box around added text
+        const b = E.textBox(o, lines.length, boxW), lw = o.boxStroke ? (o.boxLw || 1) : 0;
+        page.drawRectangle({ x: b.x + lw / 2, y: H - b.y - b.h + lw / 2, width: b.w - lw, height: b.h - lw, color: col(o.boxFill), borderColor: col(o.boxStroke), borderWidth: lw, opacity: op, borderOpacity: op });
+      }
       lines.forEach((ln, i) => {
         const t = E.safe(fo, ln); if (!t) return;
         const tw = fo.widthOfTextAtSize(t, size);
@@ -507,6 +529,8 @@
     } else if (o.type === 'image') {
       const img = await image(o.asset);
       page.drawImage(img, { x: o.x, y: H - o.y - o.h, width: o.w, height: o.h, opacity: op });
+    } else if (o.type === 'redact') {
+      page.drawRectangle({ x: o.x, y: H - o.y - o.h, width: o.w, height: o.h, color: col(o.fill || '#000000') });
     } else if (o.type === 'whiteout') {
       page.drawRectangle({ x: o.x, y: H - o.y - o.h, width: o.w, height: o.h, color: col(o.fill || '#ffffff') });
     } else if (o.type === 'rect') {
@@ -700,6 +724,78 @@
     if (o.required) fld.enableRequired();
     if (o.readOnly) fld.enableReadOnly();
   }
+
+  /** The frame around added text, in visual points: the text box plus a small margin. */
+  E.BOX_PAD = 4;
+  E.textBox = (o, nLines, boxW) => {
+    const size = o.size || 12, pad = E.BOX_PAD;
+    return { x: o.x - pad, y: o.y - pad, w: boxW + pad * 2, h: Math.max(1, nLines) * size * (o.lh || E.LINE) + pad * 2 };
+  };
+
+  /** Delete every object that the document no longer points to. Returns how many went. */
+  E.gc = (L, doc) => {
+    const ctx = doc.context, seen = new Set(), stack = [];
+    const push = (v) => { if (v) stack.push(v); };
+    const t = ctx.trailerInfo || {};
+    push(t.Root); push(t.Info); push(t.Encrypt);
+    while (stack.length) {
+      let v = stack.pop();
+      if (v instanceof L.PDFRef) { const k = v.objectNumber + ' ' + v.generationNumber; if (seen.has(k)) continue; seen.add(k); v = ctx.lookup(v); if (!v) continue; }
+      if (v instanceof L.PDFDict) { for (const [, x] of v.entries()) push(x); }
+      else if (v instanceof L.PDFArray) { for (const x of v.asArray()) push(x); }
+      else if (v && v.dict instanceof L.PDFDict) { for (const [, x] of v.dict.entries()) push(x); }
+    }
+    let n = 0;
+    for (const [ref] of ctx.enumerateIndirectObjects()) if (!seen.has(ref.objectNumber + ' ' + ref.generationNumber)) { ctx.delete(ref); n++; }
+    return n;
+  };
+
+  const overlaps = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  /**
+   * Black out for good: each listed page becomes one picture (drawn with its boxes already black), so the text,
+   * pictures and drawings under a box are gone, not hidden. Links, comments and form fields that touch a box go too.
+   * items: [{ index, rects: [[x1 y1 x2 y2] page space], image: { bytes, mime } (the page as shown) }]
+   */
+  E.applyRedactions = async (L, bytes, items) => {
+    const doc = await L.PDFDocument.load(bytes, { updateMetadata: false });
+    const ctx = doc.context, N = (s) => L.PDFName.of(s), pages = doc.getPages(), report = { pages: 0, removed: 0 };
+    let form = null; try { form = doc.getForm(); } catch (e) { form = null; }
+    for (const it of items) {
+      const page = pages[it.index]; if (!page) continue;
+      const a = it.image, isPng = a.mime === 'image/png' || (a.bytes[0] === 0x89 && a.bytes[1] === 0x50);
+      const img = isPng ? await doc.embedPng(a.bytes) : await doc.embedJpg(a.bytes);
+      const f = E.frame(page), m = E.matrix(f);
+      const ops = 'q ' + m.map(num).join(' ') + ' cm ' + num(f.vw) + ' 0 0 ' + num(f.vh) + ' 0 0 cm /RdPage Do Q';
+      page.node.set(N('Contents'), ctx.register(ctx.flateStream(ops)));
+      page.node.set(N('Resources'), ctx.obj({ XObject: { RdPage: img.ref } }));
+      ['Thumb', 'PieceInfo', 'Group', 'StructParents', 'Metadata'].forEach((k) => page.node.delete(N(k)));
+      // notes, links and fields that touch a box
+      const annots = page.node.Annots && page.node.Annots();
+      if (annots) {
+        const fieldsHit = new Set();
+        for (let i = annots.size() - 1; i >= 0; i--) {
+          const d = ctx.lookup(annots.get(i));
+          if (!(d instanceof L.PDFDict)) continue;
+          const r = d.lookup(N('Rect'));
+          if (!(r instanceof L.PDFArray) || r.size() < 4) continue;
+          const v = r.asArray().map((x) => (x.asNumber ? x.asNumber() : 0)), box = [Math.min(v[0], v[2]), Math.min(v[1], v[3]), Math.max(v[0], v[2]), Math.max(v[1], v[3])];
+          if (!it.rects.some((rc) => overlaps(rc, box))) continue;
+          if (String(d.lookup(N('Subtype'))) === '/Widget') fieldsHit.add(d); else { annots.remove(i); report.removed++; }
+        }
+        if (fieldsHit.size && form) {
+          for (const fld of safeCall(() => form.getFields()) || []) {
+            const ws = safeCall(() => fld.acroField.getWidgets()) || [];
+            if (ws.some((w) => fieldsHit.has(w.dict))) { removeField(L, doc, fld, true); report.removed++; }
+          }
+        }
+        for (let i = annots.size() - 1; i >= 0; i--) { const d = ctx.lookup(annots.get(i)); if (fieldsHit.has(d)) annots.remove(i); }
+      }
+      report.pages++;
+    }
+    await doc.flush();
+    report.dropped = E.gc(L, doc);
+    return { bytes: await doc.save({ updateFieldAppearances: false }), report };
+  };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = E;
   if (root && root.PW) root.PW.pdfEdit = E;

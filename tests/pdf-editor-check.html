@@ -55,7 +55,7 @@
 
     // every tool and menu opens without errors
     await tryOk('every tool can be picked', async () => {
-      const tools = ['text', 'edittext', 'link', 'f-text', 'f-multiline', 'f-checkbox', 'f-radio', 'f-dropdown', 'f-list', 'f-signature', 'delimage', 'whiteout', 'highlight', 'strike', 'underline', 'ink', 'note', 'mark', 'rect', 'ellipse', 'line', 'arrow', 'select'];
+      const tools = ['text', 'edittext', 'link', 'f-text', 'f-multiline', 'f-checkbox', 'f-radio', 'f-dropdown', 'f-list', 'f-signature', 'delimage', 'whiteout', 'highlight', 'strike', 'underline', 'ink', 'note', 'mark', 'rect', 'ellipse', 'line', 'arrow', 'select', 'redact', 'crop', 'eraser'];
       const bad = []; for (const t of tools) { ed.setTool(t); await wait(20); if (S.tool !== t || (t !== 'select' && !document.querySelector('.pe-opts').children.length)) bad.push(t); }
       return [!bad.length, bad.length ? 'no options for ' + bad.join(', ') : tools.length + ' tools'];
     });
@@ -273,6 +273,17 @@
       ok('a real drag with a shape tool draws it', t3.top === q0.hit && t3.added === 1 && t3.last.w > 80, (t3.top && t3.top.className) + ' / ' + JSON.stringify(t3.last));
       const t4 = await gesture('highlight', [60, 118], [300, 122]);
       ok('a real drag with Highlight marks text', t4.top === q0.hit && t4.added === 1 && t4.last.type === 'highlight', (t4.top && t4.top.className) + ' / ' + JSON.stringify(t4.last).slice(0, 120));
+      const t5 = await gesture('redact', [300, 600], [420, 640]);
+      ok('a real drag with Redact makes a black-out box', t5.top === q0.hit && t5.added === 1 && t5.last.type === 'redact', (t5.top && t5.top.className) + ' / ' + JSON.stringify(t5.last));
+      await gesture('ink', [100, 680], [250, 700]);
+      const inkN = D.objs.filter((o) => o.type === 'ink').length;
+      const t6 = await gesture('eraser', [150, 670], [180, 710]);
+      ok('a real drag with the Eraser rubs out a freehand line', inkN === 1 && D.objs.filter((o) => o.type === 'ink').length === 0, inkN + ' / ' + D.objs.filter((o) => o.type === 'ink').length);
+      const t7 = await gesture('crop', [50, 50], [400, 300]);
+      ok('a real drag with Crop shows the box to keep', !!D.cropDraft && !!q0.objsEl.querySelector('.pe-cropdraft') && Array.from(document.querySelectorAll('.pe-opts button')).some((b) => /Crop this page/.test(b.textContent)), JSON.stringify(D.cropDraft));
+      Array.from(document.querySelectorAll('.pe-opts button')).find((b) => /Crop this page/.test(b.textContent)).click(); await wait(100);
+      ok('Crop this page sets the crop', D.pages[0].crop && Math.abs(D.pages[0].crop.w - 350) < 3, JSON.stringify(D.pages[0].crop));
+      ed.undo(); ok('undo takes the crop off', !D.pages[0].crop);
       const runEl = q0.runs.querySelectorAll('.pe-run')[1];
       ed.setTool('edittext'); await wait(60);
       const rr = (q0.runs.querySelectorAll('.pe-run')[1] || runEl).getBoundingClientRect(), cx = rr.left + rr.width / 2, cy = rr.top + rr.height / 2;
@@ -283,6 +294,98 @@
       const nb = q0.forms.querySelector('[data-field="Full name"]').getBoundingClientRect();
       ok('form boxes still take clicks', document.elementFromPoint(nb.left + nb.width / 2, nb.top + nb.height / 2) === q0.forms.querySelector('[data-field="Full name"]'));
       ed.close();
+    }
+
+    /* ============ Session E: black out, crop, add pages, eraser, order, framed text ============ */
+    ed = await open(sample);
+    {
+      const X = ed.S, e0 = ed.pvOf('p0'), e1 = ed.pvOf('p1');
+      // the Pages menu has the new choices
+      const pb = Array.from(document.querySelectorAll('.pe-tools .pe-ib')).find((b) => b.dataset.group === 'Pages'); pb.click(); await wait(30);
+      const pm = Array.from(document.querySelectorAll('.pe-menu button')).map((b) => b.textContent); document.body.click(); document.querySelectorAll('.pe-menu').forEach((m) => m.remove());
+      ok('Pages menu: blank before or after, pages from files, crop', ['Add a blank page before this one', 'Add a blank page after this one', 'Add pages from a PDF or pictures…', 'Crop pages'].every((t) => pm.includes(t)), pm.join(' | '));
+      const rb = Array.from(document.querySelectorAll('.pe-tools .pe-ib')).find((b) => b.dataset.group === 'Redact'); rb.click(); await wait(30);
+      const rm = Array.from(document.querySelectorAll('.pe-menu button')).map((b) => b.textContent); document.querySelectorAll('.pe-menu').forEach((m) => m.remove());
+      ok('Redact menu: an area, or every match of a word', rm.length === 2, rm.join(' | '));
+      // blank pages before and after page 2
+      ed.insertBlank(1); ed.insertBlank(3);
+      ok('blank pages land before and after page 2', X.pages.map((p) => p.src === null ? 'b' : p.src).join() === '0,b,1,b', X.pages.map((p) => p.src).join());
+      ed.delPage(X.pages[3].key); ed.delPage(X.pages[1].key);
+      // pages from another PDF, a PNG and a 2-page TIFF, after page 1
+      const xd = await L.PDFDocument.create(), xf = await xd.embedFont(L.StandardFonts.Helvetica);
+      for (const t of ['Inserted page one', 'Inserted page two']) xd.addPage([400, 300]).drawText(t, { x: 30, y: 200, size: 20, font: xf });
+      const xfile = new File([await xd.save()], 'extra.pdf', { type: 'application/pdf' });
+      const pc = PW.createCanvas(300, 200), pcx = pc.getContext('2d'); pcx.fillStyle = '#c00000'; pcx.fillRect(0, 0, 300, 200);
+      const png = new File([await PW.encode(pc, 'png')], 'red.png', { type: 'image/png' });
+      if (!PW.tiffKit) await PW.loadScript('tools/_tiff-kit.js');
+      const t1 = PW.createCanvas(200, 300), t2 = PW.createCanvas(200, 300); t1.getContext('2d').fillStyle = '#0000c0'; t1.getContext('2d').fillRect(0, 0, 200, 300); t2.getContext('2d').fillStyle = '#00a000'; t2.getContext('2d').fillRect(0, 0, 200, 300);
+      const tif = new File([await PW.tiffKit.encode([t1, t2])], 'two.tif', { type: 'image/tiff' });
+      const nAdded = await ed.insertFiles([xfile, png, tif], 1);
+      ok('adds 2 PDF pages, 1 picture page and 2 TIFF pages after page 1', nAdded === 5 && X.pages.length === 7 && X.pages[1].src === 2 && X.pages[2].src === 3 && X.pages[3].src === null && X.pages[4].src === null && X.pages[6].src === 1, X.pages.map((p) => p.src).join());
+      const pngObj = X.objs.find((o) => o.page === X.pages[3].key && o.type === 'image');
+      ok('a wide picture gets a wide page and fills it', pngObj && X.pages[3].w > X.pages[3].h && Math.abs(pngObj.w - X.pages[3].w) < 0.5, JSON.stringify(X.pages[3]) + ' ' + JSON.stringify(pngObj && { w: pngObj.w, h: pngObj.h }));
+      const runsIns = await ed.runsFor(2);
+      ok('the text of an added PDF page can be changed like the rest', runsIns.some((r) => /Inserted page one/.test(r.text)), runsIns.map((r) => r.text).join(' | '));
+      // crop the first page to its top half
+      ed.setCrop(['p0'], { x: 20, y: 20, w: 555, h: 400 });
+      ok('a crop shows on the page', /inset/.test(e0.page.style.clipPath) && X.pages[0].crop.h === 400, e0.page.style.clipPath);
+      ed.paintThumbs();
+      // black out: a drawn box and every "$40"
+      const drag = (pv, t, r) => ed.finishGesture(pv, { t, start: { x: r.x, y: r.y }, cur: { x: r.x + r.w, y: r.y + r.h }, pts: [] }, r, false);
+      ed.setTool('redact'); const red = await drag(e0, 'redact', { x: 40, y: 80, w: 300, h: 22 });
+      ok('Redact draws a black box', red && red.type === 'redact' && red.fill === '#000000' && e0.objsEl.querySelector('.pe-redact'), JSON.stringify(red));
+      ed.setTool('select');
+      X.find.q = '$40'; await ed.findAll(); const nRed = ed.redactHits(X.find.hits);
+      const hitBox = X.objs.filter((o) => o.type === 'redact').pop();
+      ok('Black out all matches boxes just the word', nRed === 1 && hitBox.w < 40 && hitBox.w > 12, JSON.stringify(hitBox));
+      X.find.q = ''; await ed.findAll();
+      // eraser
+      ed.change(() => X.objs.push({ id: 'ink2', page: 'p1', type: 'ink', strokes: [[60, 300, 200, 300], [60, 400, 200, 400]], color: '#000000', lw: 3 }));
+      ed.setTool('eraser'); const er1 = ed.eraseAt(e1, { x: 130, y: 302 });
+      ok('eraser rubs out one line of a drawing', er1 === 1 && ed.objById('ink2').strokes.length === 1, JSON.stringify(ed.objById('ink2')));
+      ed.eraseAt(e1, { x: 130, y: 399 });
+      ok('rubbing out the last line removes the drawing', !ed.objById('ink2'));
+      ed.setTool('select');
+      // bring to front, send to back
+      ed.change(() => { X.objs.push({ id: 'ra', page: 'p1', type: 'rect', x: 300, y: 300, w: 80, h: 80, stroke: '#000000', fill: '#ff0000', lw: 1 }); X.objs.push({ id: 'rb', page: 'p1', type: 'rect', x: 330, y: 330, w: 80, h: 80, stroke: '#000000', fill: '#0000ff', lw: 1 }); });
+      ed.setOrder('ra', 'front'); const fr = X.objs.indexOf(ed.objById('ra')) > X.objs.indexOf(ed.objById('rb'));
+      ed.setOrder('ra', 'back'); const bk = X.objs.indexOf(ed.objById('ra')) < X.objs.indexOf(ed.objById('rb'));
+      ed.setOrder('ra', 'front');
+      ok('bring to front and send to back change the order', fr && bk);
+      ed.select('ra'); const ob = Array.from(document.querySelectorAll('.pe-opts button')).map((b) => b.title);
+      ok('a selected item shows front and back buttons', ob.includes('Bring to front') && ob.includes('Send to back'), ob.join(', '));
+      // framed text
+      ed.change(() => X.objs.push({ id: 'fr1', page: 'p1', type: 'text', x: 60, y: 500, w: 0, text: 'Framed words', font: 'helv', size: 16, color: '#000000', boxStroke: '#c00000', boxLw: 3, boxFill: '#fff3bf' }));
+      const frEl = e1.objsEl.querySelector('[data-id="fr1"]');
+      ok('framed text shows its frame on screen', frEl && frEl.classList.contains('boxed') && getComputedStyle(frEl, '::after').borderTopWidth !== '0px', frEl && frEl.className + ' ' + getComputedStyle(frEl, '::after').borderTopWidth);
+      ed.select(null); ed.select('fr1'); const fsel = document.querySelector('.pe-opts select[title="Frame"]');
+      ok('text options offer a frame', fsel && fsel.value === 'both', fsel && fsel.value);
+      // save: two passes
+      const Eout = await ed.build();
+      ed.close();
+      ok('saves with black-out, crop and new pages', Eout.bytes && Eout.report.redact.length === 1 && Eout.report.redacted && Eout.report.redacted.pages === 1, JSON.stringify(Eout.report).slice(0, 300));
+      const docE = await L.PDFDocument.load(Eout.bytes), tE = await textOf(Eout.bytes);
+      ok('saved PDF has 7 pages', docE.getPageCount() === 7, docE.getPageCount());
+      ok('blacked-out page has no words left to pick', !tE[0].trim(), JSON.stringify(tE[0].slice(0, 120)));
+      ok('pages without boxes keep their words', /Centre rules/.test(tE[6]) && /Inserted page one/.test(tE[1]) && /Inserted page two/.test(tE[2]), tE.map((t) => t.slice(0, 20)).join(' | '));
+      const cbE = docE.getPage(0).getCropBox();
+      ok('first page is cropped to the chosen part', Math.abs(cbE.width - 555) < 0.5 && Math.abs(cbE.height - 400) < 0.5 && Math.abs(cbE.y - (841.89 - 420)) < 0.5, JSON.stringify(cbE));
+      const fE = docE.getForm().getFields().map((f) => f.getName());
+      ok('form fields away from the boxes are kept', fE.includes('Full name') && fE.includes('Email'), fE.join(', '));
+      const dE = await kit.openPdf(Eout.bytes), anE = await (await dE.getPage(1)).getAnnotations(); dE.destroy();
+      ok('the link away from the boxes is kept', anE.some((a) => /timetable/.test(a.url || '')), anE.map((a) => a.subtype + ':' + (a.url || '')).join(', '));
+      const pxE = await pixels(Eout.bytes, 1);
+      // page 1 is cropped by 20 pt on the left and top: the drawn box at (40, 80) is at (20, 60) on the saved page
+      ok('the drawn box is black on the saved page', darkIn(pxE, 30, 65, 300, 75) > 2000, darkIn(pxE, 30, 65, 300, 75));
+      const pxP = await pixels(Eout.bytes, 4), redPx = pxP(100, 50);
+      ok('the picture page shows the picture', redPx[0] > 150 && redPx[1] < 60, redPx.join(','));
+      const pxT = await pixels(Eout.bytes, 6), grn = pxT(100, 200);
+      ok('the second TIFF page is its own page', grn[1] > 120 && grn[0] < 60 && grn[2] < 60, grn.join(','));
+      const px7 = await pixels(Eout.bytes, 7), front = px7(370, 370);
+      const countIn = (px, x0, y0, x1, y1, f) => { let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (f(px(x, y))) n++; return n; };
+      const nFrame = countIn(px7, 50, 490, 200, 530, (p) => p[0] > 150 && p[1] < 60 && p[2] < 60), nFill = countIn(px7, 50, 490, 200, 530, (p) => p[0] > 235 && p[1] > 225 && p[2] > 150 && p[2] < 215);
+      ok('framed text has its frame and box colour', nFrame > 150 && nFill > 600, nFrame + ' frame pixels / ' + nFill + ' box pixels');
+      ok('the item brought to the front covers the other', front[0] > 200 && front[2] < 60, front.join(','));
     }
 
     /* ============ Odd inputs ============ */
