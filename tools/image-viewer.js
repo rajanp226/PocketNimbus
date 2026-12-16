@@ -442,7 +442,9 @@
       const at = api.wheel(300, 200, -240);
       const before = toImage(v0, vs.w, vs.h, 1600, 1067, at.x, at.y); before.zoomSeen = v0.zoom.toFixed(3);
       const v1 = api.view, after = toImage(v1, vs.w, vs.h, 1600, 1067, at.x, at.y);
-      out.push({ name: 'fit, then wheel zoom anchored at the pointer', ok: fitOk && v1.zoom > fz && api.mode === null && Math.abs(after.x - before.x) < 1e-6 && Math.abs(after.y - before.y) < 1e-6, info: 'fit ' + fz.toFixed(3) + (fitOk ? '' : ' (view had ' + api.mode + ' ' + before.zoomSeen + ')') + ' -> ' + v1.zoom.toFixed(3) + ', drift ' + Math.hypot(after.x - before.x, after.y - before.y).toExponential(1) });
+      // how far, in screen pixels, the image point under the pointer moved (a browser may round the pointer to whole pixels)
+      const drift = Math.hypot(after.x - before.x, after.y - before.y) * v1.zoom;
+      out.push({ name: 'fit, then wheel zoom anchored at the pointer', ok: fitOk && v1.zoom > fz && api.mode === null && drift < 0.5, info: 'fit ' + fz.toFixed(3) + (fitOk ? '' : ' (view had ' + api.mode + ' ' + before.zoomSeen + ')') + ' -> ' + v1.zoom.toFixed(3) + ', pointer drift ' + drift.toFixed(3) + ' px' });
 
       // keyboard
       const kd = (key, shiftKey) => host.querySelector('.iv-view').dispatchEvent(new t.window.KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }));
