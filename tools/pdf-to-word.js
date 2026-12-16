@@ -924,7 +924,7 @@
           { type: 'toggle', key: 'pictures', label: 'Pictures, charts and drawings' },
           { type: 'toggle', key: 'tables', label: 'Tables as Word tables' },
           { type: 'toggle', key: 'pageBreaks', label: 'Start each PDF page on a new page' },
-          { type: 'seg', key: 'edges', label: 'Headers and footers', options: [['word', 'As Word header'], ['text', 'In the text'], ['drop', 'Leave out']] },
+          { type: 'seg', key: 'edges', label: 'Headers and footers', options: [['word', 'As header'], ['text', 'In text'], ['drop', 'Leave out']] },
           { type: 'note', text: (st) => (st.edges === 'word' ? 'Lines that repeat at the top and bottom of the pages become a real Word header and footer, with live page numbers.' : st.edges === 'text' ? 'Repeating lines stay where they are on each page, as normal text.' : 'Repeating lines and page numbers are left out.') },
         ], o, () => { save(); schedule(true); });
         s.panelBody.appendChild(panel);
@@ -1087,7 +1087,8 @@
     text('Garden club newsletter', 72, 740, { size: 9, color: L.rgb(0.45, 0.45, 0.45) }); text('Spring', 512, 740, { size: 9, color: L.rgb(0.45, 0.45, 0.45) });
     text('Spring planting plan', 72, 700, { size: 24, font: B, color: blue });
     let y = 670;
-    text('This sample shows what turns into Word: ', 72, y); text('bold words', 72 + F.widthOfTextAtSize('This sample shows what turns into Word: ', 11), y, { font: B });
+    const lead = 'This sample shows what turns into an editable Word file when you convert it here: ';
+    text(lead, 72, y); text('bold words,', 72 + F.widthOfTextAtSize(lead, 11), y, { font: B });
     y -= 15; text('italic text', 72, y, { font: I }); text(', a red phrase', 72 + I.widthOfTextAtSize('italic text', 11), y, { color: red }); text(' and a link to https://example.com/garden.', 72 + I.widthOfTextAtSize('italic text', 11) + F.widthOfTextAtSize(', a red phrase', 11), y);
     y -= 32; text('What we will plant', 72, y, { size: 15, font: B, color: blue });
     ['Tomatoes in the south bed', 'Beans along the fence', 'Herbs near the kitchen door'].forEach((s) => { y -= 17; text('•', 80, y); text(s, 94, y); });

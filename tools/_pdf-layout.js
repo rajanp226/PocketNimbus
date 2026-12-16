@@ -420,7 +420,7 @@
           seg = { runs: [r], x: r.x, right: r.x + r.w };
           row.segs.push(seg);
         } else {
-          if (gap > r.size * 0.16 && !/\s$/.test(prev.text) && !/^\s/.test(r.text)) r.space = true;
+          if ((gap > r.size * 0.16 || (gap > r.size * 0.08 && /[,.;:!?)\]]$/.test(prev.text) && /^[\p{L}\p{N}(]/u.test(r.text))) && !/\s$/.test(prev.text) && !/^\s/.test(r.text)) r.space = true;
           seg.runs.push(r); seg.right = Math.max(seg.right, r.x + r.w);
         }
       }
