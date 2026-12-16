@@ -91,7 +91,8 @@
       homeState.cat = id; homeState.q = ''; input.value = '';
       PW.$$('.cat-chip', chips).forEach((x) => x.classList.toggle('on', x.dataset.cat === id));
       draw(true);
-      const bar = PW.$('.cat-bar', m); if (bar && bar.scrollIntoView) bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const to = PW.$('.group-head', results) || PW.$('.cat-bar', m);
+      if (to && to.scrollIntoView) to.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     const popular = ['image-compress', 'remove-background', 'image-resize', 'pdf-merge', 'pdf-compress', 'pdf-to-jpg']
       .map(PW.toolMeta).filter(Boolean);
