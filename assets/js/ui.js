@@ -156,8 +156,10 @@
     zone.addEventListener('drop', (e) => {
       e.preventDefault(); depth = 0; zone.classList.remove('over');
       const files = Array.from(e.dataTransfer.files || []);
-      if (files.length) { zone.classList.add('got'); o.onFiles(o.multiple ? files : files.slice(0, 1)); }
+      if (files.length) zone.take(files);
     });
+    // also used when a file is dropped elsewhere on the page while this box is showing
+    zone.take = (files) => { zone.classList.add('got'); o.onFiles(o.multiple ? files : files.slice(0, 1)); };
     ui.onPaste(zone, (files) => o.onFiles(o.multiple ? files : files.slice(0, 1)));
     zone.open = () => input.click();
     // a file picked on the home page's "drop any file" card comes along here

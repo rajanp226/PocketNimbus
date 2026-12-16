@@ -653,4 +653,13 @@
   PW.REGISTRY = T.map(([id, name, cat, icon, blurb, keywords]) => ({ id, name, cat, icon, blurb, keywords }));
   PW.toolMeta = (id) => PW.REGISTRY.find((t) => t.id === id);
   PW.category = (id) => PW.CATEGORIES.find((c) => c.id === id);
+  // the four big groups the home page counts: every tool belongs to exactly one, by its own category
+  PW.GROUPS = [
+    { id: 'images', name: 'Image tools', label: 'for images', icon: 'images', tint: 'persimmon', cats: ['optimize', 'convert', 'edit', 'adjust', 'effects', 'compose', 'frames', 'web', 'cutout', 'text', 'privacy', 'generate'] },
+    { id: 'docs', name: 'PDF, TIFF and Office tools', label: 'for PDFs, TIFFs and Office files', icon: 'file-text', tint: 'plum', cats: ['pdf', 'tiff', 'office'] },
+    { id: 'media', name: 'Audio and video tools', label: 'for audio and video', icon: 'film', tint: 'sky', cats: ['media'] },
+    { id: 'everyday', name: 'Everyday tools', label: 'for text, data, code and more', icon: 'layout-grid', tint: 'pine', cats: ['writing', 'data', 'dev', 'design', 'business', 'social', 'security', 'files', 'utilities'] }
+  ];
+  PW.group = (id) => PW.GROUPS.find((g) => g.id === id);
+  PW.groupTools = (g) => PW.REGISTRY.filter((t) => g.cats.includes(t.cat));
 })(window.PW);

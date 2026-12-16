@@ -78,21 +78,28 @@
     const results = h('div', { class: 'home-results' });
     const chips = h('nav', { class: 'cat-chips', 'aria-label': 'Categories' });
 
-    const nPdf = PW.REGISTRY.filter((t) => t.cat === 'pdf').length, nOff = PW.REGISTRY.filter((t) => t.cat === 'office').length, nMedia = PW.REGISTRY.filter((t) => t.cat === 'media').length;
     const title = h('h1', { class: 'hero-title' }, 'Every file chore, ', h('em', null, 'handled'), ' in your browser.');
     const statNum = (n) => { const b = h('b', null, '0'); b.dataset.n = n; return b; };
+    // a count card that opens the list of the tools it counts
+    const statCard = (g, n, label, d) => {
+      const b = h('button', { type: 'button', class: 'nb-stat nb-in', style: { '--d': d + 'ms' }, 'aria-label': 'Show the ' + n + ' ' + (g ? 'tools ' + label : 'tools') },
+        statNum(n), h('span', null, label));
+      b.addEventListener('click', () => showGroup(g ? 'g:' + g.id : 'all'));
+      return b;
+    };
+    const showGroup = (id) => {
+      homeState.cat = id; homeState.q = ''; input.value = '';
+      PW.$$('.cat-chip', chips).forEach((x) => x.classList.toggle('on', x.dataset.cat === id));
+      draw(true);
+      const bar = PW.$('.cat-bar', m); if (bar && bar.scrollIntoView) bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
     const popular = ['image-compress', 'remove-background', 'image-resize', 'pdf-merge', 'pdf-compress', 'pdf-to-jpg']
       .map(PW.toolMeta).filter(Boolean);
     const tiles = h('div', { class: 'nb-tiles' }, PW.CATEGORIES.map((c, i) => {
       const n = PW.REGISTRY.filter((t) => inCat(t, c)).length;
       const b = h('button', { type: 'button', class: 'nb-tile nb-in tint-' + c.tint, style: { '--d': (i * 45) + 'ms' } },
         h('span', { class: 'ti' }, PW.icon(c.icon, 20)), h('b', null, c.name), h('small', null, n + (n === 1 ? ' tool' : ' tools')));
-      b.addEventListener('click', () => {
-        homeState.cat = c.id; homeState.q = ''; input.value = '';
-        PW.$$('.cat-chip', chips).forEach((x) => x.classList.toggle('on', x.dataset.cat === c.id));
-        draw(true);
-        const bar = PW.$('.cat-bar', m); if (bar && bar.scrollIntoView) bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+      b.addEventListener('click', () => showGroup(c.id));
       return b;
     }));
     const smart = PW.smartDrop ? PW.smartDrop.card() : null;
@@ -106,11 +113,9 @@
         smart ? smart.el : null,
         popular.length ? h('div', { class: 'nb-pop' }, h('span', null, 'Popular:'), popular.map((t) => h('a', { href: '#/t/' + t.id }, t.name))) : null,
         h('div', { class: 'nb-stats' },
-          h('div', { class: 'nb-stat nb-in' }, statNum(PW.REGISTRY.length), h('span', null, 'free tools')),
-          h('div', { class: 'nb-stat nb-in', style: { '--d': '80ms' } }, statNum(PW.REGISTRY.length - nPdf - nOff - nMedia), h('span', null, 'for images')),
-          h('div', { class: 'nb-stat nb-in', style: { '--d': '160ms' } }, statNum(nPdf + nOff), h('span', null, 'for PDFs and Office files')),
-          nMedia ? h('div', { class: 'nb-stat nb-in', style: { '--d': '240ms' } }, statNum(nMedia), h('span', null, 'for audio and video')) : null,
-          h('div', { class: 'nb-stat nb-in', style: { '--d': '320ms' } }, h('b', null, '0'), h('span', null, 'files uploaded')))),
+          statCard(null, PW.REGISTRY.length, 'free tools', 0),
+          PW.GROUPS.map((g, i) => statCard(g, PW.groupTools(g).length, g.label, (i + 1) * 80)),
+          h('div', { class: 'nb-stat nb-in', style: { '--d': ((PW.GROUPS.length + 1) * 80) + 'ms' } }, h('b', null, '0'), h('span', null, 'files uploaded')))),
       tiles);
 
     const cats = [{ id: 'all', short: 'All tools', icon: 'layout-grid' }].concat(PW.CATEGORIES);
@@ -135,11 +140,23 @@
       PW.clear(results);
       const q = homeState.q.trim();
       let list = app.search(q);
-      if (homeState.cat !== 'all') { const c = PW.category(homeState.cat); list = list.filter((t) => inCat(t, c)); }
+      const grp = /^g:/.test(homeState.cat) ? PW.group(homeState.cat.slice(2)) : null;
+      if (/^g:/.test(homeState.cat) && !grp) homeState.cat = 'all';
+      if (grp) list = list.filter((t) => grp.cats.includes(t.cat));
+      else if (homeState.cat !== 'all') { const c = PW.category(homeState.cat); list = list.filter((t) => inCat(t, c)); }
       count.textContent = q ? list.length + ' found' : '';
       if (!list.length) {
         results.appendChild(h('div', { class: 'empty' }, PW.icon('search-x', 28), h('p', null, 'No tool matches “' + q + '”.'),
           h('button', { class: 'btn btn-soft', type: 'button', onClick: () => { homeState.q = ''; input.value = ''; homeState.cat = 'all'; renderHome(); } }, 'Show all tools')));
+      } else if (grp && !q) {
+        // one of the big groups: a heading with its count and a way back, then each of its categories
+        results.appendChild(h('div', { class: 'group-head' },
+          h('h2', null, grp.name, ' ', h('span', { class: 'cat-count mono' }, list.length + ' tools')),
+          h('button', { type: 'button', class: 'btn btn-soft', onClick: () => showGroup('all') }, 'Show all tools')));
+        grp.cats.map(PW.category).filter(Boolean).forEach((c) => {
+          const sub = list.filter((t) => t.cat === c.id);
+          if (sub.length) results.appendChild(section(c.name, c.blurb, sub, c.icon, c.tint));
+        });
       } else if (q || homeState.cat !== 'all') {
         const c = PW.category(homeState.cat);
         results.appendChild(section(q ? 'Results' : c.name, q ? null : c.blurb, list, c ? c.icon : 'search', c ? c.tint : 'pine'));
@@ -302,7 +319,7 @@
     const m = PW.clear(main());
     const R = PW.REGISTRY, cats = PW.CATEGORIES.filter((c) => R.some((t) => t.cat === c.id));
     const inCat = (id) => R.filter((t) => t.cat === id);
-    const nPdf = R.filter((t) => t.cat === 'pdf').length, nOff = R.filter((t) => t.cat === 'office').length, nMedia = R.filter((t) => t.cat === 'media').length, nImg = R.length - nPdf - nOff - nMedia;
+    const nPdf = R.filter((t) => t.cat === 'pdf').length, nOff = R.filter((t) => t.cat === 'office').length, nMedia = R.filter((t) => t.cat === 'media').length, nImg = PW.groupTools(PW.group('images')).length, nTiff = R.filter((t) => t.cat === 'tiff').length, nDay = PW.groupTools(PW.group('everyday')).length;
     const link = (id, text) => { const t = PW.toolMeta(id); return t ? h('a', { href: '#/t/' + id }, text || t.name) : h('span', null, text || id); };
     const jump = (id) => { const el = document.getElementById('guide-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     const libs = [
@@ -355,7 +372,7 @@
     m.appendChild(h('section', { class: 'about' },
       h('p', { class: 'eyebrow' }, h('span', { class: 'dot' }), 'About PocketNimbus'),
       (PW.fx ? PW.fx.words : (x) => x)(h('h1', { class: 'hero-title small' }, 'Every tool, ', h('em', null, 'explained.'))),
-      h('p', { class: 'ab-lede' }, 'PocketNimbus is ' + R.length + ' free tools: ' + nImg + ' for images, ' + nPdf + ' for PDFs, ' + nOff + ' for Word, Excel and PowerPoint files and ' + nMedia + ' for audio and video. They all run inside your web browser, so your files never leave your device. Below is what each tool does and how to use it.'),
+      h('p', { class: 'ab-lede' }, 'PocketNimbus is ' + R.length + ' free tools: ' + nImg + ' for images, ' + nPdf + ' for PDFs, ' + nTiff + ' for TIFFs, ' + nOff + ' for Word, Excel and PowerPoint files, ' + nMedia + ' for audio and video, and ' + nDay + ' everyday tools for text, data, code and more. They all run inside your web browser, so your files never leave your device. Below is what each tool does and how to use it.'),
       h('ul', { class: 'ab-pills' }, ['Free to use', 'Nothing is uploaded', 'No sign-up', 'No watermarks', 'Works offline after your first visit'].map((x) => h('li', null, PW.icon('check', 15), x))),
       offlineNote(),
 
@@ -526,6 +543,22 @@
     // "Buy me a coffee": shown only once an https address is set in assets/js/support.js
     const sup = PW.$('#support-link'), supUrl = String(window.PW_SUPPORT_URL || '').trim();
     if (sup && /^https:\/\/[^\s"'<>]+$/i.test(supUrl)) { sup.href = supUrl; sup.prepend(PW.icon('coffee', 15)); sup.hidden = false; }
+    // A file dropped where no box takes it must never be opened or saved by the browser itself.
+    // On a tool page it goes to the tool's upload box while that box is showing.
+    const hasFiles = (e) => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).some((t) => t === 'Files' || t === 'application/x-moz-file');
+    const openZone = () => PW.$$('.dropzone', main()).find((z) => z.take && z.offsetParent !== null);
+    document.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+    document.addEventListener('drop', (e) => {
+      if (!hasFiles(e) || e.defaultPrevented) return; // a box on the page already took it
+      e.preventDefault();
+      if (PW.$('.nb-drop', main())) return; // the home page's "drop any file" card handles it
+      const files = Array.from(e.dataTransfer.files || []);
+      if (!files.length) return;
+      const z = openZone();
+      if (z) { z.take(files); return; }
+      const reset = PW.$('.ws-panel-head .link-btn', main());
+      PW.toast(reset ? 'To open another file, press “' + reset.textContent.trim() + '” first, then drop it on the box.' : 'This page has no box for files.');
+    });
     // header shadow on scroll
     const head = PW.$('.site-head');
     const onScroll = () => head && head.classList.toggle('scrolled', window.scrollY > 8);

@@ -577,6 +577,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .ov-text.sel { border-color: var(--persimmon); border-style: solid; }
 
 /* ---------- Category menu (assets/js/menu.js) ---------- */
+.head-inner > .head-menu { margin-left: -8px; margin-right: -14px; }
 .head-menu { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 999px; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-weight: 500; cursor: pointer; transition: background .2s, color .2s; }
 .head-menu:hover, .head-menu[aria-expanded="true"] { background: var(--paper-2); color: var(--ink); }
 .mn-lock, .mn-lock body { overflow: hidden; }
