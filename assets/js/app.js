@@ -479,7 +479,8 @@
   function route() {
     const hash = location.hash || '#/';
     // a newer version took over while this page was open: load it now, between pages, so no work is lost
-    if (PW.updateWaiting) { location.reload(); return; }
+    // (but not while a file is being handed to the next tool: a reload would drop it)
+    if (PW.updateWaiting && !(PW.handoff && PW.handoff.length)) { location.reload(); return; }
     const run = () => {
       if (hash.startsWith('#/t/')) renderTool(decodeURIComponent(hash.slice(4)));
       else if (hash === '#/about') renderAbout();
