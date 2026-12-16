@@ -19,11 +19,11 @@
     .te-opts label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
     .te-opts input[type=color] { width: 32px; height: 30px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
     .te-opts input[type=range] { width: 90px; }
-    .te-opts select { height: 30px; width: auto; flex: 0 0 auto; }
+    .te-opts select { height: 32px; padding-top: 0; padding-bottom: 0; line-height: 30px; width: auto; flex: 0 0 auto; }
     .te-view { position: relative; height: 66vh; min-height: 420px; overflow: auto; background: var(--surface-2, #ece8e1); border-radius: 0 0 14px 14px; display: grid; }
     .te-view canvas { margin: auto; display: block; box-shadow: 0 1px 6px rgba(0,0,0,.18); background: #fff; touch-action: none; }
     .te-pad { padding: 14px; margin: auto; position: relative; }
-    .te-text { position: absolute; z-index: 3; min-width: 120px; min-height: 1.4em; border: 1px dashed var(--accent, #c2410c); background: rgba(255,255,255,.35); padding: 0 2px; resize: none; overflow: hidden; white-space: pre; box-sizing: content-box; font-family: Helvetica, Arial, sans-serif; line-height: 1.2; outline: none; }
+    .te-text { position: absolute; z-index: 3; min-width: 120px; min-height: 1.4em; border: 1px dashed var(--accent, #c2410c); background: rgba(255,255,255,.35); padding: 0 2px; resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; box-sizing: content-box; font-family: Helvetica, Arial, sans-serif; line-height: 1.2; outline: none; }
     .te-pages { display: grid; gap: 8px; max-height: 360px; overflow: auto; padding: 2px; }
     .te-page { display: grid; grid-template-columns: 72px 1fr; gap: 8px; align-items: center; border: 2px solid transparent; border-radius: 10px; padding: 4px; background: var(--card); cursor: pointer; }
     .te-page.on { border-color: var(--accent, #c2410c); }
@@ -47,6 +47,23 @@
   /* ------------------------------------------------------------------ *
    * Geometry. Objects live in the page's own (unturned) pixels. The view turns page and objects together.
    * ------------------------------------------------------------------ */
+  // Break text into lines no wider than maxW (ctx already has the font set). Long words are split.
+  function wrapText(ctx, text, maxW) {
+    const fits = (t) => ctx.measureText(t).width <= maxW, out = [];
+    for (const para of String(text).split('\n')) {
+      let line = '';
+      for (const w of para.split(/( +)/)) {
+        if (!w) continue;
+        if (fits(line + w)) { line += w; continue; }
+        if (!w.trim()) { out.push(line); line = ''; continue; }
+        if (line.trim()) { out.push(line.replace(/ +$/, '')); line = ''; }
+        if (fits(w)) { line = w; continue; }
+        for (const ch of w) { if (line && !fits(line + ch)) { out.push(line); line = ch; } else line += ch; }
+      }
+      out.push(line.replace(/ +$/, ''));
+    }
+    return out.join('\n');
+  }
   function turnedSize(w, hh, rot) { return rot % 180 ? { w: hh, h: w } : { w, h: hh }; }
   /** Unturned page point -> turned page point (same maths as drawing a turned canvas). */
   function toTurned(x, y, w, hh, rot) {
@@ -297,10 +314,15 @@
       ta.style.fontSize = Math.max(8, ob.size * scale) + 'px'; ta.style.color = ob.color; ta.style.fontWeight = ob.bold ? '700' : '400'; ta.style.fontFamily = ob.font;
       const pw = (p.rot % 180 ? base.height : base.width) * scale;
       ta.style.maxWidth = Math.max(60, pw - tp.x * scale - 4) + 'px';
-      const grow = () => { ta.style.width = '0px'; ta.style.height = '0px'; ta.style.width = (ta.scrollWidth + 2) + 'px'; ta.style.height = ta.scrollHeight + 'px'; };
+      const maxW = Math.max(60, pw - tp.x * scale - 4), mctx = PW.ctx2d(cv);
+      const grow = () => {
+        mctx.save(); mctx.font = (ob.bold ? 'bold ' : '') + Math.max(8, ob.size * scale) + 'px ' + (ob.font || FONTS[0][0]);
+        const wide = Math.max(0, ...ta.value.split('\n').map((l) => mctx.measureText(l + ' ').width)); mctx.restore();
+        ta.style.width = Math.min(maxW, Math.ceil(wide) + 4) + 'px'; ta.style.height = '0px'; ta.style.height = ta.scrollHeight + 'px';
+      };
       ta.addEventListener('input', grow);
       pad.appendChild(ta); grow();
-      textBox = { ta, ob, existing: !!existing, before: existing ? ob.text : null };
+      textBox = { ta, ob, existing: !!existing, before: existing ? ob.text : null, maxW: maxW / scale };
       if (existing) { ob.hidden = true; ob._text = ob.text; ob.text = ''; draw(); }
       setTimeout(() => ta.focus(), 0);
       ta.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); endText(true); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); endText(); } e.stopPropagation(); });
@@ -308,9 +330,10 @@
     }
     function endText(cancel) {
       if (!textBox) return;
-      const { ta, ob, existing } = textBox; textBox = null;
+      const { ta, ob, existing, maxW } = textBox; textBox = null;
       ta.remove();
-      const txt = ta.value.replace(/\s+$/, '');
+      let txt = ta.value.replace(/\s+$/, '');
+      if (txt) { const c = PW.ctx2d(cv); c.save(); c.font = font(ob); txt = wrapText(c, txt, maxW); c.restore(); }
       if (existing) {
         delete ob.hidden;
         if (cancel || txt === ob._text) { ob.text = ob._text; delete ob._text; draw(); return; }
@@ -617,6 +640,6 @@
       const ready = PW.loadScript('tools/_tiff-ui.js').then(() => PW.tiffUi.ready()).then((T) => mountTool(root, T));
       return { load: async (f, s) => (await ready).load(f, s), ready };
     },
-    turnedSize, toTurned, fromTurned, bounds, hit, compose, onlyBW,
+    turnedSize, toTurned, fromTurned, bounds, hit, compose, onlyBW, wrapText,
   });
 })(window.PW);
