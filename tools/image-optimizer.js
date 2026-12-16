@@ -1,6 +1,6 @@
 /* Image Optimizer: one click to make images lighter for the web.
  * Modes (balanced, smallest, best quality, custom), automatic format per image (the smaller of JPG and WebP
- * for photos, PNG for graphics with transparency, exact palette PNG when a graphic has 256 colours or fewer),
+ * for photos, PNG for graphics with transparency (WebP too in Smallest mode), exact palette PNG when a graphic has 256 colours or fewer),
  * optional AVIF, max dimension, metadata removal (or keep EXIF in JPGs), an optional target file size
  * (binary search on quality, then a gentle downscale), never bigger than the original, savings per file,
  * total, ZIP. Uses tools/_batch-kit.js. */
@@ -24,7 +24,9 @@
       if (o.format === 'keep') return [K.keepFormat(it)];
       if (o.format !== 'auto') return [o.format];
       const alpha = K.hasAlpha(it), graphic = K.isGraphic(it), list = [];
-      if (alpha) { list.push('png'); if (K.canWebp && o.mode !== 'quality') list.push('webp'); }
+      // keeping metadata: a JPG stays JPG so its EXIF block can be copied across
+      if (!o.strip && K.srcFormat(it) === 'jpeg') return ['jpeg'];
+      if (alpha) { list.push('png'); if (K.canWebp && o.mode === 'smallest') list.push('webp'); }
       else if (graphic) { list.push('png'); if (K.canWebp) list.push('webp'); }
       else { list.push('jpeg'); if (K.canWebp) list.push('webp'); }
       if (o.tryAvif && K.canAvif) list.push('avif');
@@ -34,6 +36,7 @@
     function targetFormat(it, o) {
       if (o.format === 'keep') return K.keepFormat(it);
       if (o.format !== 'auto') return o.format;
+      if (!o.strip && K.srcFormat(it) === 'jpeg') return 'jpeg';
       if (o.tryAvif && K.canAvif) return 'avif';
       if (K.canWebp) return 'webp';
       return K.hasAlpha(it) ? 'png' : 'jpeg';
@@ -72,7 +75,7 @@
         { type: 'slider', key: 'quality', label: 'Quality', min: 1, max: 100, unit: '%', reset: 80, when: (s) => s.mode === 'custom' },
         { type: 'section', label: 'Format' },
         { type: 'seg', key: 'format', label: 'Save as', options: K.formats(['auto', 'keep', 'webp', 'jpeg', 'png', 'avif']).map((f) => [f, K.LABEL[f]]) },
-        { type: 'note', when: (s) => s.format === 'auto', text: 'Auto picks per image: ' + (K.canWebp ? 'the smaller of JPG and WebP' : 'JPG') + ' for photos, PNG for graphics and anything with transparency.' },
+        { type: 'note', when: (s) => s.format === 'auto', text: (s) => 'Auto picks per image: ' + (K.canWebp ? 'the smaller of JPG and WebP' : 'JPG') + ' for photos, PNG for graphics and anything with transparency' + (K.canWebp && s.mode === 'smallest' ? ' (WebP when it is smaller)' : '') + '.' + (!s.strip ? ' JPG photos stay JPG so their metadata can be kept.' : '') },
         { type: 'toggle', key: 'tryAvif', label: 'Try AVIF as well', hint: 'Often the smallest, but slower to save and not every app opens it.', when: (s) => s.format === 'auto' && K.canAvif },
         { type: 'color', key: 'bg', label: 'Fill for transparent areas', when: (s) => s.format === 'jpeg', hint: 'JPG cannot be see-through.', swatches: ['#ffffff', '#000000', '#f6f2eb'] },
         { type: 'section', label: 'Size' },
@@ -81,7 +84,7 @@
         { type: 'number', key: 'targetKB', label: 'Target size', min: 5, unit: 'KB', when: (s) => s.target },
         { type: 'chips', key: 'targetKB', label: 'Quick targets', when: (s) => s.target, options: [50, 100, 200, 500, 1000].map((v) => ({ label: v < 1000 ? v + ' KB' : '1 MB', value: v })) },
         { type: 'section', label: 'Clean up' },
-        { type: 'toggle', key: 'strip', label: 'Remove metadata', hint: 'Drops EXIF, GPS location, camera details and comments. Off keeps the EXIF block in JPG files.' },
+        { type: 'toggle', key: 'strip', label: 'Remove metadata', hint: 'Drops EXIF, GPS location, camera details and comments. Off keeps the EXIF block in JPG files, so JPG photos stay JPG.' },
         { type: 'note', text: 'No file ever comes out bigger. If an image is already as small as it gets, the original is kept.' },
       ],
       size: box,

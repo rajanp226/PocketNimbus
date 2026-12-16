@@ -431,14 +431,17 @@
       const host = t.document.createElement('div'); t.document.body.appendChild(host);
       const api = this.mount(host);
       await api.load([t.files['photo.jpg'], t.files['logo.png']]);
+      // the info panel fills in after load and can change the view's size; the resize observer refits on the next frames
+      const frame = () => new Promise((r) => (t.window.requestAnimationFrame ? t.window.requestAnimationFrame(() => r()) : setTimeout(r, 16)));
+      await frame(); await frame(); await frame();
       const vs = api.size();
       const fz = fitZoom(1600, 1067, vs.w, vs.h, 0, 'fit');
       const fitOk = api.mode === 'fit' && Math.abs(api.view.zoom - fz) < 1e-9 && fz < 1;
       // wheel zoom keeps the image point under the pointer in place
-      const before = toImage(api.view, vs.w, vs.h, 1600, 1067, 300, 200);
+      const before = toImage(api.view, vs.w, vs.h, 1600, 1067, 300, 200); before.zoomSeen = api.view.zoom.toFixed(3);
       api.wheel(300, 200, -240);
       const v1 = api.view, after = toImage(v1, vs.w, vs.h, 1600, 1067, 300, 200);
-      out.push({ name: 'fit, then wheel zoom anchored at the pointer', ok: fitOk && v1.zoom > fz && api.mode === null && Math.abs(after.x - before.x) < 1e-6 && Math.abs(after.y - before.y) < 1e-6, info: 'fit ' + fz.toFixed(3) + ' -> ' + v1.zoom.toFixed(3) });
+      out.push({ name: 'fit, then wheel zoom anchored at the pointer', ok: fitOk && v1.zoom > fz && api.mode === null && Math.abs(after.x - before.x) < 1e-6 && Math.abs(after.y - before.y) < 1e-6, info: 'fit ' + fz.toFixed(3) + (fitOk ? '' : ' (view had ' + api.mode + ' ' + before.zoomSeen + ')') + ' -> ' + v1.zoom.toFixed(3) + ', drift ' + Math.hypot(after.x - before.x, after.y - before.y).toExponential(1) });
 
       // keyboard
       const kd = (key, shiftKey) => host.querySelector('.iv-view').dispatchEvent(new t.window.KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }));
