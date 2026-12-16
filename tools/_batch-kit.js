@@ -756,7 +756,7 @@
       tfoot.appendChild(h('tr', null, h('td', null, ''), h('td', null, n + (n === 1 ? ' file' : ' files')), h('td', { class: 'num' }, done + ' of ' + n + ' ready'),
         h('td', { class: 'num' }, before ? PW.formatBytes(before) : 'n/a'), h('td', { class: 'num' }, done ? PW.formatBytes(after) : ''),
         h('td', null, done && beforeDone ? changeTag(pct(after, beforeDone)) : ''), h('td', null, '')));
-      headNote.textContent = done === n && n ? 'All ready. Download them one by one or as a ZIP.' : 'Press ' + (spec.runVerb || 'Process') + ' to run every file. Sizes fill in as they finish.';
+      headNote.textContent = done === n && n ? 'All ready. Download them one by one or as a ZIP.' : 'Press ' + (spec.runLabel ? spec.runLabel(n) : 'Process ' + n + (n === 1 ? ' image' : ' images')) + ' to run every file. Sizes fill in as they finish.';
       if (oneBtn) oneBtn.disabled = busy;
     }
 

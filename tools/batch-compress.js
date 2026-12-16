@@ -47,7 +47,6 @@
         { type: 'chips', key: '__w', label: 'Quick widths', options: [0, 3840, 2560, 1920, 1280, 800].map((v) => ({ label: v ? v + '' : 'Any', value: v })),
           apply: (opt, s) => { s.maxW = opt.value; s.__w = opt.value; } },
         { type: 'note', text: 'Leave at 0 for no limit. No file ever comes out bigger: if compressing would not make it smaller, the original is kept.' },
-        { type: 'section', label: 'Safety' },
       ],
       size: box,
       process(src, it, o, ctx) {

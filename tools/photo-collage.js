@@ -89,6 +89,8 @@
     hint: 'Add 2 to 16 photos. Drag them in the strip to change their places.',
     multiple: true,
     reorder: true,
+    combined: true,
+    resetLabel: 'set of photos',
     compare: false,
     suffix: '-collage',
     formats: ['jpeg', 'png', 'webp', 'avif'],

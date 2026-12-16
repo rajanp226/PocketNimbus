@@ -179,10 +179,10 @@
       { type: 'slider', key: 'tilt', label: 'Straighten', min: -15, max: 15, step: 0.1, unit: '°', reset: 0 },
       { type: 'toggle', key: 'guide', label: 'Show the head guide', hint: 'Put the top of the hair on the top line and the chin on the lower line. The guide is never saved.' },
       { type: 'section', label: 'Background' },
-      { type: 'seg', key: 'bg', label: 'Behind you', options: BGS },
+      { type: 'chips', key: 'bg', label: 'Behind you', options: BGS.map(([v, l]) => ({ value: v, label: l, swatch: v === 'keep' ? null : v })) },
       { type: 'slider', key: 'tol', label: 'How much of the wall to change', min: 5, max: 80, reset: 28, when: (s) => s.bg !== 'keep', hint: 'Raise it if patches of wall are left, lower it if your hair or face changes colour.' },
       { type: 'section', label: 'Print' },
-      { type: 'seg', key: 'layout', label: 'Save', options: [['single', 'One photo'], ['4x6', '4 × 6 in'], ['a4', 'A4'], ['letter', 'Letter']] },
+      { type: 'chips', key: 'layout', label: 'Save', options: [['single', 'One photo'], ['4x6', 'Sheet 4 × 6 in'], ['a4', 'Sheet A4'], ['letter', 'Sheet Letter']].map(([v, l]) => ({ value: v, label: l })) },
       { type: 'seg', key: 'dpi', label: 'Resolution', options: [[300, '300 DPI'], [600, '600 DPI']] },
       { type: 'slider', key: 'gap', label: 'Space between photos', min: 0, max: 10, step: 0.5, unit: 'mm', reset: 2, when: (s) => s.layout !== 'single' },
       { type: 'toggle', key: 'cut', label: 'Cut lines', when: (s) => s.layout !== 'single' },
@@ -213,7 +213,9 @@
       const s = sizeOf(o), plan = o.layout === 'single' ? null : sheetPlan(s, o), dpi = +o.dpi || 300;
       const px = Math.round(s.w / MM * dpi) + ' × ' + Math.round(s.h / MM * dpi) + ' px';
       if (plan && !plan.n) return 'This photo size is too big for ' + SHEETS[o.layout].label + ' paper';
-      return plan ? plan.n + ' photos of ' + s.w + ' × ' + s.h + ' mm on ' + SHEETS[o.layout].label + ' paper' : s.w + ' × ' + s.h + ' mm · ' + px + ' at ' + dpi + ' DPI';
+      if (!plan) return s.w + ' × ' + s.h + ' mm · ' + px + ' at ' + dpi + ' DPI';
+      const tight = plan.n > 1 && plan.gap < (+o.gap || 0) ? ', spaced ' + plan.gap + ' mm apart so they all fit' : '';
+      return plan.n + ' photos of ' + s.w + ' × ' + s.h + ' mm on ' + SHEETS[o.layout].label + ' paper' + tight;
     },
     selfTest(t) {
       const PW = t.PW, s = t.small('portrait.jpg', 600);

@@ -240,8 +240,12 @@
     switch (it.type) {
       case 'section':
         return h('div', { class: 'panel-section' }, h('span', null, it.label), it.aside ? h('span', { class: 'aside' }, it.aside) : null);
-      case 'note':
-        return h('p', { class: 'panel-note' + (it.tone ? ' ' + it.tone : '') }, typeof it.text === 'function' ? it.text(state) : it.text);
+      case 'note': {
+        const fn = typeof it.text === 'function';
+        const p = h('p', { class: 'panel-note' + (it.tone ? ' ' + it.tone : '') }, fn ? it.text(state) : it.text);
+        if (fn) p._sync = () => { const t = it.text(state); if (p.textContent !== t) p.textContent = t; };
+        return p;
+      }
       case 'slider': {
         const fmt = it.fmt || ((v) => (Number.isInteger(it.step || 1) ? Math.round(v) : (+v).toFixed(String(it.step).split('.')[1]?.length || 1)) + (it.unit || ''));
         const out = h('output', { class: 'field-value' });
@@ -815,6 +819,8 @@
    * spec = {
    *   multiple: false,             // accept several images (batch); adds a strip + ZIP export
    *   reorder: false,              // allow reordering in the strip
+   *   combined: false,             // with multiple: the images make one result (no ZIP of each)
+   *   resetLabel: 'image',         // "New image" button wording
    *   title, hint, icon,           // dropzone text
    *   controls: [...],             // ui.panel schema
    *   defaults: {...},             // option defaults (remembered between visits)
@@ -886,7 +892,7 @@
 
     function buildWorkspace() {
       dz.remove();
-      ws = ui.workspace({ onReset: () => { sources = []; previews = []; ws.root.remove(); ws = null; root.appendChild(dz); } });
+      ws = ui.workspace({ resetLabel: spec.resetLabel, onReset: () => { sources = []; previews = []; ws.root.remove(); ws = null; root.appendChild(dz); } });
       stage = ui.stage();
       if (spec.multiple) {
         strip = ui.fileStrip({ reorder: spec.reorder, accept: spec.accept,
@@ -915,7 +921,7 @@
         sourceFormat: () => { const t = sources[sel] && sources[sel].type; return PW.EXT[t] === 'jpg' ? 'jpeg' : (['png', 'webp', 'avif'].includes(PW.EXT[t]) ? PW.EXT[t] : 'png'); },
         getCanvas: async () => { try { return await full(sel); } catch (e) { PW.toast(e.message, 'error'); return null; } },
         filename: () => (sources[sel] ? sources[sel].base : 'image') + (spec.suffix || ''),
-        onDownloadAll: spec.multiple ? downloadAll : null,
+        onDownloadAll: spec.multiple && !spec.combined ? downloadAll : null,
         neverBigger: spec.neverBigger ? () => sources[sel] && sources[sel].file : null,
         extra: progress,
         onChange: () => { saveOpts(); if (spec.renderOnExport) render(); },
