@@ -546,7 +546,28 @@
       const sizeChange = Math.abs(line.size - prev.size) > Math.max(0.6, prev.size * 0.08);
       const styleChange = line.allBold !== prev.allBold && (line.allBold || prev.allBold) && (cur.lines.length === 1 || line.allBold);
       const listStart = !!bulletOf(line.text) || isBulletText((line.runs[0] || {}).text || '');
-      const shortPrev = prev.right < bounds.right - Math.max(prev.size * 4, lw * 0.14) && !cur.centered;
+      let shortPrev = prev.right < bounds.right - Math.max(prev.size * 4, lw * 0.14) && !cur.centered;
+      // text set in a narrower box than the page: a line that ends early still runs on when the next
+      // line's first word would not have fitted after it (the usual word-wrap test, against the box's edge)
+      if (shortPrev && Math.abs(line.x - prev.x) < prev.size * 0.6 && !sizeChange && !/\t/.test(line.text + prev.text)) {
+        // the box's right edge: the widest of this paragraph's lines and of the next few lines that line up with it
+        const ahead = [];
+        for (let k = idx + 1, lastY = line.y; k < rows.length && ahead.length < 4; k++) {
+          const nr = rows[k];
+          if (nr.hr || nr.img || nr.table) break;
+          const nl = lineOf(nr);
+          if (Math.abs(nl.x - line.x) > prev.size * 0.6 || nl.y - lastY > Math.max(pitch * 1.4, prev.size * 1.75) || Math.abs(nl.size - line.size) > Math.max(0.6, line.size * 0.08)) break;
+          ahead.push(nl); lastY = nl.y;
+        }
+        const localRight = Math.max(prev.right, line.right, ...cur.lines.map((l) => l.right), ...ahead.map((l) => l.right));
+        const words = prev.text.trim().split(/\s+/).length;
+        const firstWord = (line.text.trim().split(/\s+/)[0] || '');
+        const per = (line.right - line.x) / Math.max(1, line.text.length);
+        const wouldFit = prev.right + per * (firstWord.length + 1) < localRight - per * 0.5;
+        // lines that are each a whole sentence of the same length are a list of lines, not one wrapped paragraph
+        const sentenceLines = /[.!?]$/.test(prev.text.trim()) && /[.!?]$/.test(line.text.trim()) && Math.abs(line.right - prev.right) < per * 2.5;
+        if (!wouldFit && !sentenceLines && !/:$/.test(prev.text.trim()) && (prev.right - prev.x > lw * 0.3 || words >= 6)) shortPrev = false;
+      }
       const bigGap = gap > Math.max(pitch * 1.4, prev.size * 1.75) || gap <= 0;
       const indentNew = cur.lines.length >= 1 && line.x > prev.x + prev.size * 1.2 && !(cur.list && Math.abs(line.x - cur.textX) < prev.size * 0.8) && !centeredLine(line, bounds) ;
       const bothCentered = cur.centered && centeredLine(line, bounds) && !bigGap && !sizeChange && !styleChange;
