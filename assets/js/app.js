@@ -279,7 +279,9 @@
     reveal(m);
 
     try {
-      if (!PW.tools[id]) await PW.loadScript('tools/' + id + '.js');
+      // the three Office viewers live in their editor's file
+      const FILE_OF = { 'word-viewer': 'word-editor', 'excel-viewer': 'excel-editor', 'powerpoint-viewer': 'powerpoint-editor' };
+      if (!PW.tools[id]) await PW.loadScript('tools/' + (FILE_OF[id] || id) + '.js');
       const def = PW.tools[id];
       if (!def) throw new Error('This tool did not load.');
       PW.clear(toolRoot);
