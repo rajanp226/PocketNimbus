@@ -732,7 +732,8 @@
     const main = h('div', { class: 'ws-main' });
     const panelBody = h('div', { class: 'ws-panel-body' });
     const footer = h('div', { class: 'ws-panel-foot' });
-    const reset = h('button', { type: 'button', class: 'link-btn', title: 'Start over with a new image' }, PW.icon('rotate-ccw', 14), 'New image');
+    const what = opts.resetLabel || 'image';
+    const reset = h('button', { type: 'button', class: 'link-btn', title: 'Start over with a new ' + what }, PW.icon('rotate-ccw', 14), 'New ' + what);
     const side = h('aside', { class: 'ws-panel' },
       h('div', { class: 'ws-panel-head' }, h('span', null, opts.title || 'Settings'), opts.onReset ? reset : null),
       panelBody, footer);
@@ -774,7 +775,12 @@
     function build() {
       if (sh.ws) return;
       if (dz.parentNode) dz.parentNode.removeChild(dz);
-      sh.ws = ui.workspace({ wide: o.wide, title: o.panelTitle, onReset: o.start ? null : () => {
+      // what the "New ..." button names: the kind of file this tool opens
+      const acc = String(o.accept || 'image/*').toLowerCase();
+      const kind = /image|\.png|\.jpe?g|\.tiff?/.test(acc) && !/pdf|video|audio|\.doc|\.xls|\.ppt/.test(acc) ? 'image'
+        : /^(\.pdf|application\/pdf)(,\s*(\.pdf|application\/pdf))*$/.test(acc) ? 'PDF'
+          : /video/.test(acc) && !/audio/.test(acc) ? 'video' : /audio/.test(acc) && !/video/.test(acc) ? 'sound file' : 'file';
+      sh.ws = ui.workspace({ wide: o.wide, title: o.panelTitle, resetLabel: o.resetLabel || (o.multiple && kind !== 'file' && kind !== 'sound file' ? kind + (kind === 'PDF' ? 's' : 's') : kind), onReset: o.start ? null : () => {
         sh.items = []; if (sh.ws.root.parentNode) sh.ws.root.parentNode.removeChild(sh.ws.root); sh.ws = null; sh.stage = null; root.appendChild(dz); if (o.onReset) o.onReset(sh);
       } });
       sh.main = sh.ws.main; sh.panelBody = sh.ws.panelBody; sh.footer = sh.ws.footer;

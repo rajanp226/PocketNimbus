@@ -673,7 +673,7 @@
       PW.clear(facts).append(
         h('div', null, h('b', null, file ? file.name : 'New document')),
         h('div', null, K.plural(words, 'word') + (s && s.tables ? ' · ' + K.plural(s.tables, 'table') : '') + (s && s.pictures ? ' · ' + K.plural(s.pictures, 'picture') : '')),
-        dirty ? h('div', { style: { color: 'var(--persimmon-ink)' } }, 'Unsaved changes') : null);
+        ...(dirty ? [h('div', { style: { color: 'var(--persimmon-ink)' } }, 'Unsaved changes')] : []));
     }
     const exec = (cmd, val) => { if (viewOnly) return; const sl0 = window.getSelection(), live = sl0 && sl0.rangeCount && editor.contains(sl0.anchorNode) ? sl0.getRangeAt(0).cloneRange() : null; if (document.activeElement !== editor) editor.focus(); if (live) { const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(live); } else restoreSel(); try { document.execCommand(cmd, false, val == null ? null : val); } catch (e) { /* unsupported */ } saveSel(); setDirty(true); };
     let savedRange = null;
