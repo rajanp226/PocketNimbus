@@ -410,7 +410,7 @@
         get view() { return Object.assign({}, view); }, get mode() { return mode; }, get index() { return idx; }, get count() { return sh.items.length; },
         get gridLines() { return gridLines; }, get canvas() { return canvas; }, size,
         setView, setZoom, setMode, rotate, flip, show, key: handleKey, readAt, toggle,
-        wheel(sx, sy, deltaY) { const r = viewEl.getBoundingClientRect(); viewEl.dispatchEvent(new WheelEvent('wheel', { deltaY, clientX: r.left + sx, clientY: r.top + sy, bubbles: true, cancelable: true })); },
+        wheel(sx, sy, deltaY) { const r = viewEl.getBoundingClientRect(), e = new WheelEvent('wheel', { deltaY, clientX: r.left + sx, clientY: r.top + sy, bubbles: true, cancelable: true }); viewEl.dispatchEvent(e); return { x: e.clientX - r.left, y: e.clientY - r.top }; }, // browsers may round clientX, so report where the pointer really was
         exportCanvas: () => transformed(cur(), view),
       };
     },
@@ -438,9 +438,10 @@
       const fz = fitZoom(1600, 1067, vs.w, vs.h, 0, 'fit');
       const fitOk = api.mode === 'fit' && Math.abs(api.view.zoom - fz) < 1e-9 && fz < 1;
       // wheel zoom keeps the image point under the pointer in place
-      const before = toImage(api.view, vs.w, vs.h, 1600, 1067, 300, 200); before.zoomSeen = api.view.zoom.toFixed(3);
-      api.wheel(300, 200, -240);
-      const v1 = api.view, after = toImage(v1, vs.w, vs.h, 1600, 1067, 300, 200);
+      const v0 = api.view;
+      const at = api.wheel(300, 200, -240);
+      const before = toImage(v0, vs.w, vs.h, 1600, 1067, at.x, at.y); before.zoomSeen = v0.zoom.toFixed(3);
+      const v1 = api.view, after = toImage(v1, vs.w, vs.h, 1600, 1067, at.x, at.y);
       out.push({ name: 'fit, then wheel zoom anchored at the pointer', ok: fitOk && v1.zoom > fz && api.mode === null && Math.abs(after.x - before.x) < 1e-6 && Math.abs(after.y - before.y) < 1e-6, info: 'fit ' + fz.toFixed(3) + (fitOk ? '' : ' (view had ' + api.mode + ' ' + before.zoomSeen + ')') + ' -> ' + v1.zoom.toFixed(3) + ', drift ' + Math.hypot(after.x - before.x, after.y - before.y).toExponential(1) });
 
       // keyboard
