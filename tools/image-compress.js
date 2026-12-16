@@ -1,69 +1,37 @@
-/* Image Compressor: re-encode with a quality setting and an optional maximum size.
- * The "after" preview is the actual compressed file decoded again, so you see real artifacts. */
+/* Image Compressor: one image or many. Compress by quality (Light, Balanced, Strong, Tiny or any value)
+ * or by file size ("make it 100 KB or less"). Keeps or changes the format, reduces PNG colours like
+ * TinyPNG, limits the width and height, and never gives back a file bigger than the original.
+ * The preview is the real saved file decoded again, so you see the true result.
+ * Shares its engine with Batch Compress (tools/batch-compress.js) and tools/_batch-kit.js. */
 (function (PW) {
   'use strict';
 
-  function resized(src, opts) {
-    const max = +opts.maxDim;
-    if (!max || (src.width <= max && src.height <= max)) return src.canvas;
-    const f = PW.fit(src.width, src.height, max, max);
-    return PW.cloneCanvas(src.canvas, f.width, f.height);
-  }
-
-  PW.define('image-compress', PW.simpleTool({
-    title: 'Drop an image to compress',
-    hint: 'JPG, PNG, WebP, AVIF and more. The preview shows the real compressed result.',
-    defaults: { maxDim: 0 },
-    formats: ['jpeg', 'webp', 'avif', 'png', 'source'],
-    format: 'jpeg',
-    quality: 75,
-    renderOnExport: true,
-    suffix: '-compressed',
-    neverBigger: true,
-    controls: [
-      { type: 'select', key: 'maxDim', label: 'Maximum width or height', options: [[0, 'Keep original size'], [4096, '4096 px'], [2560, '2560 px'], [1920, '1920 px (Full HD)'], [1280, '1280 px'], [800, '800 px']] },
-      { type: 'note', text: 'Lower quality and a smaller size give smaller files. Saving re-encodes the image, which also removes EXIF data such as GPS location.' },
-      { type: 'custom', render: () => PW.h('div', { class: 'compress-stats', id: 'compress-stats' }) },
-    ],
-    async process(src, opts, ctx) {
-      const base = src.full ? resized(src.full, opts) : resized(src, opts);
-      if (ctx.final) return base; // the export bar encodes with the chosen format and quality
-      // Preview: encode at the chosen settings, decode, show at preview size.
-      const srcExt = PW.EXT[(src.full || src).type];
-      const fmt = ctx.ex.format === 'source' ? (srcExt === 'jpg' ? 'jpeg' : ['png', 'webp', 'avif'].includes(srcExt) ? srcExt : 'png') : ctx.ex.format;
-      let blob;
-      try { blob = await PW.encode(base, fmt, { quality: ctx.ex.quality / 100 }); }
-      catch (e) { return PW.cloneCanvas(base, src.width, src.height); }
-      const img = await PW.loadImageElement(blob);
-      const f = PW.fit(base.width, base.height, src.width, src.height, true);
-      const out = PW.cloneCanvas(img, f.width, f.height);
-      const orig = (src.full || src).size;
-      const el = document.getElementById('compress-stats');
-      if (el) {
-        const saved = orig ? Math.round((1 - blob.size / orig) * 100) : null;
-        PW.clear(el).append(
-          PW.h('div', { class: 'stat' }, PW.h('span', null, 'Original'), PW.h('b', { class: 'mono' }, orig ? PW.formatBytes(orig) : 'n/a')),
-          PW.h('div', { class: 'stat' }, PW.h('span', null, 'Compressed'), PW.h('b', { class: 'mono' }, PW.formatBytes(blob.size))),
-          PW.h('div', { class: 'stat ' + (saved > 0 ? 'good' : 'warn') }, PW.h('span', null, saved == null ? 'Size' : saved > 0 ? 'Saved' : 'Download'),
-            PW.h('b', { class: 'mono' }, saved == null ? base.width + '×' + base.height : saved > 0 ? saved + '%' : 'Original kept')));
-      }
-      return out;
+  PW.define('image-compress', {
+    testFiles: ['photo.jpg', 'screenshot.png'],
+    mount(root) {
+      const ready = PW.loadScript('tools/_batch-kit.js')
+        .then(() => PW.loadScript('tools/batch-compress.js'))
+        .then(() => PW.batchKit.create(root, PW.compressSpec(PW.batchKit, {
+          id: 'image-compress', icon: 'file-down', zipName: 'compressed-images',
+          title: 'Drop images to compress',
+          hint: 'JPG, PNG, WebP, AVIF, TIFF and more. One image or a whole folder. The preview shows the real compressed result.',
+        })));
+      return { load: async (f, s) => (await ready).load(f, s), ready };
     },
-    selfTest(t) {
-      const s = t.sources['photo.jpg'];
-      return (async () => {
-        const base = await PW.runProcess(this, s, Object.assign({}, this.defaults), { scale: 1, final: true });
-        const small = await PW.runProcess(this, s, Object.assign({}, this.defaults, { maxDim: 800 }), { scale: 1, final: true });
-        const hi = await PW.encode(base, 'jpeg', { quality: 0.9 }), lo = await PW.encode(base, 'jpeg', { quality: 0.4 });
-        const bytes = await t.blobBytes(lo);
-        return [
-          { name: 'lower quality gives a smaller file', ok: lo.size < hi.size, info: PW.formatBytes(hi.size) + ' -> ' + PW.formatBytes(lo.size) },
-          { name: 'max size 800 fits the long edge', ok: Math.max(small.width, small.height) === 800 },
-          { name: 'keep original size keeps dimensions', ok: base.width === s.width && base.height === s.height },
-          { name: 'output is a real JPEG', ok: bytes[0] === 0xff && bytes[1] === 0xd8 },
-        ];
-      })();
+    async selfTest(t) {
+      const host = t.document.createElement('div'); t.document.body.appendChild(host);
+      const api = await this.mount(host).ready;
+      await api.load([t.files['photo.jpg'], t.files['screenshot.png']]);
+      const run = async (x) => { Object.assign(api.o, x); api.changed(); return api.processAll(); };
+      const q = await run({ goal: 'quality', format: 'keep', quality: 50, maxW: 0, maxH: 0, pngColors: 64 });
+      const goal = Math.round(t.files['photo.jpg'].size / 1024 / 3);
+      const sz = await run({ goal: 'size', targetKB: goal, format: 'keep' });
+      host.remove();
+      return [
+        { name: 'quality 50 makes the photo smaller', ok: q[0].blob.size < t.files['photo.jpg'].size, info: PW.formatBytes(q[0].blob.size) },
+        { name: 'file size goal fits', ok: sz[0].blob.size <= goal * 1024, info: PW.formatBytes(sz[0].blob.size) + ' for ' + goal + ' KB' },
+        { name: 'nothing comes out bigger', ok: q.every((r, i) => r.blob.size <= [t.files['photo.jpg'], t.files['screenshot.png']][i].size) },
+      ];
     },
-    caption: (src, out, opts) => src.name + ' · ' + (opts.maxDim && Math.max(src.width, src.height) > opts.maxDim ? 'resized to fit ' + opts.maxDim + ' px' : src.width + ' × ' + src.height),
-  }));
+  });
 })(window.PW);

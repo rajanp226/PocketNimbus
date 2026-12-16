@@ -4,7 +4,10 @@
   'use strict';
   PW.GUIDE = {
     // Optimize & batch
-    'image-compress': 'Drop a photo, slide the quality until the preview still looks right, then download.',
+    'image-compress': 'Drop one image or many, pick a quality level or a file size such as 100 KB, check the preview, then download one file or a ZIP.',
+    'image-upscale': 'Drop a small picture, choose 2×, 3× or 4× and whether it is a photo, a logo or pixel art, then download.',
+    'passport-photo': 'Drop a straight-on photo, pick the passport size, line your head up with the guide, then save one photo or a print sheet.',
+    'photo-collage': 'Drop 2 to 16 photos, pick a layout and size, drag photos in the strip to swap places, then download.',
     'image-convert': 'Drop one or more images, pick the format you need, then download one file or a ZIP.',
     'image-resize': 'Drop an image, type a width or pick a preset, and the height follows.',
     'batch-images': 'Drop a folder\'s worth of images, set size, format and names, then get one ZIP.',

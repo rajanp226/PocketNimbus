@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tool check</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/nimbus.css">
+<style>
+  body { font: 14px system-ui, sans-serif; padding: 16px; }
+  #sum { font-size: 20px; font-weight: 700; margin: 8px 0 12px; }
+  table { border-collapse: collapse; } td { border-bottom: 1px solid #ddd; padding: 4px 8px; vertical-align: top; }
+  .ok { color: #2b8a3e; font-weight: 700; } .bad { color: #c92a2a; font-weight: 700; }
+  .info { color: #666; font-size: 12px; max-width: 760px; word-break: break-word; }
+  #host { position: absolute; left: -10000px; top: 0; width: 1200px; }
+</style>
+</head>
+<body>
+<h1>Tool check</h1>
+<p>Runs tools in this browser: every option of simple tools, opening each tool with a sample, and each tool's own checks.
+Add <code>?ids=a,b</code>, <code>?cat=edit</code> or <code>?group=images</code> to pick tools.</p>
+<div id="sum">Running…</div>
+<table id="out"></table>
+<div id="host"></div>
+<script src="assets/js/support.js"></script>
+<script src="assets/js/icons.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/registry.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/guide.js"></script>
+<script src="assets/js/fx.js"></script>
+<script>
+(async function () {
+  const out = document.getElementById('out'), sum = document.getElementById('sum'), hostAll = document.getElementById('host');
+  const q = new URLSearchParams(location.search);
+  const esc = (s) => String(s == null ? '' : s).replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'));
+  let errors = [];
+  window.addEventListener('error', (e) => errors.push(String(e.message)));
+  window.addEventListener('unhandledrejection', (e) => errors.push('promise: ' + String(e.reason && e.reason.message || e.reason)));
+  const downloads = [];
+  PW.download = (blob, name) => downloads.push({ blob, name });
+  PW.toast = (m, kind) => { if (kind === 'error') errors.push('toast: ' + m); };
+  const SAMPLES = ['animation.gif', 'document.pdf', 'greenscreen.jpg', 'icon-1.png', 'icon-2.png', 'icon-3.png', 'icon-4.png', 'logo.png', 'office.pdf', 'pages-10.pdf',
+    'photo.jpg', 'photo2.jpg', 'portrait.jpg', 'report.pdf', 'sample.avif', 'sample.bmp', 'sample.webp', 'scan.pdf', 'screenshot.png', 'shot-bottom.png', 'shot-top.png',
+    'signature.jpg', 'vector.svg', 'white-bg.png'];
+  const MIME = { jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', avif: 'image/avif', pdf: 'application/pdf' };
+  const files = {}, sources = {};
+  for (const f of SAMPLES) {
+    const buf = await (await fetch('tests/samples/' + f)).arrayBuffer();
+    files[f] = new File([buf], f, { type: MIME[f.split('.').pop()] });
+    if (!/\.(gif|pdf|svg)$/.test(f)) { try { sources[f] = await PW.readImage(files[f]); } catch (e) { /* this browser may not read AVIF */ } }
+  }
+  const small = (name, max) => { const s = sources[name]; const fit = PW.fit(s.width, s.height, max || 360, max || 360); return PW.makeSource(PW.cloneCanvas(s.canvas, fit.width, fit.height), name); };
+  const helpers = {
+    PW, window, document, files, sources, small, downloads,
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    stats(canvas) { const d = PW.getData(canvas).data; let s = 0, a0 = 0, n = d.length / 4; for (let i = 0; i < d.length; i += 4) { s += d[i] + d[i + 1] + d[i + 2]; if (d[i + 3] === 0) a0++; } return { w: canvas.width, h: canvas.height, mean: s / (n * 3), transparent: a0 / n }; },
+    diff(a, b) { if (a.width !== b.width || a.height !== b.height) return 1; const x = PW.getData(a).data, y = PW.getData(b).data; let s = 0; for (let i = 0; i < x.length; i++) s += Math.abs(x[i] - y[i]); return s / x.length / 255; },
+    async blobBytes(blob) { return new Uint8Array(await blob.arrayBuffer()); },
+  };
+  let ids = q.get('ids') ? q.get('ids').split(',') : PW.REGISTRY.map((t) => t.id);
+  if (q.get('cat')) ids = PW.REGISTRY.filter((t) => q.get('cat').split(',').includes(t.cat)).map((t) => t.id);
+  if (q.get('group')) ids = PW.groupTools(PW.group(q.get('group'))).map((t) => t.id);
+  const skip = new Set((q.get('skip') || 'webcam-photo').split(','));
+  ids = ids.filter((i) => !skip.has(i));
+  const fresh = '?v=' + Date.now();
+  const FILE_OF = { 'word-viewer': 'word-editor', 'excel-viewer': 'excel-editor', 'powerpoint-viewer': 'powerpoint-editor' };
+  let pass = 0, fail = 0, n = 0;
+  for (const id of ids) {
+    n++; sum.textContent = 'Running ' + n + ' of ' + ids.length + ': ' + id;
+    const rec = { variants: 0, failed: [], mount: '', self: [] }, before = errors.length;
+    const host = document.createElement('div'); hostAll.appendChild(host);
+    try {
+      if (!PW.tools[id]) await PW.loadScript('tools/' + (FILE_OF[id] || id) + '.js' + (q.get('fresh') === '0' ? '' : fresh));
+      const def = PW.tools[id];
+      if (!def) throw new Error('did not define');
+      if (def.isSimple && def.process && q.get('variants') !== '0') {
+        const flat = [];
+        (function walk(list) { (list || []).forEach((it) => { if (it.items) walk(it.items); else if (it.key) flat.push(it); }); })(def.controls);
+        const variants = [{}];
+        for (const it of flat) {
+          const opts = typeof it.options === 'function' ? it.options(Object.assign({}, def.defaults)) : it.options;
+          if ((it.type === 'select' || it.type === 'seg') && opts) opts.forEach((o) => variants.push({ [it.key]: Array.isArray(o) ? o[0] : o }));
+          else if (it.type === 'chips' && !it.apply && opts) opts.forEach((o) => variants.push({ [it.key]: o.value }));
+          else if (it.type === 'toggle') variants.push({ [it.key]: !(def.defaults || {})[it.key] });
+          else if (it.type === 'slider' || it.type === 'number') { if (it.min != null) variants.push({ [it.key]: it.min }); if (it.max != null) variants.push({ [it.key]: it.max }); }
+          else if (it.type === 'color') variants.push({ [it.key]: '#d13b6f' });
+          else if (it.type === 'text' || it.type === 'textarea') variants.push({ [it.key]: 'Hello Pixelwell' });
+          else if (it.type === 'file') variants.push({ [it.key]: small('logo.png', 120) });
+        }
+        if (def.presets) def.presets.forEach((p) => variants.push(p.values));
+        const srcs = def.multiple ? [small('photo.jpg'), small('portrait.jpg'), small('photo2.jpg')] : [small(def.testSample || 'photo.jpg')];
+        for (const v of variants) {
+          try {
+            const o = await PW.runProcess(def, srcs[0], Object.assign({}, def.defaults, v), { scale: 1, final: true, index: 0, sources: srcs, ex: { format: 'png', quality: 80, scale: 1 } });
+            if (!o || !o.width || !o.height) throw new Error('no output');
+            PW.getData(o); rec.variants++;
+          } catch (e) { rec.failed.push('option ' + JSON.stringify(v) + ': ' + e.message); }
+        }
+      }
+      try {
+        const api = def.mount(host, { meta: PW.toolMeta(id), category: PW.category((PW.toolMeta(id) || {}).cat) });
+        if (api && api.load) {
+          if (api.ready) await api.ready;
+          const sample = def.testFiles ? def.testFiles.map((nm) => files[nm]) : null;
+          await api.load(sample, sample ? null : sources[def.testSample || 'photo.jpg']);
+          await helpers.sleep(def.mountWait || 600);
+          rec.mount = host.querySelector('canvas, .out-card, textarea, table, [data-output], img') ? 'ok' : 'no output shown';
+          if (def.needsVideo && rec.mount !== 'ok') rec.mount = /Choose a video/.test(host.textContent) ? 'ok (drop screen)' : 'no drop screen';
+        } else rec.mount = 'ok (no load)';
+      } catch (e) { rec.mount = 'error: ' + e.message; }
+      if (def.selfTest && q.get('self') !== '0') {
+        try { rec.self = (await def.selfTest(helpers)) || []; }
+        catch (e) { rec.self = [{ name: 'selfTest', ok: false, info: e.message }]; }
+      }
+    } catch (e) { rec.failed.push(e.message); }
+    host.remove();
+    rec.errors = errors.slice(before);
+    const selfBad = rec.self.filter((s) => !s.ok);
+    const good = !rec.failed.length && /^ok/.test(rec.mount) && !selfBad.length && !rec.errors.length;
+    good ? pass++ : fail++;
+    out.insertAdjacentHTML('beforeend', '<tr data-id="' + id + '"><td class="' + (good ? 'ok' : 'bad') + '">' + (good ? 'PASS' : 'FAIL') + '</td><td>' + id +
+      '<div class="info">options ' + rec.variants + ' · open: ' + esc(rec.mount) + ' · own checks ' + (rec.self.length - selfBad.length) + '/' + rec.self.length +
+      (rec.failed.length ? '<br>' + esc(rec.failed.join(' | ')) : '') + (selfBad.length ? '<br>' + esc(selfBad.map((s) => s.name + ': ' + (s.info || '')).join(' | ')) : '') +
+      (rec.errors.length ? '<br>errors: ' + esc(rec.errors.join(' | ')) : '') + '</div></td></tr>');
+  }
+  sum.textContent = pass + ' passed, ' + fail + ' failed, of ' + ids.length + ' tools';
+  document.title = 'Tool check: ' + pass + ' passed, ' + fail + ' failed';
+})().catch((e) => { document.getElementById('sum').textContent = 'Check crashed: ' + (e && e.stack || e); });
+</script>
+</body>
+</html>

@@ -5,7 +5,8 @@
 (function (PW) {
   'use strict';
 
-  const DEFAULTS = { format: 'keep', quality: 70, bg: '#ffffff', maxW: 0, maxH: 0, pngColors: 256, noBigger: true, suffix: '-compressed' };
+  const DEFAULTS = { format: 'keep', quality: 70, bg: '#ffffff', maxW: 0, maxH: 0, pngColors: 256, noBigger: true, suffix: '-compressed',
+    goal: 'quality', targetKB: 200 };
   const LEVELS = [{ label: 'Light', value: 85 }, { label: 'Balanced', value: 70 }, { label: 'Strong', value: 50 }, { label: 'Tiny', value: 30 }];
 
   function box(it, o) {
@@ -14,18 +15,24 @@
     return { w: Math.max(1, Math.round(it.width * s)), h: Math.max(1, Math.round(it.height * s)) };
   }
 
-  function spec(K) {
+  function spec(K, cfg) {
+    cfg = cfg || {};
     const fmtOf = (it, o) => (o.format === 'keep' ? K.keepFormat(it) : o.format);
-    const pngish = (s) => s.format === 'png' || s.format === 'keep';
+    const pngish = (s) => s.goal !== 'size' && (s.format === 'png' || s.format === 'keep');
+    const byQ = (s) => s.goal !== 'size';
     return {
-      id: 'batch-compress', title: 'Drop images to compress', icon: 'file-archive', zipName: 'compressed-images',
-      hint: 'Add a whole folder of photos. They all get the same quality, and you see the saving for each.',
+      id: cfg.id || 'batch-compress', title: cfg.title || 'Drop images to compress', icon: cfg.icon || 'file-archive', zipName: cfg.zipName || 'compressed-images',
+      hint: cfg.hint || 'Add a whole folder of photos. They all get the same quality, and you see the saving for each.',
       defaults: DEFAULTS, previewMode: 'encoded', output: false, guessFormat: fmtOf,
       runLabel: (n) => 'Compress ' + n + (n === 1 ? ' image' : ' images'), runIcon: 'file-archive', runVerb: 'Compressing',
       controls: () => [
         { type: 'section', label: 'Compression' },
-        { type: 'chips', key: 'quality', label: 'Level', options: LEVELS },
-        { type: 'slider', key: 'quality', label: 'Quality', min: 1, max: 100, unit: '%', reset: 70, hint: 'Applies to JPG, WebP and AVIF. 60 to 80 is a good range for photos.' },
+        { type: 'seg', key: 'goal', label: 'Compress by', options: [['quality', 'Quality'], ['size', 'File size']] },
+        { type: 'chips', key: 'quality', label: 'Level', options: LEVELS, when: byQ },
+        { type: 'slider', key: 'quality', label: 'Quality', min: 1, max: 100, unit: '%', reset: 70, when: byQ, hint: 'Applies to JPG, WebP and AVIF. 60 to 80 is a good range for photos.' },
+        { type: 'number', key: 'targetKB', label: 'Largest file size', min: 5, unit: 'KB', when: (s) => s.goal === 'size' },
+        { type: 'chips', key: 'targetKB', label: 'Quick sizes', when: (s) => s.goal === 'size', options: [20, 50, 100, 200, 500, 1000, 2000].map((v) => ({ label: v < 1000 ? v + ' KB' : v / 1000 + ' MB', value: v })) },
+        { type: 'note', when: (s) => s.goal === 'size', text: 'Each image gets the best quality that fits. If even the lowest quality is too big, the image is made a little smaller until it fits.' },
         { type: 'seg', key: 'format', label: 'Format', options: K.formats(['keep', 'jpeg', 'webp', 'avif', 'png']).map((f) => [f, K.LABEL[f]]) },
         { type: 'note', when: (s) => s.format === 'keep', text: 'Each file keeps its format. PNG files use colour reduction below, since PNG has no quality setting.' },
         { type: 'select', key: 'pngColors', label: 'PNG colours', when: pngish,
@@ -50,12 +57,21 @@
       },
       async encode(c, it, o) {
         const fmt = fmtOf(it, o);
+        if (o.goal === 'size') {
+          const goal = Math.max(1, +o.targetKB || 200) * 1024;
+          const r = await K.fitTarget(c, fmt, goal, 0.92, o.bg);
+          const note = (r.reached ? 'fits ' + PW.formatBytes(goal) : 'could not get under ' + PW.formatBytes(goal)) +
+            (K.lossy(fmt) ? ' at quality ' + Math.round(r.q * 100) : '') + (r.scale < 1 ? ', made smaller to fit' : '');
+          return K.notBigger(it, { blob: r.blob, fmt, w: r.canvas.width, h: r.canvas.height, note }, true);
+        }
         let blob = fmt === 'png' && o.pngColors > 0 ? await K.pngIndexed(c, o.pngColors) : await K.encode(c, fmt, o.quality / 100, o.bg);
         let note = fmt === 'png' && o.pngColors > 0 ? o.pngColors + ' colours' : '';
         return K.notBigger(it, { blob, fmt, note }, true);
       },
     };
   }
+
+  PW.compressSpec = spec;
 
   PW.define('batch-compress', {
     testFiles: ['photo.jpg', 'screenshot.png'],

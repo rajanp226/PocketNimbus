@@ -43,7 +43,7 @@
   // id, name, category, icon, one-line description, extra search keywords
   const T = [
     // Convert & optimize
-    ['image-compress', 'Image Compressor', 'optimize', 'file-down', 'Shrink file size with a live before-and-after preview.', 'reduce size smaller jpeg webp avif quality'],
+    ['image-compress', 'Image Compressor', 'optimize', 'file-down', 'Shrink one image or many by quality or to a file size like 100 KB, with a live preview.', 'reduce size smaller jpeg webp avif png quality compress to kb 100kb 50kb 20kb 200kb target size tinypng'],
     ['image-convert', 'Image Converter', 'optimize', 'repeat-2', 'Convert between PNG, JPG, WebP, AVIF, BMP, GIF, ICO and TIFF, one file or many.', 'png to jpg jpg to png webp avif bmp tiff tif to jpg jpg to tiff format batch'],
     ['image-resize', 'Image Resizer', 'optimize', 'scaling', 'Resize by pixels, percent or preset, with the aspect ratio locked.', 'scale dimensions width height social sizes batch'],
     ['batch-images', 'Batch Processor', 'optimize', 'layers', 'Resize, convert, compress and rename many images into one ZIP.', 'bulk folder zip rename many'],
@@ -63,6 +63,8 @@
     // Edit & adjust
     ['photo-editor', 'Photo Editor', 'edit', 'wand-sparkles', 'Adjust, filter, crop, draw, annotate and layer, with full undo.', 'edit photo exposure contrast draw text shapes layers'],
     ['image-crop', 'Image Cropper', 'edit', 'crop', 'Crop with handles, aspect presets and exact pixel values.', 'cut trim aspect ratio square'],
+    ['image-upscale', 'Image Upscaler', 'edit', 'image-up', 'Make a small picture 2, 3 or 4 times bigger and keep it sharp, including pixel art.', 'upscale enlarge upsize increase resolution bigger image enhance 2x 4x pixel art scale2x make bigger hd'],
+    ['passport-photo', 'Passport Photo Maker', 'edit', 'user', 'Crop a photo to passport and visa sizes, whiten the wall and print a sheet of copies.', 'passport photo visa id photo 2x2 35x45 50x70 print sheet 4x6 white background biometric'],
     ['image-rotate', 'Rotate & Flip', 'edit', 'rotate-cw', 'Rotate, flip and straighten, with auto-fill or expand.', 'rotate flip mirror straighten level angle'],
     ['blur-image', 'Blur Image', 'edit', 'droplets', 'Soft blur, motion blur or a tilt-shift focus band.', 'blur gaussian soften tilt shift motion background'],
     ['sharpen-image', 'Sharpen Image', 'edit', 'focus', 'Bring back detail with a controllable unsharp mask.', 'sharpen crisp detail unsharp'],
@@ -81,6 +83,7 @@
 
     // Compose & layout
     ['image-combine', 'Image Combiner', 'compose', 'columns-2', 'Join images side by side, stacked or in a grid.', 'merge join combine collage side by side'],
+    ['photo-collage', 'Photo Collage Maker', 'compose', 'layout-dashboard', 'Put 2 to 16 photos into a collage layout for a post, story or print.', 'collage maker photo grid layout montage mosaic instagram story print picture collage'],
     ['stitch-images', 'Screenshot Stitcher', 'compose', 'panels-top-left', 'Stitch screenshots into one long image, trimming overlaps.', 'stitch long screenshot scroll vertical horizontal'],
     ['image-split', 'Image Splitter', 'compose', 'grid-2x2', 'Cut an image into a grid of tiles or a carousel.', 'split slice tiles grid instagram carousel'],
     ['contact-sheet', 'Contact Sheet', 'compose', 'layout-grid', 'Lay out many images in a labelled grid.', 'contact sheet thumbnails proof grid'],

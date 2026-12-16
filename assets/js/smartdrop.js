@@ -12,7 +12,7 @@
   const VIDEO = ['mp4', 'm4v', 'mov', 'webm', 'mkv', 'ogv', '3gp'];
   const TOP_AUDIO = ['audio-trimmer', 'audio-converter', 'audio-volume', 'normalize-audio', 'audio-fade', 'audio-tempo', 'audio-pitch', 'audio-speed', 'remove-silence', 'audio-inspector', 'audio-waveform', 'audio-spectrogram'];
   const TOP_VIDEO = ['video-to-gif', 'video-trim', 'video-compress', 'extract-audio', 'mute-video', 'video-converter', 'video-frames', 'video-thumbnails', 'video-resize', 'video-crop', 'video-rotate', 'video-speed', 'video-inspector', 'audio-inspector'];
-  const TOP_IMG = ['image-compress', 'image-resize', 'image-convert', 'remove-background', 'image-crop', 'images-to-pdf', 'image-rotate', 'image-watermark', 'remove-metadata', 'image-to-ico'];
+  const TOP_IMG = ['image-compress', 'image-resize', 'image-convert', 'remove-background', 'image-crop', 'images-to-pdf', 'image-rotate', 'image-watermark', 'remove-metadata', 'image-to-ico', 'image-upscale', 'passport-photo'];
 
   const ext = (f) => ((f.name || '').toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
   function kindOf(f) {
@@ -43,7 +43,7 @@
     } else if (kind === 'image') {
       const ok = R.filter((t) => t.cat !== 'pdf' && t.cat !== 'generate' && t.cat !== 'media' && t.cat !== 'dev' && t.cat !== 'business' && t.cat !== 'social' && t.cat !== 'security' && t.cat !== 'data' && t.cat !== 'design' && t.cat !== 'writing' && t.cat !== 'utilities' && (t.cat !== 'tiff' || t.id === 'images-to-tiff') && !t.id.startsWith('pdf-') && !DOC_TOOLS.includes(t.id)).map((t) => t.id);
       const exact = ok.filter((id) => id.startsWith(e + '-to-'));
-      ids = exact.concat(many ? ['images-to-pdf', 'batch-compress', 'batch-resize'] : [], TOP_IMG, ok);
+      ids = exact.concat(many ? ['images-to-pdf', 'photo-collage', 'image-compress', 'batch-resize'] : [], TOP_IMG, ok);
     } else if (kind === 'audio') {
       ids = (many ? ['audio-joiner', 'normalize-audio', 'audio-converter'] : []).concat(TOP_AUDIO, R.filter((t) => t.cat === 'media' && t.id.startsWith('audio-') || ['reverse-audio', 'stereo-to-mono'].includes(t.id)).map((t) => t.id));
     } else if (kind === 'video') {
