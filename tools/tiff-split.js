@@ -35,7 +35,7 @@
         const g = groups(c);
         if (!g.length) return c.o.mode === 'ranges' ? 'Type at least one range.' : 'Pick at least one page.';
         const bad = g.bad && g.bad.length ? ' Left out: ' + g.bad.join(', ') + ' (there are ' + c.numPages + ' pages).' : '';
-        return T.plural(g.length, 'TIFF') + ': ' + g.slice(0, 8).map((x) => 'pages ' + label(x)).join('; ') + (g.length > 8 ? '; …' : '') + '.' + bad;
+        return T.plural(g.length, 'TIFF') + ': ' + g.slice(0, 8).map((x) => (x.length === 1 ? 'page ' : 'pages ') + label(x)).join('; ') + (g.length > 8 ? '; …' : '') + '.' + bad;
       },
       actions: [{
         label: (c) => { const n = groups(c).length; return n > 1 ? 'Download ' + n + ' TIFFs (ZIP)' : 'Download TIFF'; },

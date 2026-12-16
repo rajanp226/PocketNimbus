@@ -43,7 +43,7 @@
   const T = [
     // Convert & optimize
     ['image-compress', 'Image Compressor', 'optimize', 'file-down', 'Shrink file size with a live before-and-after preview.', 'reduce size smaller jpeg webp avif quality'],
-    ['image-convert', 'Image Converter', 'optimize', 'repeat-2', 'Convert between PNG, JPG, WebP, AVIF and BMP, one file or many.', 'png to jpg jpg to png webp avif bmp format batch'],
+    ['image-convert', 'Image Converter', 'optimize', 'repeat-2', 'Convert between PNG, JPG, WebP, AVIF, BMP, GIF, ICO and TIFF, one file or many.', 'png to jpg jpg to png webp avif bmp tiff tif to jpg jpg to tiff format batch'],
     ['image-resize', 'Image Resizer', 'optimize', 'scaling', 'Resize by pixels, percent or preset, with the aspect ratio locked.', 'scale dimensions width height social sizes batch'],
     ['batch-images', 'Batch Processor', 'optimize', 'layers', 'Resize, convert, compress and rename many images into one ZIP.', 'bulk folder zip rename many'],
     ['images-to-pdf', 'Images to PDF', 'optimize', 'file-text', 'Combine images into one PDF with page size, margins and order.', 'pdf document scan combine'],

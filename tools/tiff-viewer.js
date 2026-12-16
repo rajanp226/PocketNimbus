@@ -9,7 +9,8 @@
 
   PW.addStyle('tiff-viewer', `
     .tv-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
-    .tv-bar input[type=number] { width: 64px; }
+    .tv-bar input[type=number] { width: 64px; flex: 0 0 auto; }
+    .tv-bar select { width: auto; flex: 0 0 auto; min-width: 120px; }
     .tv-bar .tv-grow { flex: 1; }
     .tv-scroll { height: 70vh; min-height: 420px; overflow: auto; background: var(--surface-2, #ece8e1); border-radius: 0 0 14px 14px; cursor: grab; display: grid; }
     .tv-scroll.drag { cursor: grabbing; }

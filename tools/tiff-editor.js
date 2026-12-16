@@ -19,11 +19,11 @@
     .te-opts label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
     .te-opts input[type=color] { width: 32px; height: 30px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
     .te-opts input[type=range] { width: 90px; }
-    .te-opts select { height: 30px; }
+    .te-opts select { height: 30px; width: auto; flex: 0 0 auto; }
     .te-view { position: relative; height: 66vh; min-height: 420px; overflow: auto; background: var(--surface-2, #ece8e1); border-radius: 0 0 14px 14px; display: grid; }
     .te-view canvas { margin: auto; display: block; box-shadow: 0 1px 6px rgba(0,0,0,.18); background: #fff; touch-action: none; }
     .te-pad { padding: 14px; margin: auto; position: relative; }
-    .te-text { position: absolute; z-index: 3; min-width: 120px; min-height: 1.4em; border: 1px dashed var(--accent, #c2410c); background: rgba(255,255,255,.85); padding: 0 2px; resize: both; font-family: Helvetica, Arial, sans-serif; line-height: 1.2; outline: none; }
+    .te-text { position: absolute; z-index: 3; min-width: 120px; min-height: 1.4em; border: 1px dashed var(--accent, #c2410c); background: rgba(255,255,255,.35); padding: 0 2px; resize: none; overflow: hidden; white-space: pre; box-sizing: content-box; font-family: Helvetica, Arial, sans-serif; line-height: 1.2; outline: none; }
     .te-pages { display: grid; gap: 8px; max-height: 360px; overflow: auto; padding: 2px; }
     .te-page { display: grid; grid-template-columns: 72px 1fr; gap: 8px; align-items: center; border: 2px solid transparent; border-radius: 10px; padding: 4px; background: var(--card); cursor: pointer; }
     .te-page.on { border-color: var(--accent, #c2410c); }
@@ -295,7 +295,11 @@
       ta.value = ob.text;
       ta.style.left = (14 + tp.x * scale) + 'px'; ta.style.top = (14 + tp.y * scale) + 'px';
       ta.style.fontSize = Math.max(8, ob.size * scale) + 'px'; ta.style.color = ob.color; ta.style.fontWeight = ob.bold ? '700' : '400'; ta.style.fontFamily = ob.font;
-      pad.appendChild(ta);
+      const pw = (p.rot % 180 ? base.height : base.width) * scale;
+      ta.style.maxWidth = Math.max(60, pw - tp.x * scale - 4) + 'px';
+      const grow = () => { ta.style.width = '0px'; ta.style.height = '0px'; ta.style.width = (ta.scrollWidth + 2) + 'px'; ta.style.height = ta.scrollHeight + 'px'; };
+      ta.addEventListener('input', grow);
+      pad.appendChild(ta); grow();
       textBox = { ta, ob, existing: !!existing, before: existing ? ob.text : null };
       if (existing) { ob.hidden = true; ob._text = ob.text; ob.text = ''; draw(); }
       setTimeout(() => ta.focus(), 0);
@@ -571,13 +575,14 @@
         compSel = h('select', { class: 'input', 'aria-label': 'Compression for changed pages', onChange: () => { st.comp = compSel.value; keep(); } },
           h('option', { value: 'auto' }, 'Changed pages: like the original'), h('option', { value: 'lzw' }, 'Changed pages: LZW'), h('option', { value: 'deflate' }, 'Changed pages: Deflate'), h('option', { value: 'jpeg' }, 'Changed pages: JPEG'));
         saveSel.value = st.saveAs; compSel.value = st.comp;
-        const paintSave = () => { compSel.hidden = st.saveAs !== 'tiff'; };
+        const saveNote = h('p', { class: 'panel-note' }, '');
+        const paintSave = () => { compSel.hidden = st.saveAs !== 'tiff'; saveNote.textContent = st.saveAs === 'tiff' ? 'Pages you did not change are copied exactly into the TIFF.' : st.saveAs === 'pdf' ? 'Every page goes into the PDF at its own size, using the dpi saved in the TIFF.' : 'Saves only the page you are looking at, with your changes.'; };
         paintSave();
         progress = PW.ui.progress();
         result = h('div', { class: 'pk-result' });
         saveBtn = h('button', { type: 'button', class: 'btn btn-block btn-primary btn-download', onClick: save }, PW.icon('download', 18), h('span', null, 'Save'));
         s.footer.appendChild(h('div', { class: 'export' }, h('div', { class: 'export-head' }, h('span', null, 'Save')), saveSel, compSel,
-          h('p', { class: 'panel-note' }, 'Pages you did not change are copied exactly into the TIFF.'), saveBtn, progress, result));
+          saveNote, saveBtn, progress, result));
         setTool(st.tool === 'image' || st.tool === 'sign' ? 'select' : st.tool);
         let lastW = 0;
         window.addEventListener('resize', PW.debounce(() => { if (!root.isConnected || !base) return; const w = view.clientWidth; if (Math.abs(w - lastW) > 20) { lastW = w; draw(); } }, 200));

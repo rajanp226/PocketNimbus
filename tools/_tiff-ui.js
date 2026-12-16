@@ -162,7 +162,7 @@
 
         const sh = PW.shell(root, {
           mode: 'file', multiple: !!spec.multiple, accept: T.ACCEPT, title: spec.title, icon: spec.icon || 'images', hint: spec.hint, stage: false,
-          sample: { name: 'Sample TIFF' },
+          sample: { name: 'Sample TIFF' }, sampleLabel: 'or try a sample', onSample: () => sh.load(null, true),
           onReady(s) {
             if (s.ws && s.ws.reset && s.ws.reset.lastChild) s.ws.reset.lastChild.textContent = spec.multiple ? 'Start again' : 'New TIFF';
             grid = PW.pdfKit.grid({
@@ -223,9 +223,13 @@
             const k = files.length; files.push(f);
             const doc = T.thumbDoc(f), key = 'f' + gen + '-' + k + '-' + Date.now();
             for (let i = 0; i < f.info.count; i++) {
-              pages.push({ key, vdoc: doc, n: i + 1, index: i, file: f, fileNo: k, info: f.info.pages[i], rot: 0, sel,
-                label: spec.multiple && (opened.length > 1 || files.length > 1) ? (f.base.length > 14 ? f.base.slice(0, 13) + '…' : f.base) + ' · ' + (i + 1) : null });
+              pages.push({ key, vdoc: doc, n: i + 1, index: i, file: f, fileNo: k, info: f.info.pages[i], rot: 0, sel, label: null });
             }
+          }
+          if (spec.multiple && files.length > 1) {
+            const short = (b) => b.length > 14 ? b.slice(0, 13) + '…' : b;
+            const names = files.map((f) => f.base), dup = (b) => names.filter((x) => x === b).length > 1;
+            pages.forEach((p) => { const b = p.file.base; p.label = short(b) + (dup(b) ? ' (' + (p.fileNo + 1) + ')' : '') + ' · ' + p.n; });
           }
           grid.set(pages);
           T.infoTable(infoEl, files);

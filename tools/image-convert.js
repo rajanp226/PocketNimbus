@@ -132,7 +132,7 @@
 
       const sh = PW.shell(root, {
         multiple: true, accept: 'image/*', title: 'Drop images to convert', icon: 'repeat-2',
-        hint: 'JPG, PNG, WebP, AVIF, GIF, BMP, SVG and more. Convert one file or a whole batch.',
+        hint: 'JPG, PNG, WebP, AVIF, GIF, BMP, TIFF, SVG and more. Convert one file or a whole batch.',
         async onReady(sh) {
           strip = PW.ui.fileStrip({
             accept: 'image/*',

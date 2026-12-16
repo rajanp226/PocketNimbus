@@ -39,6 +39,7 @@
   app.inCat = inCat;
   // what a tool's upload box takes, before the tool itself has loaded (refined from the box once it has)
   const guessKind = (t) => t.cat === 'pdf' || /^pdf-/.test(t.id) ? 'PDF'
+    : t.cat === 'tiff' ? (t.id === 'images-to-tiff' ? 'image' : 'TIFF')
     : /excel|xlsx|spreadsheet/.test(t.id) ? 'Excel file' : /word-|docx/.test(t.id) ? 'Word file' : /powerpoint|pptx/.test(t.id) ? 'PowerPoint file'
     : t.cat === 'media' ? (/video|gif|frames|thumbnail|mute/.test(t.id) ? 'video' : /audio|sound|silence|mono|recorder/.test(t.id) ? 'audio file' : 'file')
     : t.cat === 'files' ? 'file' : 'image';
