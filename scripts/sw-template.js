@@ -74,7 +74,8 @@ self.addEventListener('fetch', (event) => {
     const c = await caches.open(CACHE);
     const hit = await c.match(req, { ignoreSearch: true });
     if (hit) return hit;
-    const r = await fetch(req);
+    // ask the server whether the browser's own copy is still current, so a new version never stores an old file
+    const r = await fetch(req, { cache: 'no-cache' });
     if (r.ok && r.type === 'basic') c.put(req, r.clone()).catch(() => {});
     return r;
   })());
