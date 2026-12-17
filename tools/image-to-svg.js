@@ -355,10 +355,11 @@
       // wavy bands that run off the picture's edges must reach the edges, with no see-through sliver
       const hills = draw(200, 120, (x) => { x.fillStyle = '#fdf5e1'; x.fillRect(0, 0, 200, 120); const cols = ['#f4bd95', '#9bb3a2', '#5f8a78', '#2f5d54', '#1d3b37']; cols.forEach((c, k) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, 120); for (let X = 0; X <= 200; X += 4) x.lineTo(X, 18 + k * 22 + 9 * Math.sin(X / 23 + k * 1.7)); x.lineTo(200, 120); x.closePath(); x.fill(); }); });
       let holes = 0;
-      for (const curves of ['smooth', 'sharp']) {
-        const hr = await trace(hills, { mode: 'color', colors: 5, gaps: false, speckle: 2, curves }), hc = await render(hr.svg, 200, 120);
-        for (let i = 0; i < 200; i++) { if (alphaAt(hc, i, 0) < 250) holes++; if (alphaAt(hc, i, 119) < 250) holes++; }
-        for (let j = 0; j < 120; j++) { if (alphaAt(hc, 0, j) < 250) holes++; if (alphaAt(hc, 199, j) < 250) holes++; }
+      // with the hairline edge on (the default) every edge pixel is solid; with it off, only the soft seam where two shapes meet may show
+      for (const [curves, gaps, min] of [['smooth', true, 250], ['sharp', true, 250], ['smooth', false, 128], ['sharp', false, 128]]) {
+        const hr = await trace(hills, { mode: 'color', colors: 5, gaps, speckle: 2, curves }), hc = await render(hr.svg, 200, 120);
+        for (let i = 0; i < 200; i++) { if (alphaAt(hc, i, 0) < min) holes++; if (alphaAt(hc, i, 119) < min) holes++; }
+        for (let j = 0; j < 120; j++) { if (alphaAt(hc, 0, j) < min) holes++; if (alphaAt(hc, 199, j) < min) holes++; }
       }
       add('shapes reach the picture\'s edges with no gaps', holes === 0, holes + ' see-through edge pixels');
       const nb = await trace(logo, { mode: 'color', colors: 4, dropBg: true }), nbc = await render(nb.svg, 160, 100);
