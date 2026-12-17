@@ -542,7 +542,18 @@
       const worst = Math.max(...g.frames.map((f, i) => mean(f.canvas, src.frames[i].canvas)));
       add('no edits: 8 frames, 120 ms, loops forever, looks the same', g.frames.length === 8 && g.frames.every((f) => f.delay === 120) && g.loop === 0 && worst < 0.03, 'diff ' + worst.toFixed(4));
       const noOpt = await K.encode(K.transform(src, K.DEFAULTS).frames, Object.assign({}, K.DEFAULTS, { optimize: false }), src.loop);
-      add('"only store what changes" makes the file smaller', plain.blob.size < noOpt.blob.size, PW.formatBytes(noOpt.blob.size) + ' -> ' + PW.formatBytes(plain.blob.size));
+      add('"only store what changes" never makes a GIF bigger', plain.blob.size <= noOpt.blob.size, PW.formatBytes(noOpt.blob.size) + ' -> ' + PW.formatBytes(plain.blob.size));
+      // a busy picture that stays still with a small part moving: storing only the changes is much smaller
+      const still = [];
+      for (let i = 0; i < 6; i++) {
+        const c = PW.createCanvas(120, 90), x = PW.ctx2d(c), id = x.createImageData(120, 90);
+        for (let p = 0; p < id.data.length; p += 4) { const q = p >> 2, v = (q * 2654435761) >>> 24; id.data[p] = v; id.data[p + 1] = (v * 3) & 255; id.data[p + 2] = (v * 7) & 255; id.data[p + 3] = 255; }
+        x.putImageData(id, 0, 0); x.fillStyle = '#e0552e'; x.fillRect(10 + i * 12, 30, 16, 16);
+        still.push({ canvas: c, delay: 100 });
+      }
+      const sOpt = await K.encode(still, K.DEFAULTS, 0), sFull = await K.encode(still, Object.assign({}, K.DEFAULTS, { optimize: false }), 0);
+      const sBack = await back(sOpt.blob), sWorst = Math.max(...sBack.frames.map((f, i) => mean(f.canvas, still[i].canvas)));
+      add('"only store what changes" makes a mostly still GIF much smaller and looks the same', sOpt.blob.size < sFull.blob.size * 0.6 && sWorst < 0.03, PW.formatBytes(sFull.blob.size) + ' -> ' + PW.formatBytes(sOpt.blob.size) + ', diff ' + sWorst.toFixed(4));
       const o = (x) => Object.assign({}, K.DEFAULTS, x);
       const rs = K.transform(src, o({ resize: true, resizeBy: 'percent', pct: 50 }));
       const rw = K.transform(src, o({ resize: true, resizeBy: 'width', rw: 300 }));

@@ -177,6 +177,23 @@
       const cw = (c) => { const d = sh.cols[c]; let px = 64; if (d && d.wpx) px = d.wpx; else if (d && d.wch) px = d.wch * 7 + 5; else if (d && d.width) px = d.width * 7 + 5; return Math.max(4, px * 0.75); };
       const W = new Map(cols.map((c) => [c, cw(c)]));
       const get = (r, c) => sh.cells.get(r * MAX_COLS + c);
+      // text in the last columns that runs past the used range gets the empty columns it spills into, as Excel prints it
+      if (!(o.printArea && sh.printArea)) {
+        let need = 0;
+        for (const r of rows) {
+          let run = 0;
+          for (let k = cols.length - 1; k >= 0; k--) {
+            const c = cols[k], cell = get(r, c);
+            if (!cell || !cell.text) { run += W.get(c); continue; }
+            if (cell.t !== 'n' && !cell.st.wrap && (!cell.st.h || cell.st.h === 'left' || cell.st.h === 'general') && !/\n/.test(cell.text)) {
+              const tw = F.r.widthOfTextAtSize(cell.text, (cell.st.sz || sh.base) * HELV) * (cell.st.b ? 1.08 : 1) + 6;
+              need = Math.max(need, tw - (W.get(c) + run));
+            }
+            break;
+          }
+        }
+        for (let c = area.e.c + 1; need > 0 && c < Math.min(MAX_COLS, area.e.c + 30); c++) { const d = sh.cols[c]; if (d && d.hidden) continue; cols.push(c); W.set(c, cw(c)); need -= W.get(c); }
+      }
       // merges: the anchor knows its size, covered cells are skipped
       const mergeAt = new Map(), covered = new Set();
       for (const m of sh.merges) {
@@ -541,7 +558,7 @@
       add('at actual size the extra columns go on to more pages', r2.pages >= 3 && /Col A\b/.test(t2[0]) && !/Col AN/.test(t2[0]) && /Col AN/.test(t2[t2.length - 1]), r2.pages + ' pages');
       // long sheet: more pages, the top row repeats
       const r3 = await toPdf(book, { which: 'one', sheet: 2 }), t3 = await textOf(r3.bytes);
-      add('a long sheet goes on to more pages with the top row repeated', r3.pages >= 2 && /Row Name Amount/.test(t3[1]) && /Line item 150/.test(t3[t3.length - 1]) && /Page 2 of/.test(t3[1]), r3.pages + ' pages · ' + t3[1].slice(0, 60));
+      add('a long sheet goes on to more pages with the top row repeated', r3.pages >= 2 && /Row Name Amount/.test(t3[1]) && /Line item 150/.test(t3[t3.length - 1]) && /Page 2 of/.test(t3[1]), r3.pages + ' pages · ' + t3[1].slice(0, 60) + ' … last page: ' + t3[t3.length - 1].slice(-90));
       const r3b = await toPdf(book, { which: 'one', sheet: 2, repeat: false }), t3b = await textOf(r3b.bytes);
       add('the top row can stay on the first page only', !/Row Name Amount/.test(t3b[1]));
       // one page per sheet
@@ -549,7 +566,7 @@
       add('"One page" puts each sheet on a single page', r4.pages === 3, r4.pages + ' pages');
       // the hidden sheet when asked, and a print area
       const r5 = await toPdf(book, { hidden: true }), t5 = await textOf(r5.bytes);
-      add('hidden sheets print when asked', t5.join(' ').includes('Hidden sheet text'));
+      add('hidden sheets print when asked', t5.join(' ').includes('Hidden sheet text'), r5.sheets.join(',') + ' · last page: ' + t5[t5.length - 1].slice(0, 80));
       const pa = await readBook(await sampleXlsx({ printArea: true })), r6 = await toPdf(pa, { which: 'one', sheet: 0 }), t6 = await textOf(r6.bytes);
       const r6b = await toPdf(pa, { which: 'one', sheet: 0, printArea: false }), t6b = await textOf(r6b.bytes);
       add('the print area set in the file is used, and can be turned off', !!pa.sheets[0].printArea && /Groceries/.test(t6[0]) && !/Transport/.test(t6[0]) && !/Notes/.test(t6[0]) && /Transport/.test(t6b[0]), t6[0].slice(0, 120));
