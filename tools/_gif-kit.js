@@ -184,12 +184,14 @@
     const repeat = loop == null ? -1 : loop;
     const shown = optimize ? new Uint8Array(N * 3) : null; // the source colour each pixel had when it was last stored
     let finder = shared ? nearestFinder(sharedPal) : null;
+    let diffFrames = 0;
     const err = o.dither ? [new Float32Array((W + 2) * 3), new Float32Array((W + 2) * 3)] : null;
     for (let i = 0; i < frames.length; i++) {
       const d = datas[i];
       let pal = sharedPal;
       if (!shared) { pal = quant(opaqueSample([d], 300000)); finder = nearestFinder(pal); }
       const T = pal.length, idx = new Uint8Array(N);
+      const changed = optimize && i > 0 ? new Uint8Array(N) : null;
       if (err) { err[0].fill(0); err[1].fill(0); }
       for (let y = 0; y < H; y++) {
         let cur = err && err[y & 1], nxt = err && err[(y + 1) & 1];
@@ -198,12 +200,11 @@
           const p = y * W + x, q = p * 4;
           if (d[q + 3] < 128) { idx[p] = T; continue; }
           let r = d[q], g = d[q + 1], b = d[q + 2];
-          if (optimize && i > 0) {
-            // unchanged since this pixel was last stored (exactly, or within the lossy setting): the earlier frame shows through
+          if (changed) {
+            // changed since this pixel was last stored (beyond the lossy setting)?
             const s = p * 3;
-            if (Math.abs(r - shown[s]) <= fuzz && Math.abs(g - shown[s + 1]) <= fuzz && Math.abs(b - shown[s + 2]) <= fuzz) { idx[p] = T; continue; }
-            shown[s] = r; shown[s + 1] = g; shown[s + 2] = b;
-          } else if (shown) { const s = p * 3; shown[s] = r; shown[s + 1] = g; shown[s + 2] = b; }
+            if (Math.abs(r - shown[s]) > fuzz || Math.abs(g - shown[s + 1]) > fuzz || Math.abs(b - shown[s + 2]) > fuzz) changed[p] = 1;
+          }
           if (cur) {
             const e = (x + 1) * 3;
             r = PW.clamp(r + cur[e], 0, 255); g = PW.clamp(g + cur[e + 1], 0, 255); b = PW.clamp(b + cur[e + 2], 0, 255);
@@ -219,9 +220,25 @@
           }
         }
       }
+      // Only store what changes: unchanged pixels become see-through so the earlier frame shows. A frame where that
+      // packs worse (lots of scattered change) is stored whole instead, so this never makes a frame bigger.
+      let useDiff = false, out = idx;
+      if (changed) {
+        const diff = new Uint8Array(N);
+        for (let p = 0; p < N; p++) diff[p] = changed[p] ? idx[p] : T;
+        const size = (ix, tr) => { const m = gifenc.GIFEncoder({ auto: false }); m.writeFrame(ix, W, H, { delay: 0, transparent: tr, transparentIndex: T, dispose: 1 }); return m.bytes().length; };
+        if (size(diff, true) < size(idx, false)) { useDiff = true; out = diff; }
+      }
+      if (shown) {
+        for (let p = 0; p < N; p++) {
+          if (useDiff && !changed[p]) continue;
+          const s = p * 3, q = p * 4; shown[s] = d[q]; shown[s + 1] = d[q + 1]; shown[s + 2] = d[q + 2];
+        }
+      }
+      if (useDiff) diffFrames++;
       const full = useT ? pal.concat([[0, 0, 0]]) : pal;
-      const transparent = hasAlpha || (optimize && i > 0);
-      enc.writeFrame(idx, W, H, {
+      const transparent = hasAlpha || useDiff;
+      enc.writeFrame(out, W, H, {
         palette: i === 0 || !shared ? full : undefined, delay: frames[i].delay, repeat,
         transparent, transparentIndex: transparent ? T : 0, dispose: hasAlpha ? 2 : optimize ? 1 : -1,
       });
