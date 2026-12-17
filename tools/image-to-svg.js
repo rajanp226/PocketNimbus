@@ -152,12 +152,18 @@
 
   function area(p) { let a = 0; for (let i = 0, n = p.length; i < n; i += 2) { const j = (i + 2) % n; a += p[i] * p[j + 1] - p[j] * p[i + 1]; } return a / 2; }
   /** Douglas-Peucker on a closed loop of [x, y, x, y, ...]. */
-  function simplify(p, tol) {
+  const edgeOf = (x, y, W, H) => (x <= 0 ? 1 : 0) | (x >= W ? 2 : 0) | (y <= 0 ? 4 : 0) | (y >= H ? 8 : 0);
+  function simplify(p, tol, W, H) {
     const n = p.length / 2;
     if (n <= 4 || tol <= 0) return p;
     let far = 0, fd = -1;
     for (let i = 1; i < n; i++) { const d = (p[i * 2] - p[0]) ** 2 + (p[i * 2 + 1] - p[1]) ** 2; if (d > fd) { fd = d; far = i; } }
     const keep = new Uint8Array(n); keep[0] = 1; keep[far] = 1;
+    if (W) for (let i = 0; i < n; i++) { // where an outline meets or leaves the picture's edge, keep the point exactly so no sliver opens there
+      const e = edgeOf(p[i * 2], p[i * 2 + 1], W, H); if (!e) continue;
+      const a = (i + n - 1) % n, b = (i + 1) % n;
+      if ((edgeOf(p[a * 2], p[a * 2 + 1], W, H) & e) !== e || (edgeOf(p[b * 2], p[b * 2 + 1], W, H) & e) !== e) keep[i] = 1;
+    }
     const t2 = tol * tol;
     const rdp = (a, b) => { // indexes, b may wrap past n
       const stack = [[a, b]];
@@ -181,7 +187,7 @@
     return out.length >= 6 ? out : p;
   }
   const r1 = (v) => Math.round(v * 10) / 10;
-  function pathOf(p, curves) {
+  function pathOf(p, curves, W, H) {
     const n = p.length / 2;
     if (curves !== 'smooth' || n < 4) { let s = 'M' + r1(p[0]) + ' ' + r1(p[1]); for (let i = 1; i < n; i++) s += 'L' + r1(p[i * 2]) + ' ' + r1(p[i * 2 + 1]); return s + 'Z'; }
     const P = (i) => [p[((i + n) % n) * 2], p[((i + n) % n) * 2 + 1]];
@@ -190,7 +196,7 @@
       const a = P(i - 1), b = P(i), c = P(i + 1), ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1];
       const lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
       const turn = Math.acos(PW.clamp((ux * vx + uy * vy) / (lu * lv || 1), -1, 1));
-      corner[i] = turn > 1.2 && lu > 2.2 && lv > 2.2 ? 1 : 0; // a real corner: a sharp turn between two longer sides
+      corner[i] = (turn > 1.2 && lu > 2.2 && lv > 2.2) || (W && edgeOf(b[0], b[1], W, H)) ? 1 : 0; // a real corner: a sharp turn between two longer sides, or a point on the picture's edge
     }
     const M = (i) => { const a = P(i), b = P(i + 1); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
     let m = M(n - 1), s = 'M' + r1(m[0]) + ' ' + r1(m[1]);
@@ -229,9 +235,9 @@
     const layers = [];
     for (const v of keep) {
       const b = boxes[v]; if (!b || !b.px) continue;
-      const loops = traceLayer(idx, W, H, v, b).map((l) => simplify(l, D.tol)).filter((l) => Math.abs(area(l)) >= 0.5);
+      const loops = traceLayer(idx, W, H, v, b).map((l) => simplify(l, D.tol, W, H)).filter((l) => Math.abs(area(l)) >= 0.5);
       if (!loops.length) continue;
-      layers.push({ v, colour: hexOf(cl.palette[v]), pixels: b.px, d: loops.map((l) => pathOf(l, o.curves)).join(''), shapes: loops.length });
+      layers.push({ v, colour: hexOf(cl.palette[v]), pixels: b.px, d: loops.map((l) => pathOf(l, o.curves, W, H)).join(''), shapes: loops.length });
     }
     layers.sort((a, b) => b.pixels - a.pixels); // big areas first, details on top
     const stroke = o.gaps && o.mode === 'color' ? (l) => ' stroke="' + l.colour + '" stroke-width="0.6" stroke-linejoin="round"' : () => '';
@@ -346,6 +352,15 @@
       const logoT = draw(80, 80, (x) => { x.fillStyle = '#2f7d5b'; x.beginPath(); x.arc(40, 40, 25, 0, Math.PI * 2); x.fill(); });
       const tr = await trace(logoT, { mode: 'color', colors: 2 }), trc = await render(tr.svg, 80, 80);
       add('see-through areas stay see-through', alphaAt(trc, 3, 3) === 0 && alphaAt(trc, 40, 40) === 255);
+      // wavy bands that run off the picture's edges must reach the edges, with no see-through sliver
+      const hills = draw(200, 120, (x) => { const cols = ['#f4bd95', '#9bb3a2', '#5f8a78', '#2f5d54', '#1d3b37']; cols.forEach((c, k) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, 120); for (let X = 0; X <= 200; X += 4) x.lineTo(X, 18 + k * 22 + 9 * Math.sin(X / 23 + k * 1.7)); x.lineTo(200, 120); x.closePath(); x.fill(); }); });
+      let holes = 0;
+      for (const curves of ['smooth', 'sharp']) {
+        const hr = await trace(hills, { mode: 'color', colors: 5, gaps: false, speckle: 2, curves }), hc = await render(hr.svg, 200, 120);
+        for (let i = 0; i < 200; i++) { if (alphaAt(hc, i, 0) < 250) holes++; if (alphaAt(hc, i, 119) < 250) holes++; }
+        for (let j = 0; j < 120; j++) { if (alphaAt(hc, 0, j) < 250) holes++; if (alphaAt(hc, 199, j) < 250) holes++; }
+      }
+      add('shapes reach the picture\'s edges with no gaps', holes === 0, holes + ' see-through edge pixels');
       const nb = await trace(logo, { mode: 'color', colors: 4, dropBg: true }), nbc = await render(nb.svg, 160, 100);
       add('"leave out the background" makes the ground see-through', nb.dropped && near(PW.hexToRgb(nb.dropped) ? [PW.hexToRgb(nb.dropped).r, PW.hexToRgb(nb.dropped).g, PW.hexToRgb(nb.dropped).b] : [0, 0, 0], [255, 255, 255], 20) && alphaAt(nbc, 3, 3) === 0 && alphaAt(nbc, 40, 50) === 255, nb.dropped);
       // a real photo and the tool itself
