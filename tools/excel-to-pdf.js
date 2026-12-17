@@ -539,7 +539,7 @@
       const K = PW.pdfKit, L = await K.lib(), out = [];
       const add = (name, ok, info) => out.push({ name, ok: !!ok, info: info == null ? undefined : String(info) });
       const vk = await K.view(); void vk;
-      const textOf = async (bytes) => { const v = await K.openView(bytes), all = []; for (let p = 1; p <= v.numPages; p++) { const tc = await (await v.getPage(p)).getTextContent(); all.push(tc.items.map((i) => i.str).join(' ')); } return all; };
+      const textOf = async (bytes) => { const v = await K.openView(bytes), all = []; for (let p = 1; p <= v.numPages; p++) { const tc = await (await v.getPage(p)).getTextContent(); all.push(tc.items.map((i) => i.str).join(' ').replace(/\s+/g, ' ')); } return all; };
       const book = await readBook(await sampleXlsx());
       const b0 = book.sheets[0], cellAt = (sh, a) => { const p = a.match(/^([A-Z]+)(\d+)$/); let c = 0; for (const ch of p[1]) c = c * 26 + ch.charCodeAt(0) - 64; return sh.cells.get((+p[2] - 1) * MAX_COLS + c - 1); };
       add('reads sheets, the hidden one, values as shown and the cell formats',
@@ -558,7 +558,7 @@
       add('at actual size the extra columns go on to more pages', r2.pages >= 3 && /Col A\b/.test(t2[0]) && !/Col AN/.test(t2[0]) && /Col AN/.test(t2[t2.length - 1]), r2.pages + ' pages');
       // long sheet: more pages, the top row repeats
       const r3 = await toPdf(book, { which: 'one', sheet: 2 }), t3 = await textOf(r3.bytes);
-      add('a long sheet goes on to more pages with the top row repeated', r3.pages >= 2 && /Row Name Amount/.test(t3[1]) && /Line item 150/.test(t3[t3.length - 1]) && /Page 2 of/.test(t3[1]), r3.pages + ' pages · ' + t3[1].slice(0, 60) + ' … last page: ' + t3[t3.length - 1].slice(-90));
+      add('a long sheet goes on to more pages with the top row repeated', r3.pages >= 2 && /Row Name Amount/.test(t3[1]) && /Line item 150/.test(t3[t3.length - 1]) && /Page 2 of/.test(t3[1]), r3.pages + ' pages [' + [/Row Name Amount/.test(t3[1]), /Line item 150/.test(t3[t3.length - 1]), /Page 2 of/.test(t3[1])].join(',') + '] · ' + JSON.stringify(t3[1].slice(0, 60)) + ' … last page: ' + t3[t3.length - 1].slice(-90));
       const r3b = await toPdf(book, { which: 'one', sheet: 2, repeat: false }), t3b = await textOf(r3b.bytes);
       add('the top row can stay on the first page only', !/Row Name Amount/.test(t3b[1]));
       // one page per sheet
