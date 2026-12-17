@@ -342,7 +342,7 @@
       else r.readAsArrayBuffer(file);
     });
   };
-  PW.isImageFile = (f) => !!f && (/^image\//.test(f.type) || /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico|heic|tiff?)$/i.test(f.name || ''));
+  PW.isImageFile = (f) => !!f && (/^image\//.test(f.type) || /\.(png|jpe?g|webp|avif|gif|bmp|svg|ico|heic|heif|tiff?)$/i.test(f.name || ''));
 
   /* ------------------------------------------------------------------ *
    * Files out

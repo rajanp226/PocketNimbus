@@ -16,6 +16,10 @@ Everything below is bundled in `vendor/` so the site works offline. Each folder 
 | EFF Large Wordlist for Passphrases | 2016 | CC BY 3.0 US (Electronic Frontier Foundation) | Passphrase Generator. Dice numbers removed, words unchanged | `vendor/eff-wordlist/` |
 | js-yaml | 4.3.3 | MIT (Vitaly Puzrin) | YAML to JSON Converter, JSON Studio’s YAML export. Unchanged minified build | `vendor/js-yaml/` |
 | jsQR | 1.4.0 | Apache-2.0 (Cosmo Wolfe) | QR Scanner, unchanged build | `vendor/jsqr/` |
+| libheif-js (libheif, libde265) | 1.23.7 | LGPL-3.0 | HEIC to JPG, and opening HEIC photos in Image to Text. Unchanged build from npm; the library stays a separate file you can swap for your own build of the same version | `vendor/libheif/` |
+| tesseract.js | 7.0.0 | Apache-2.0 | Image to Text (OCR) and OCR PDF | `vendor/tesseract/` |
+| tesseract.js-core (Tesseract OCR engine) | 7.0.0 | Apache-2.0 | The reading engine behind the OCR tools, with and without SIMD | `vendor/tesseract/` |
+| Tesseract trained data (tessdata 4.0.0 best, integer build, from the @tesseract.js-data packages) | 1.0.0 | Apache-2.0 | English, Spanish, French, German, Portuguese, Italian and Hindi for the OCR tools | `vendor/tesseract/lang/` |
 | Lucide icons (lucide-static) | 1.91.0 | ISC | Interface icons (`assets/js/icons.js`) | `vendor/LICENSE-lucide.txt` |
 | Fraunces | variable | SIL Open Font License 1.1 | Display type | `vendor/fonts/` |
 | Instrument Sans | variable | SIL Open Font License 1.1 | Interface type | `vendor/fonts/` |

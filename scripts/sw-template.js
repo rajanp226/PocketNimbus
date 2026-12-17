@@ -6,6 +6,17 @@ const VERSION = '__VERSION__';
 const CACHE = 'pocketnimbus-' + VERSION;
 const CORE = __CORE__;
 const REST = __REST__;
+// Big files that only some people need (more OCR languages): stored the first time they are used, and carried
+// over to each new version so they still work offline, then quietly refreshed in case they changed.
+const LAZY = __LAZY__;
+const LAZY_URLS = new Set(LAZY.map((u) => new URL(u, self.location.href).href));
+const STAMP = 'x-pocketnimbus-version';
+async function keepLazy(c, href, r) {
+  const headers = new Headers(r.headers);
+  headers.set(STAMP, VERSION);
+  const body = await r.blob();
+  await c.put(href, new Response(body, { status: r.status, statusText: r.statusText, headers }));
+}
 
 // Files are fetched with this version in the address, so the web host's own cache (which can keep a file for
 // some minutes after an update) never hands an old file to a new version. The copy is stored under its plain address.
@@ -29,8 +40,19 @@ self.addEventListener('install', (event) => {
 // The new version removes the old copy and serves every open tab.
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.startsWith('pocketnimbus-') && k !== CACHE).map((k) => caches.delete(k)));
+    const keys = (await caches.keys()).filter((k) => k.startsWith('pocketnimbus-') && k !== CACHE);
+    // carry over the languages someone already downloaded, so they keep working offline after an update
+    const c = await caches.open(CACHE);
+    for (const k of keys) {
+      const old = await caches.open(k);
+      for (const req of await old.keys()) {
+        const href = req.url.split('?')[0];
+        if (!LAZY_URLS.has(href) || (await c.match(href))) continue;
+        const r = await old.match(req);
+        if (r) await c.put(href, r).catch(() => {});
+      }
+    }
+    await Promise.all(keys.map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -40,6 +62,9 @@ async function warm() {
   const c = await caches.open(CACHE);
   const todo = [];
   for (const u of REST) if (!(await c.match(u))) todo.push(u);
+  // refresh carried-over languages from an older version (the old copy stays if this fails)
+  const again = [];
+  for (const href of LAZY_URLS) { const r = await c.match(href); if (r && r.headers.get(STAMP) !== VERSION) again.push(href); }
   let i = 0;
   const worker = async () => {
     while (i < todo.length) {
@@ -48,6 +73,9 @@ async function warm() {
     }
   };
   await Promise.all([worker(), worker(), worker()]);
+  for (const href of again) {
+    try { const r = await fresh(href); if (r.ok) await keepLazy(c, href, r); } catch (e) { /* keep the old copy */ }
+  }
 }
 async function status() {
   const c = await caches.open(CACHE);
@@ -88,7 +116,8 @@ self.addEventListener('fetch', (event) => {
     if (hit) return hit;
     // fetch the current file (not an older copy kept by the browser or the web host) and keep it
     const r = await fresh(req.url);
-    if (r.ok && r.type === 'basic') c.put(req, r.clone()).catch(() => {});
+    const href = req.url.split('?')[0];
+    if (r.ok && r.type === 'basic') (LAZY_URLS.has(href) ? keepLazy(c, href, r.clone()) : c.put(req, r.clone())).catch(() => {});
     return r;
   })());
 });

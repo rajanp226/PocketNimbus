@@ -1,8 +1,8 @@
 /* Shared engine for the single-format converters: JPG to PNG, PNG to JPG, JPG to WebP, PNG to WebP,
- * WebP to JPG, WebP to PNG, AVIF to JPG, AVIF to PNG, BMP to PNG, GIF to PNG and SVG to PNG.
+ * WebP to JPG, WebP to PNG, AVIF to JPG, AVIF to PNG, BMP to PNG, GIF to PNG, SVG to PNG and HEIC to JPG.
  * Each tools/<id>.js loads this file with PW.loadScript and calls PW.formatConvert.mount(root, cfg).
  *
- * cfg = { id, from, to, title, hint, intro, notes: [], defaults: {}, frames: bool (GIF frame picking),
+ * cfg = { id, from, to, title, hint, intro, notes: [], defaults: {}, frames: bool (GIF frame or HEIC picture picking),
  *         svg: bool (SVG sizing), testFiles }
  *
  * Every tool gets: a batch with a thumbnail strip, sniffed source formats (other image types still convert),
@@ -25,6 +25,8 @@
 
   function defaultsFor(cfg) { return Object.assign({}, BASE_DEFAULTS, cfg.svg ? SVG_DEFAULTS : {}, cfg.defaults || {}); }
   const label = (f) => LABEL[f] || String(f || '').toUpperCase();
+  /** Words for the frame picker: GIFs have frames, HEIC files hold pictures. */
+  const unit = (cfg) => (cfg.from === 'heic' ? 'picture' : 'frame');
 
   /* ------------------------------------------------------------------ *
    * Reading files
@@ -57,7 +59,7 @@
 
   function openError(name, fmt) {
     if (fmt === 'avif') return name + ': this browser could not open the AVIF file. AVIF opens in current Chrome, Edge and Firefox, and in Safari 16 or newer.';
-    if (fmt === 'heic') return name + ' is a HEIC photo, which most browsers cannot open. Save it as JPG on your device first.';
+    if (fmt === 'heic') return name + ' could not be read as a HEIC photo. It may be damaged, or use a kind of HEIC this reader does not know.';
     if (fmt === 'tiff') return name + ' could not be read as a TIFF picture. It may be damaged, or use a kind of TIFF this reader does not know.';
     if (fmt === 'svg') return name + ': this SVG could not be drawn. Check that the code is complete and valid.';
     return name + ' could not be opened as an image.';
@@ -93,6 +95,13 @@
         const f = cfg.svg ? PW.fit(e.width, e.height, 320, 320, true) : PW.fit(e.width, e.height, 4096, 4096);
         e.canvas = await drawSvg(e.svg, { x: 0, y: 0, w: f.width, h: f.height }, f.width, f.height, null);
         if (!cfg.svg) { e.width = e.canvas.width; e.height = e.canvas.height; }
+      } else if (fmt === 'heic') {
+        // HEIC: browsers cannot open it themselves, so libheif decodes it here (tools/_heic.js).
+        if (!PW.heic) await PW.loadScript('tools/_heic.js');
+        const hd = await PW.heic.decode(buf);
+        const main = hd.images[hd.primary];
+        e.canvas = main.canvas; e.width = main.width; e.height = main.height;
+        if (cfg.frames && hd.images.length > 1) { e.frames = hd.images.map((im) => ({ canvas: im.canvas, delay: 0 })); e.frame = hd.primary; e.pictures = true; }
       } else if (fmt === 'gif' && cfg.frames) {
         let g = null;
         try { const kit = await gifKit(); g = await kit.decodeGif(buf); } catch (err) { g = null; }
@@ -263,11 +272,11 @@
       for (let i = 0; i < e.frames.length; i++) {
         const c = await prepare(e, o, cfg, i);
         if (i === e.frame) shown = c;
-        files.push({ name: e.base + '-frame-' + String(i + 1).padStart(digits, '0') + '.' + ext, blob: await encodeOut(c, cfg, o) });
+        files.push({ name: e.base + '-' + unit(cfg) + '-' + String(i + 1).padStart(digits, '0') + '.' + ext, blob: await encodeOut(c, cfg, o) });
         if (i % 6 === 5) await PW.nextFrame(); // keep the page responsive on long GIFs
       }
       const blob = await PW.zip(files);
-      return { blob, name: e.base + '-frames.zip', width: shown.width, height: shown.height, canvas: shown, files, zip: true };
+      return { blob, name: e.base + '-' + unit(cfg) + 's.zip', width: shown.width, height: shown.height, canvas: shown, files, zip: true };
     }
     const c = await prepare(e, o, cfg);
     const blob = await encodeOut(c, cfg, o);
@@ -332,6 +341,12 @@
     if (ALPHA_SOURCE[cfg.from]) c = cutCorners(c);
     if (cfg.from === 'gif') return new File([await animatedSample(c)], look + '.gif', { type: 'image/gif' });
     if (cfg.from === 'bmp') return new File([PW.encodeBMP(c)], look + '.bmp', { type: 'image/bmp' });
+    if (cfg.from === 'heic') {
+      // browsers cannot make HEIC, so the sample is a real iPhone-style HEIC photo kept with the reader
+      const r = await fetch('vendor/libheif/sample.heic');
+      if (!r.ok) throw new Error('The sample HEIC photo could not be loaded.');
+      return new File([await r.blob()], 'sample.heic', { type: 'image/heic' });
+    }
     if (cfg.from === 'avif' && !(await PW.canEncode('avif'))) {
       const bin = atob(AVIF_SAMPLE), u = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -513,7 +528,18 @@
           { type: 'custom', render: () => pasteBox(false) });
       }
 
-      if (cfg.frames) {
+      if (cfg.frames && cfg.from === 'heic') {
+        // HEIC files usually hold one photo; some (bursts, collections) hold several.
+        list.push(
+          { type: 'section', label: 'Pictures in the file' },
+          { type: 'seg', key: 'gifMode', options: [['one', 'Main picture'], ['all', 'Every picture']] },
+          liveNote(() => {
+            const e = selected(); if (!e) return '';
+            if (!e.frames || e.frames.length < 2) return 'This file holds one picture, so that picture is saved.';
+            if (o.gifMode === 'all') return 'Files with several pictures become a ZIP of ' + ext.toUpperCase() + ' files. This one holds ' + e.frames.length + ' pictures.';
+            return 'Picture ' + (e.frame + 1) + ' of ' + e.frames.length + ' is saved. Click another below to pick it.';
+          }));
+      } else if (cfg.frames) {
         list.push(
           { type: 'section', label: 'Frames' },
           { type: 'seg', key: 'gifMode', options: [['one', 'One frame'], ['all', 'Every frame']] },
@@ -582,7 +608,7 @@
 
     function build(shl) {
       strip = PW.ui.fileStrip({
-        accept: cfg.svg ? '.svg,image/svg+xml,image/*' : 'image/*',
+        accept: cfg.accept || (cfg.svg ? '.svg,image/svg+xml,image/*' : 'image/*'),
         onAdd: (f) => sh.load(f),
         onSelect: (i) => select(i),
         onRemove: (i) => {
@@ -614,7 +640,7 @@
       zipBtn = h('button', { type: 'button', class: 'btn btn-soft btn-block' }, PW.icon('folder-down', 17), 'Download all as ZIP');
       dlBtn.addEventListener('click', () => downloadOne(sel));
       zipBtn.addEventListener('click', () => downloadZip());
-      copyBtn.addEventListener('click', async () => { const e = selected(); if (!e) return; const r = await ensure(e); if (r.error || r.zip) { PW.toast(r.error || 'Pick One frame to copy a single image.', 'error'); return; } PW.copyImage(r.canvas); });
+      copyBtn.addEventListener('click', async () => { const e = selected(); if (!e) return; const r = await ensure(e); if (r.error || r.zip) { PW.toast(r.error || (cfg.from === 'heic' ? 'Pick Main picture to copy a single image.' : 'Pick One frame to copy a single image.'), 'error'); return; } PW.copyImage(r.canvas); });
       shl.footer.appendChild(h('div', { class: 'export' },
         h('div', { class: 'export-head' }, h('span', null, 'Export'), h('span', { class: 'est mono' }, fromL + ' → ' + toL)),
         sumEl, h('div', { class: 'export-actions' }, dlBtn, copyBtn), zipBtn, progress));
@@ -663,13 +689,16 @@
       const loop = e.loop == null ? 'plays once' : e.loop === 0 ? 'loops forever' : 'plays ' + (e.loop + 1) + ' times';
       const row = h('div', { class: 'fc-film-row' });
       e.frames.forEach((f, i) => {
-        const b = h('button', { type: 'button', class: i === e.frame ? 'on' : '', title: 'Frame ' + (i + 1) + (f.delay ? ', ' + f.delay + ' ms' : '') }, e.thumbs[i], h('span', null, i + 1));
+        const b = h('button', { type: 'button', class: i === e.frame ? 'on' : '', title: (e.pictures ? 'Picture ' : 'Frame ') + (i + 1) + (f.delay ? ', ' + f.delay + ' ms' : '') }, e.thumbs[i], h('span', null, i + 1));
         b.addEventListener('click', () => { if (o.gifMode !== 'one') { o.gifMode = 'one'; save(); } setFrame(i); });
         row.appendChild(b);
       });
       PW.clear(film).append(
-        h('div', { class: 'fc-film-head' }, h('span', null, h('b', null, e.frames.length + ' frames'), total ? ' · ' + (total / 1000).toFixed(2) + ' s · ' + loop : ' · ' + loop),
-          h('span', null, o.gifMode === 'all' ? 'Every frame is saved' : 'Click a frame to pick it')),
+        e.pictures
+          ? h('div', { class: 'fc-film-head' }, h('span', null, h('b', null, e.frames.length + ' pictures'), ' in this file'),
+            h('span', null, o.gifMode === 'all' ? 'Every picture is saved' : 'Click a picture to pick it'))
+          : h('div', { class: 'fc-film-head' }, h('span', null, h('b', null, e.frames.length + ' frames'), total ? ' · ' + (total / 1000).toFixed(2) + ' s · ' + loop : ' · ' + loop),
+            h('span', null, o.gifMode === 'all' ? 'Every frame is saved' : 'Click a frame to pick it')),
         row);
       const on = row.children[e.frame];
       if (on && on.scrollIntoView && film.isConnected) { try { on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (err) { /* old browsers */ } }
@@ -733,7 +762,7 @@
       if (selected() !== e) return;
       const before = cfg.svg ? null : PW.cloneCanvas(frameCanvas(e), r.width, r.height);
       sh.stage.show(after, before);
-      sh.stage.caption(e.name + ' → ' + r.name + ' · ' + r.width + ' × ' + r.height + (r.zip ? ' · ' + r.files.length + ' frames' : '') + ' · ' + PW.formatBytes(r.blob.size));
+      sh.stage.caption(e.name + ' → ' + r.name + ' · ' + r.width + ' × ' + r.height + (r.zip ? ' · ' + r.files.length + ' ' + unit(cfg) + 's' : '') + ' · ' + PW.formatBytes(r.blob.size));
     }
 
     function paintRows() {
@@ -748,7 +777,7 @@
           ? h('span', { class: 'tag warn', title: 'Not a ' + fromL + ' file, but it will still be converted.' }, label(e.fmt))
           : h('span', { class: 'tag' }, label(e.fmt));
         const tr = h('tr', { class: i === sel ? 'on' : '' },
-          h('td', { class: 'nm', title: e.name }, e.name, h('small', null, r && !r.error ? '→ ' + r.name + ' · ' + r.width + ' × ' + r.height + (r.zip ? ' · ' + r.files.length + ' frames' : '') : e.width + ' × ' + e.height + (e.alpha ? ' · transparent' : ''))),
+          h('td', { class: 'nm', title: e.name }, e.name, h('small', null, r && !r.error ? '→ ' + r.name + ' · ' + r.width + ' × ' + r.height + (r.zip ? ' · ' + r.files.length + ' ' + unit(cfg) + 's' : '') : e.width + ' × ' + e.height + (e.alpha ? ' · transparent' : ''))),
           h('td', { class: 'fmt' }, typeTag),
           h('td', { class: 'num' }, PW.formatBytes(e.size)),
           h('td', { class: 'num' + (r && r.error ? ' err' : '') }, !r ? '…' : r.error ? 'Failed' : PW.formatBytes(r.blob.size)),
@@ -772,7 +801,7 @@
           h('b', { class: 'mono' }, n ? PW.formatBytes(Math.abs(diff)) + (before ? ' · ' + Math.round(Math.abs(diff / before) * 100) + '%' : '') : '…')));
       zipBtn.hidden = entries.length < 2;
       const r = selected() && ready(selected());
-      dlBtn.lastChild.textContent = r && r.zip ? 'Download frames (ZIP)' : entries.length > 1 ? 'Download selected' : 'Download ' + toL;
+      dlBtn.lastChild.textContent = r && r.zip ? 'Download ' + unit(cfg) + 's (ZIP)' : entries.length > 1 ? 'Download selected' : 'Download ' + toL;
       copyBtn.hidden = !!(r && r.zip);
     }
 
@@ -815,7 +844,7 @@
         }
         if (files.length) {
           progress.set(1, 'Zipping…');
-          PW.download(await PW.zip(files), gifAll ? 'gif-frames-' + ext + '.zip' : 'converted-' + ext + '.zip');
+          PW.download(await PW.zip(files), gifAll ? (cfg.from === 'heic' ? 'heic-pictures-' : 'gif-frames-') + ext + '.zip' : 'converted-' + ext + '.zip');
         }
         progress.set(1, 'Done'); progress.done();
       } catch (err) { PW.toast(err.message || String(err), 'error'); }
@@ -843,7 +872,7 @@
     const bytes = (blob) => t.blobBytes(blob);
     const isPNG = (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
     const isJPG = (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-    const sampleOf = { jpeg: 'photo.jpg', png: 'logo.png', webp: 'sample.webp', avif: 'sample.avif', bmp: 'sample.bmp', gif: 'animation.gif', svg: 'vector.svg' };
+    const sampleOf = { jpeg: 'photo.jpg', png: 'logo.png', webp: 'sample.webp', avif: 'sample.avif', bmp: 'sample.bmp', gif: 'animation.gif', svg: 'vector.svg', heic: 'sample.heic' };
     const ext = OUT_EXT[cfg.to];
 
     // WebP cannot be encoded in the test runner, so capture what the encoder is asked for.
@@ -913,7 +942,8 @@
         const oc = await convert(other, opts(), cfg);
         add('a ' + label(other.fmt) + ' file is flagged but still converts', other.mismatch && oc.blob && oc.blob.size > 0 && oc.name === PW2.baseName(otherName) + '.' + ext, oc.name);
 
-        if (cfg.frames) await gifChecks(t, cfg, e, add, decoded, bytes, isPNG, opts);
+        if (cfg.from === 'heic') await heicChecks(t, cfg, e, add, decoded, bytes, opts);
+        else if (cfg.frames) await gifChecks(t, cfg, e, add, decoded, bytes, isPNG, opts);
       }
 
       // the page itself: load two files, then ZIP everything
@@ -946,6 +976,29 @@
       add('self-test ran', false, (err && err.stack) || String(err));
     } finally { if (restore) restore(); }
     return out;
+  }
+
+  async function heicChecks(t, cfg, e, add, decoded, bytes, opts) {
+    const PW2 = t.PW;
+    // the HEIC sample was made from photo.jpg at 800 pixels wide, so its colours must match that photo
+    const ref = PW2.cloneCanvas(await PW2.loadImageElement(t.files['photo.jpg']), e.width, e.height);
+    const d = t.diff(e.canvas, ref);
+    add('HEIC pixels decode with the right colours and size', e.width === 800 && e.height === 534 && d < 0.04, e.width + 'x' + e.height + ' diff ' + d.toFixed(4));
+    const m = await decodeFile(t.files['multi.heic'], cfg);
+    const okM = m.fmt === 'heic' && m.frames && m.frames.length === 2 && m.frame === 0 && m.frames[0].canvas.width === 480 && m.frames[1].canvas.width === 400;
+    add('a HEIC with two pictures shows both, the main one first', okM, m.frames ? m.frames.map((f) => f.canvas.width + 'x' + f.canvas.height).join(', ') : 'one picture');
+    const a = await decoded((await convert(Object.assign({}, m, { frame: 0 }), opts(), cfg)).blob);
+    const b = await decoded((await convert(Object.assign({}, m, { frame: 1 }), opts({ bg: '#ff0000' }), cfg)).blob);
+    const bd = PW2.getData(b).data;
+    add('picking the second picture saves it, with its see-through parts filled', a.width === 480 && b.width === 400 && bd[0] > 215 && bd[1] < 45 && bd[2] < 45, a.width + ' / ' + b.width + ' corner ' + Array.from(bd.slice(0, 4)).join(','));
+    const all = await convert(m, opts({ gifMode: 'all' }), cfg);
+    const fflate = await PW2.lib('fflate');
+    const z = fflate.unzipSync(await bytes(all.blob));
+    const names = Object.keys(z).sort();
+    add('Every picture comes as a ZIP of JPGs', all.zip && all.name === 'multi-pictures.zip' && names.join(',') === 'multi-picture-1.jpg,multi-picture-2.jpg' && names.every((n) => z[n][0] === 0xff && z[n][1] === 0xd8), all.name + ': ' + names.join(','));
+    let bad = '';
+    try { await decodeFile(new t.window.File([new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 104, 101, 105, 99, 0, 0, 0, 0, 109, 105, 102, 49, 104, 101, 105, 99, 1, 2, 3])], 'broken.heic'), cfg); } catch (err) { bad = err.message; }
+    add('a damaged HEIC gives a plain message', /broken\.heic could not be read as a HEIC photo/.test(bad), bad.slice(0, 80));
   }
 
   async function gifChecks(t, cfg, e, add, decoded, bytes, isPNG, opts) {

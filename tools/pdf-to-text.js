@@ -166,6 +166,7 @@
         warn.hidden = !(empty.length || bad.length);
         warn.textContent = (bad.length ? 'Not understood or not in this PDF: ' + bad.join(', ') + '. ' : '') +
           (empty.length ? (empty.length === list.length ? 'No text found. This looks like a scan or a picture of text, which has no letters to copy.' : 'No text on ' + (empty.length === 1 ? 'page ' : 'pages ') + K.formatRange(empty) + '. These look like scans or pictures.') : '');
+        if (empty.length) warn.append(' ', h('a', { href: '#/t/pdf-ocr' }, 'OCR PDF can read the words in scans.'));
         info.textContent = list.length ? K.plural(list.length, 'page') + ' of ' + n + ' from ' + name + '.pdf.' : 'No pages picked.';
         [txtBtn, copyBtn, zipBtn].forEach((b) => { b.disabled = !list.length; });
       })();

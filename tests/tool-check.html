@@ -43,13 +43,13 @@ Add <code>?ids=a,b</code>, <code>?cat=edit</code> or <code>?group=images</code> 
   PW.toast = (m, kind) => { if (kind === 'error') errors.push('toast: ' + m); };
   const SAMPLES = ['animation.gif', 'document.pdf', 'greenscreen.jpg', 'icon-1.png', 'icon-2.png', 'icon-3.png', 'icon-4.png', 'logo.png', 'office.pdf', 'pages-10.pdf',
     'photo.jpg', 'photo2.jpg', 'portrait.jpg', 'report.pdf', 'sample.avif', 'sample.bmp', 'sample.webp', 'scan.pdf', 'screenshot.png', 'shot-bottom.png', 'shot-top.png',
-    'signature.jpg', 'vector.svg', 'white-bg.png'];
-  const MIME = { jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', avif: 'image/avif', pdf: 'application/pdf' };
+    'signature.jpg', 'vector.svg', 'white-bg.png', 'sample.heic', 'multi.heic', 'ocr.png'];
+  const MIME = { jpg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', bmp: 'image/bmp', avif: 'image/avif', pdf: 'application/pdf', heic: 'image/heic' };
   const files = {}, sources = {};
   for (const f of SAMPLES) {
     const buf = await (await fetch('tests/samples/' + f)).arrayBuffer();
     files[f] = new File([buf], f, { type: MIME[f.split('.').pop()] });
-    if (!/\.(gif|pdf|svg)$/.test(f)) { try { sources[f] = await PW.readImage(files[f]); } catch (e) { /* this browser may not read AVIF */ } }
+    if (!/\.(gif|pdf|svg|heic)$/.test(f)) { try { sources[f] = await PW.readImage(files[f]); } catch (e) { /* this browser may not read AVIF */ } }
   }
   const small = (name, max) => { const s = sources[name]; const fit = PW.fit(s.width, s.height, max || 360, max || 360); return PW.makeSource(PW.cloneCanvas(s.canvas, fit.width, fit.height), name); };
   const helpers = {

@@ -33,7 +33,7 @@
     { id: 'design', name: 'Design', short: 'Design', icon: 'palette', tint: 'plum', blurb: 'Colours and palettes, contrast checks, CSS effects, fonts and type scales, SVG clean-up, and size and unit maths.',
       extra: ['svg-to-png', 'color-blindness', 'color-blindness-simulator', 'background-generator', 'mesh-gradient-generator', 'pattern-generator', 'noise-texture-generator', 'css-pattern-generator', 'image-palette', 'color-extractor', 'favicon-generator', 'text-favicon', 'sprite-sheet', 'placeholder-image', 'code-to-image'] },
     { id: 'writing', name: 'Text', short: 'Text', icon: 'letter-text', tint: 'ochre', blurb: 'Count, clean, sort, compare and convert text, change case, find and extract, and write Markdown.',
-      extra: ['social-character-counter', 'extract-hashtags', 'extract-mentions', 'fancy-text', 'upside-down-text', 'lorem-ipsum', 'image-to-ascii', 'pdf-to-text', 'text-to-pdf', 'markdown-to-pdf', 'text-redactor', 'encrypt-text', 'decrypt-text'] },
+      extra: ['social-character-counter', 'extract-hashtags', 'extract-mentions', 'fancy-text', 'upside-down-text', 'lorem-ipsum', 'image-to-ascii', 'image-to-text', 'pdf-to-text', 'pdf-ocr', 'text-to-pdf', 'markdown-to-pdf', 'text-redactor', 'encrypt-text', 'decrypt-text'] },
     { id: 'utilities', name: 'Utilities', short: 'Utilities', icon: 'scale', tint: 'pine', blurb: 'Unit converters, money and maths calculators, dates and time zones, timers and clocks, and random pickers.',
       extra: ['qr-generator', 'vcard-qr', 'barcode-generator', 'mortgage-calculator', 'interest-calculator', 'vat-calculator', 'salary-calculator', 'roi-calculator', 'freelance-rate-calculator', 'amount-in-words', 'statistics-calculator', 'px-to-rem', 'aspect-ratio', 'dpi-calculator', 'grid-calculator', 'golden-ratio', 'viewport-units', 'tone-generator', 'noise-generator', 'metronome'] },
     { id: 'dev', name: 'Developer tools', short: 'Developer', icon: 'code', tint: 'sky', blurb: 'Test web APIs, regex, encoders, formatters for SQL, XML, YAML and HTML, cURL and code, git, IP and subnet maths, cron and playgrounds.',
@@ -120,6 +120,7 @@
     ['meme-generator', 'Meme Maker', 'text', 'laugh', 'Classic top and bottom captions, plus extra text boxes.', 'meme caption impact funny'],
     ['add-text', 'Add Text', 'text', 'type', 'Styled text layers, or a caption bar above or below.', 'text caption title overlay font'],
     ['image-watermark', 'Watermark', 'text', 'stamp', 'Stamp text or a logo on one image or a whole batch.', 'watermark copyright logo stamp brand'],
+    ['image-to-text', 'Image to Text (OCR)', 'text', 'scan-line', 'Read the words in a photo, screenshot or scan and copy them, offline.', 'ocr image to text photo screenshot scan extract text copy text read picture recognize jpg png'],
     ['image-to-ascii', 'ASCII Art', 'text', 'square-terminal', 'Turn an image into plain, block or coloured text art.', 'ascii text art characters image to ascii'],
 
     // Inspect & privacy
@@ -146,6 +147,7 @@
     ['webp-to-png', 'WebP to PNG', 'convert', 'file-image', 'Turn WebP into PNG, keeping transparency.', 'webp png convert'],
     ['avif-to-jpg', 'AVIF to JPG', 'convert', 'file-image', 'Turn AVIF images into widely supported JPGs.', 'avif jpg jpeg convert'],
     ['avif-to-png', 'AVIF to PNG', 'convert', 'file-image', 'Turn AVIF images into lossless PNGs.', 'avif png convert'],
+    ['heic-to-jpg', 'HEIC to JPG', 'convert', 'file-image', 'Turn iPhone HEIC photos into JPGs that open anywhere, one or many at once.', 'heic heif iphone apple photo jpg jpeg convert ios live photo'],
     ['bmp-to-png', 'BMP to PNG', 'convert', 'file-image', 'Shrink old BMP bitmaps into PNGs with no quality loss.', 'bmp bitmap png convert'],
     ['gif-to-png', 'GIF to PNG', 'convert', 'file-image', 'Save a GIF, or any of its frames, as PNG.', 'gif png convert frame'],
     ['svg-to-png', 'SVG to PNG', 'convert', 'code-xml', 'Render SVG at any size or scale as a crisp PNG.', 'svg vector png rasterize render to'],
@@ -164,6 +166,7 @@
     ['pdf-page-numbers', 'Add Page Numbers', 'pdf', 'hash', 'Number the pages, with the position, style and start you choose.', 'pdf page numbers numbering paginate footer'],
     ['pdf-watermark', 'Watermark PDF', 'pdf', 'stamp', 'Stamp text across pages: angle, opacity, size and tiling.', 'pdf watermark stamp draft confidential text'],
     ['pdf-to-text', 'PDF to Text', 'pdf', 'text', 'Pull out the text of a PDF, page by page, to copy or save.', 'pdf text extract copy txt words extract text'],
+    ['pdf-ocr', 'OCR PDF', 'pdf', 'scan-search', 'Make a scanned PDF searchable and copyable, or pull out its text.', 'ocr pdf scanned searchable make searchable scan text recognize copy text'],
     ['pdf-header-footer', 'Header and Footer', 'pdf', 'panel-top', 'Add a header and footer to PDF pages: titles, dates, file name or page numbers.', 'pdf header footer date title running head text'],
     ['pdf-remove-metadata', 'Remove PDF Metadata', 'pdf', 'eraser', 'See and remove the title, author, app and dates stored in a PDF.', 'pdf metadata properties author title privacy clean strip remove'],
     ['pdf-crop', 'Crop PDF', 'pdf', 'crop', 'Trim the edges of PDF pages by the amount you set, with a live preview.', 'pdf crop trim margins cut edges'],

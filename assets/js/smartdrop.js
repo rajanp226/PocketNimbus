@@ -7,7 +7,7 @@
   const IMG = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif', 'svg', 'ico', 'tif', 'tiff', 'heic', 'heif'];
   const DOCS = { ttf: ['font-inspector'], otf: ['font-inspector'], woff: ['font-inspector'], woff2: ['font-inspector'], ttc: ['font-inspector'], docx: ['word-editor', 'word-viewer', 'word-to-pdf'], xlsx: ['excel-editor', 'excel-viewer', 'excel-to-pdf'], xlsm: ['excel-editor', 'excel-viewer', 'excel-to-pdf'], xls: ['excel-editor', 'excel-viewer', 'excel-to-pdf'], ods: ['excel-editor', 'excel-viewer', 'excel-to-pdf'], csv: ['csv-studio', 'excel-editor', 'csv-analyzer', 'csv-cleaner', 'csv-to-json', 'csv-chart', 'csv-sort-filter', 'csv-duplicates', 'csv-validator', 'excel-viewer', 'csv-missing', 'csv-to-sql', 'csv-to-tsv', 'csv-delimiter', 'csv-formatter', 'csv-split-column', 'csv-merge-columns'], tsv: ['tsv-to-csv', 'csv-studio', 'excel-editor', 'csv-analyzer', 'excel-viewer'], json: ['json-studio', 'json-viewer', 'json-formatter', 'json-to-csv', 'json-validator', 'yaml-json', 'json-to-typescript', 'json-schema', 'json-minifier', 'json-sort-keys', 'json-flatten', 'json-path', 'json-to-sql'], yaml: ['yaml-json'], yml: ['yaml-json'], html: ['html-to-pdf'], htm: ['html-to-pdf'], md: ['markdown-to-pdf'], markdown: ['markdown-to-pdf'], txt: ['text-to-pdf', 'markdown-to-pdf'], pptx: ['powerpoint-viewer', 'powerpoint-editor', 'powerpoint-to-pdf'] };
   const DOC_TOOLS = ['word-editor', 'word-viewer', 'excel-editor', 'excel-viewer', 'powerpoint-editor', 'powerpoint-viewer', 'powerpoint-to-pdf', 'word-to-pdf', 'excel-to-pdf', 'html-to-pdf', 'markdown-to-pdf', 'text-to-pdf'];
-  const TOP_PDF = ['pdf-viewer', 'pdf-editor', 'pdf-studio', 'pdf-compress', 'pdf-to-word', 'pdf-merge', 'pdf-split', 'pdf-organize', 'pdf-to-jpg', 'pdf-sign', 'pdf-protect', 'pdf-to-text', 'pdf-to-excel', 'pdf-to-markdown', 'pdf-rotate', 'pdf-watermark', 'pdf-page-numbers'];
+  const TOP_PDF = ['pdf-viewer', 'pdf-editor', 'pdf-studio', 'pdf-compress', 'pdf-to-word', 'pdf-merge', 'pdf-split', 'pdf-organize', 'pdf-to-jpg', 'pdf-sign', 'pdf-protect', 'pdf-to-text', 'pdf-ocr', 'pdf-to-excel', 'pdf-to-markdown', 'pdf-rotate', 'pdf-watermark', 'pdf-page-numbers'];
   const AUDIO = ['mp3', 'wav', 'wave', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'flac', 'aif', 'aiff', 'weba', 'caf'];
   const VIDEO = ['mp4', 'm4v', 'mov', 'webm', 'mkv', 'ogv', '3gp'];
   const TOP_AUDIO = ['audio-trimmer', 'audio-converter', 'audio-volume', 'normalize-audio', 'audio-fade', 'audio-tempo', 'audio-pitch', 'audio-speed', 'remove-silence', 'audio-inspector', 'audio-waveform', 'audio-spectrogram'];
@@ -31,7 +31,7 @@
 
   /** The tools that fit these files, best first. */
   function suggest(files) {
-    const kind = kindOf(files[0]), e = ext(files[0]).replace('jpeg', 'jpg').replace('tiff', 'tif');
+    const kind = kindOf(files[0]), e = ext(files[0]).replace('jpeg', 'jpg').replace('tiff', 'tif').replace('heif', 'heic');
     const many = files.length > 1;
     const R = PW.REGISTRY;
     let ids = [];
@@ -40,6 +40,9 @@
     } else if (kind === 'tiff') {
       const img = R.filter((t) => ['image-compress', 'image-resize', 'image-convert', 'image-crop', 'image-rotate', 'images-to-pdf', 'remove-metadata'].includes(t.id)).map((t) => t.id);
       ids = (many ? ['tiff-to-pdf', 'tiff-compress'] : []).concat(['tiff-viewer', 'tiff-editor', 'tiff-to-pdf', 'tiff-to-images', 'tiff-split', 'tiff-compress'], img);
+    } else if (kind === 'image' && e === 'heic') {
+      // most image tools need the browser to open the picture, and browsers cannot open HEIC; these tools read it themselves
+      ids = ['heic-to-jpg', 'image-to-text', 'jpg-to-png', 'jpg-to-webp', 'png-to-jpg'];
     } else if (kind === 'image') {
       const ok = R.filter((t) => t.cat !== 'pdf' && t.cat !== 'generate' && t.cat !== 'media' && t.cat !== 'dev' && t.cat !== 'business' && t.cat !== 'social' && t.cat !== 'security' && t.cat !== 'data' && t.cat !== 'design' && t.cat !== 'writing' && t.cat !== 'utilities' && (t.cat !== 'tiff' || t.id === 'images-to-tiff') && !t.id.startsWith('pdf-') && !DOC_TOOLS.includes(t.id)).map((t) => t.id);
       const exact = ok.filter((id) => id.startsWith(e + '-to-'));
