@@ -9,7 +9,7 @@
     { id: 'optimize', name: 'Optimize & batch', short: 'Optimize', icon: 'package', tint: 'pine', blurb: 'Smaller files, the right size, many at once.' },
     { id: 'convert', name: 'Formats & PDF', short: 'Formats', icon: 'file-image', tint: 'plum', blurb: 'One-click conversions, SVG to PNG, and images in and out of PDFs.' },
     { id: 'office', name: 'Office documents', short: 'Office', icon: 'file-type', tint: 'sky', blurb: 'Open, read and edit Word, Excel and PowerPoint files, even offline.',
-      extra: ['pdf-to-word', 'word-to-pdf'] },
+      extra: ['pdf-to-word', 'word-to-pdf', 'excel-to-pdf', 'pdf-to-excel', 'powerpoint-to-pdf'] },
     { id: 'pdf', name: 'PDF tools', short: 'PDF', icon: 'file-text', tint: 'persimmon', blurb: 'Merge, split, compress, number and tidy up PDFs, page by page.' },
     { id: 'tiff', name: 'TIFF tools', short: 'TIFF', icon: 'images', tint: 'pine', blurb: 'View, edit, split, compress and convert multi-page TIFF scans and faxes.' },
     { id: 'edit', name: 'Edit & adjust', short: 'Edit', icon: 'sliders-horizontal', tint: 'persimmon', blurb: 'Crop, rotate, retouch and fine-tune.' },
@@ -224,6 +224,7 @@
     ['pdf-editor', 'PDF Editor', 'pdf', 'pen-tool', 'Edit a PDF like Sejda: change its text, fill and make forms, add pictures, sign, highlight, comment, black out, crop, add links and pages.', 'pdf editor edit write redact black out blackout crop insert pages eraser add text change text replace find fill form create form fields tick check cross whiteout highlight underline strikethrough sign signature stamp image picture shapes links comments annotate attach pages rotate delete insert'],
     ['pdf-to-word', 'PDF to Word', 'pdf', 'file-type', 'Turn a PDF into an editable Word .docx file, with its headings, lists, tables and pictures.', 'pdf to word docx doc convert editable microsoft office converter'],
     ['word-to-pdf', 'Word to PDF', 'pdf', 'file-type', 'Turn a Word .docx file into a clean PDF with real text, right in your browser.', 'word docx doc to pdf convert document microsoft office'],
+    ['excel-to-pdf', 'Excel to PDF', 'pdf', 'sheet', 'Turn an Excel, ODS or CSV spreadsheet into a PDF that looks the way it prints.', 'excel xlsx xls ods csv spreadsheet sheet workbook to pdf convert print table microsoft office'],
 
     // Quick adjustments
     ['grayscale-image', 'Grayscale', 'adjust', 'droplet', 'Turn colour into black and white, your way.', 'grayscale greyscale black white monochrome'],

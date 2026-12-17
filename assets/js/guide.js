@@ -277,6 +277,7 @@
     'powerpoint-editor': 'Drop a .pptx, tap any text on a slide to change it, move, copy or delete slides, add text boxes, present, then save as .pptx.',
     'powerpoint-viewer': 'Drop a .pptx to see every slide with its notes, then press Present for a full screen slide show (arrow keys or taps).',
     'pdf-to-word': 'Drop a PDF, pick the pages, choose editable text or exact look, then download the .docx or open it in the Word Editor.',
+    'excel-to-pdf': 'Drop a spreadsheet, pick all sheets or one, the paper and how it fits, check the page previews, then download the PDF.',
     'word-to-pdf': 'Drop a .docx file, check the preview, pick paper, font and margins, then download. Older .doc files need saving as .docx first.',
     // Audio & video
     'audio-trimmer': 'Drop a sound file, drag the start and end on the waveform or type the times, play the part, then save it.',

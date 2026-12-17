@@ -281,7 +281,12 @@
         }));
         sel.value = state[it.key];
         sel.addEventListener('change', () => set(isNaN(+sel.value) || sel.value === '' ? sel.value : (typeof state[it.key] === 'number' ? +sel.value : sel.value)));
-        const el = field(it, sel); el._sync = () => { if (sel.value !== String(state[it.key])) sel.value = state[it.key]; };
+        let sig = typeof it.options === 'function' ? JSON.stringify(it.options(state)) : '';
+        const el = field(it, sel); el._sync = () => {
+          // options that come from a function (such as the sheets of a file) are rebuilt when they change
+          if (typeof it.options === 'function') { const list = it.options(state), now = JSON.stringify(list); if (now !== sig) { sig = now; PW.clear(sel); list.forEach((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; sel.appendChild(h('option', { value: v }, l)); }); } }
+          if (sel.value !== String(state[it.key])) sel.value = state[it.key];
+        };
         return el;
       }
       case 'seg': {
