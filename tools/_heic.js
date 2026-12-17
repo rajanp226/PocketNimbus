@@ -10,8 +10,13 @@
   /** Load libheif once. The .wasm file sits next to libheif.js in vendor/libheif/. */
   function lib() {
     if (!modP) {
-      modP = PW.loadScript('vendor/libheif/libheif.js')
-        .then(() => window.libheif({ locateFile: (f) => new URL('vendor/libheif/' + f, document.baseURI).href }))
+      // this build compiles the engine without waiting, so it needs the engine's bytes handed over first
+      const wasm = fetch(new URL('vendor/libheif/libheif.wasm', document.baseURI).href).then((r) => {
+        if (!r.ok) throw new Error('The HEIC reader could not be loaded.');
+        return r.arrayBuffer();
+      });
+      modP = Promise.all([PW.loadScript('vendor/libheif/libheif.js'), wasm])
+        .then(([, bin]) => window.libheif({ wasmBinary: bin, locateFile: (f) => new URL('vendor/libheif/' + f, document.baseURI).href }))
         .catch((err) => { modP = null; throw err; });
     }
     return modP;

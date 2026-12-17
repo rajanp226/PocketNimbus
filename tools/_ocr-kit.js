@@ -161,12 +161,20 @@
   async function buildPdf(pages, title) {
     const L = await PW.lib('pdflib');
     const out = await L.PDFDocument.create();
+    const keep = (pg) => pg.result && pg.result.pdf && pg.src.kind === 'pdf' && pg.src.doc && pg.result.textOnly;
+    // copy each PDF's pages in one go, so pictures and fonts its pages share are stored once
+    const copied = new Map();
+    for (const doc of new Set(pages.filter(keep).map((pg) => pg.src.doc))) {
+      const list = pages.filter((pg) => keep(pg) && pg.src.doc === doc).map((pg) => pg.src.index);
+      const got = await out.copyPages(doc, list);
+      list.forEach((ix, i) => copied.set(doc, (copied.get(doc) || new Map()).set(ix, got[i])));
+    }
     for (const pg of pages) {
       const r = pg.result;
       if (!r || !r.pdf) continue;
       const piece = await L.PDFDocument.load(r.pdf);
-      if (pg.src.kind === 'pdf' && pg.src.doc && r.textOnly) {
-        const [page] = await out.copyPages(pg.src.doc, [pg.src.index]);
+      if (keep(pg)) {
+        const page = copied.get(pg.src.doc).get(pg.src.index);
         out.addPage(page);
         const emb = await out.embedPage(piece.getPage(0));
         const b = page.getCropBox ? page.getCropBox() : page.getMediaBox();
@@ -417,7 +425,10 @@
       const t = String(o.range || '').trim();
       if (!t) return;
       const most = Math.max(0, ...docs.map((d) => d.count));
-      try { rangeSet = new Set(await K.parseRange(t, most)); } catch (err) { rangeSet = null; PW.toast('Pages: ' + err.message, 'error'); }
+      const r = await K.parseRange(t, most);
+      if (r.empty) return;
+      rangeSet = new Set(r.pages);
+      if (r.bad.length) PW.toast('Pages to read: skipped ' + r.bad.join(', ') + '. The longest PDF here has ' + K.plural(most, 'page') + '.');
     }
     const inRange = (p) => p.kind !== 'pdf' || !rangeSet || rangeSet.has(p.n);
     const scheduleRange = PW.debounce(async () => { await computeRange(); paintPages(); paintText(); run(); }, 500);
