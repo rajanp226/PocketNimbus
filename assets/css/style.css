@@ -293,7 +293,7 @@ main.enter { animation: pageIn .5s var(--ease) both; }
 .ws-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .ws-panel { position: sticky; top: 76px; display: flex; flex-direction: column; max-height: calc(100vh - 92px); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-2); overflow: hidden; }
 .ws-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; font-weight: 650; font-size: 14px; }
-.ws-panel-body { padding: 4px 16px 12px; overflow-y: auto; flex: 1; overscroll-behavior: contain; scrollbar-width: thin; }
+.ws-panel-body { padding: 4px 16px 12px; overflow-y: auto; flex: 1; scrollbar-width: thin; }
 .ws-panel-foot { border-top: 1px solid var(--line); background: var(--surface-2); padding: 14px 16px 16px; }
 
 .stage { position: relative; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--sh-1); overflow: hidden; }
@@ -525,6 +525,8 @@ textarea.input { resize: vertical; line-height: 1.45; }
   .hero-art { justify-self: center; max-width: 440px; }
   .workspace, .workspace.wide { grid-template-columns: 1fr; }
   .ws-panel { position: static; max-height: none; }
+  /* on phones and narrow windows the panel is part of the page, so it must not hold the scroll */
+  .ws-panel-body { overflow: visible; }
   .tool-foot, .about-grid { grid-template-columns: 1fr; }
   .promise { grid-template-columns: 1fr; }
 }

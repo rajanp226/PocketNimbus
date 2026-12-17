@@ -578,7 +578,7 @@
 .xe-name{width:72px;flex:none;height:34px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font:600 13px var(--mono);background:var(--surface-2);color:var(--ink-2);display:flex;align-items:center}
 .xe-fx{flex:1;min-width:0;height:34px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font:14px var(--mono);background:var(--surface);color:var(--ink)}
 .xe-fx:focus{outline:2px solid var(--sky-soft);border-color:var(--sky)}
-.xe-grid{position:relative;overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff;max-height:calc(100vh - 260px);min-height:360px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.xe-grid{position:relative;overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff;max-height:calc(100vh - 260px);min-height:360px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .xe-grid table{border-collapse:separate;border-spacing:0;font:13px/1.3 Calibri,Carlito,"Helvetica Neue",Arial,sans-serif;color:#111;table-layout:fixed}
 .xe-grid th,.xe-grid td{border-right:1px solid #e3e3e3;border-bottom:1px solid #e3e3e3;padding:3px 5px;height:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;max-width:600px}
 .xe-grid thead th{position:sticky;top:0;z-index:2;background:#f3f1ec;color:#555;font:600 11.5px var(--font);text-align:center}
