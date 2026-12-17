@@ -106,12 +106,12 @@
   /* ------------------------------------------------------------ *
    * Outlines: walk the edges between pixels of a colour and the rest
    * ------------------------------------------------------------ */
-  function traceLayer(idx, W, H, v, box) {
+  function traceLayer(isIn, W, H, box) { // isIn(i): is pixel i part of this layer
     const VW = W + 1;
-    const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H && idx[y * W + x] === v;
+    const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H && isIn(y * W + x);
     // count, then fill the edge lists (inside is on the right when walking an edge)
     let n = 0;
-    for (let y = box.y0; y <= box.y1; y++) for (let x = box.x0; x <= box.x1; x++) if (idx[y * W + x] === v) { if (!inside(x, y - 1)) n++; if (!inside(x + 1, y)) n++; if (!inside(x, y + 1)) n++; if (!inside(x - 1, y)) n++; }
+    for (let y = box.y0; y <= box.y1; y++) for (let x = box.x0; x <= box.x1; x++) if (isIn(y * W + x)) { if (!inside(x, y - 1)) n++; if (!inside(x + 1, y)) n++; if (!inside(x, y + 1)) n++; if (!inside(x - 1, y)) n++; }
     if (!n) return [];
     const sx = new Int32Array(n), sy = new Int32Array(n), dir = new Uint8Array(n), used = new Uint8Array(n);
     const out = new Map(); // vertex -> [edge, edge]
@@ -119,7 +119,7 @@
     const add = (x0, y0, d) => { sx[e] = x0; sy[e] = y0; dir[e] = d; const key = y0 * VW + x0, l = out.get(key); if (l) l.push(e); else out.set(key, [e]); e++; };
     const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
     for (let y = box.y0; y <= box.y1; y++) for (let x = box.x0; x <= box.x1; x++) {
-      if (idx[y * W + x] !== v) continue;
+      if (!isIn(y * W + x)) continue;
       if (!inside(x, y - 1)) add(x, y, 0);
       if (!inside(x + 1, y)) add(x + 1, y, 1);
       if (!inside(x, y + 1)) add(x + 1, y + 1, 2);
@@ -232,14 +232,19 @@
     // bounding box and pixel count of each colour
     const boxes = cl.palette.map(() => ({ x0: W, y0: H, x1: -1, y1: -1, px: 0 }));
     for (let i = 0; i < N; i++) { const v = idx[i]; if (v < 0) continue; const b = boxes[v], x = i % W, y = (i / W) | 0; if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y; b.px++; }
+    // Stack the colours: big areas first, details on top. Each colour also fills the ground under the colours drawn above it,
+    // so neighbouring shapes overlap a little instead of leaving hairline gaps between them.
+    const order = keep.filter((v) => boxes[v] && boxes[v].px).sort((a, b) => boxes[b].px - boxes[a].px);
+    const rank = new Int16Array(cl.palette.length).fill(-1); order.forEach((v, r) => { rank[v] = r; });
+    const under = order.map(() => null); let acc = null;
+    for (let r = order.length - 1; r >= 0; r--) { const b = boxes[order[r]]; acc = acc ? { x0: Math.min(acc.x0, b.x0), y0: Math.min(acc.y0, b.y0), x1: Math.max(acc.x1, b.x1), y1: Math.max(acc.y1, b.y1) } : { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 }; under[r] = acc; }
     const layers = [];
-    for (const v of keep) {
-      const b = boxes[v]; if (!b || !b.px) continue;
-      const loops = traceLayer(idx, W, H, v, b).map((l) => simplify(l, D.tol, W, H)).filter((l) => Math.abs(area(l)) >= 0.5);
-      if (!loops.length) continue;
-      layers.push({ v, colour: hexOf(cl.palette[v]), pixels: b.px, d: loops.map((l) => pathOf(l, o.curves, W, H)).join(''), shapes: loops.length });
-    }
-    layers.sort((a, b) => b.pixels - a.pixels); // big areas first, details on top
+    order.forEach((v, r) => {
+      const isIn = (i) => { const c = idx[i]; return c >= 0 && rank[c] >= r; };
+      const loops = traceLayer(isIn, W, H, under[r]).map((l) => simplify(l, D.tol, W, H)).filter((l) => Math.abs(area(l)) >= 0.5);
+      if (!loops.length) return;
+      layers.push({ v, colour: hexOf(cl.palette[v]), pixels: boxes[v].px, d: loops.map((l) => pathOf(l, o.curves, W, H)).join(''), shapes: loops.length });
+    });
     const stroke = o.gaps && o.mode === 'color' ? (l) => ' stroke="' + l.colour + '" stroke-width="0.6" stroke-linejoin="round"' : () => '';
     const ow = canvas.width, oh = canvas.height;
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + ow + '" height="' + oh + '">\n'
@@ -352,16 +357,16 @@
       const logoT = draw(80, 80, (x) => { x.fillStyle = '#2f7d5b'; x.beginPath(); x.arc(40, 40, 25, 0, Math.PI * 2); x.fill(); });
       const tr = await trace(logoT, { mode: 'color', colors: 2 }), trc = await render(tr.svg, 80, 80);
       add('see-through areas stay see-through', alphaAt(trc, 3, 3) === 0 && alphaAt(trc, 40, 40) === 255);
-      // wavy bands that run off the picture's edges must reach the edges, with no see-through sliver
+      // wavy bands that run off the picture's edges: the shapes must reach every edge and meet each other with no see-through gaps,
+      // even with the hairline edge turned off, because each colour also fills the ground under the colours above it
       const hills = draw(200, 120, (x) => { x.fillStyle = '#fdf5e1'; x.fillRect(0, 0, 200, 120); const cols = ['#f4bd95', '#9bb3a2', '#5f8a78', '#2f5d54', '#1d3b37']; cols.forEach((c, k) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, 120); for (let X = 0; X <= 200; X += 4) x.lineTo(X, 18 + k * 22 + 9 * Math.sin(X / 23 + k * 1.7)); x.lineTo(200, 120); x.closePath(); x.fill(); }); });
-      let holes = 0;
-      // with the hairline edge on (the default) every edge pixel is solid; with it off, only the soft seam where two shapes meet may show
-      for (const [curves, gaps, min] of [['smooth', true, 250], ['sharp', true, 250], ['smooth', false, 128], ['sharp', false, 128]]) {
-        const hr = await trace(hills, { mode: 'color', colors: 5, gaps, speckle: 2, curves }), hc = await render(hr.svg, 200, 120);
-        for (let i = 0; i < 200; i++) { if (alphaAt(hc, i, 0) < min) holes++; if (alphaAt(hc, i, 119) < min) holes++; }
-        for (let j = 0; j < 120; j++) { if (alphaAt(hc, 0, j) < min) holes++; if (alphaAt(hc, 199, j) < min) holes++; }
+      const holes = [];
+      for (const [curves, gaps] of [['smooth', true], ['sharp', true], ['smooth', false], ['sharp', false]]) {
+        const hr = await trace(hills, { mode: 'color', colors: 6, gaps, speckle: 2, curves }), hd = PW.getData(await render(hr.svg, 200, 120)).data;
+        let n = 0; for (let i = 3; i < hd.length; i += 4) if (hd[i] < 250) n++;
+        holes.push(curves + (gaps ? '' : ' no edge') + ' ' + n);
       }
-      add('shapes reach the picture\'s edges with no gaps', holes === 0, holes + ' see-through edge pixels');
+      add('shapes reach the picture\'s edges and meet with no gaps', holes.every((x) => / 0$/.test(x)), 'see-through pixels: ' + holes.join(', '));
       const nb = await trace(logo, { mode: 'color', colors: 4, dropBg: true }), nbc = await render(nb.svg, 160, 100);
       add('"leave out the background" makes the ground see-through', nb.dropped && near(PW.hexToRgb(nb.dropped) ? [PW.hexToRgb(nb.dropped).r, PW.hexToRgb(nb.dropped).g, PW.hexToRgb(nb.dropped).b] : [0, 0, 0], [255, 255, 255], 20) && alphaAt(nbc, 3, 3) === 0 && alphaAt(nbc, 40, 50) === 255, nb.dropped);
       // a real photo and the tool itself

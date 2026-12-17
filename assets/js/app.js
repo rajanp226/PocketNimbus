@@ -321,7 +321,7 @@
     document.title = 'About · PocketNimbus';
     const m = PW.clear(main());
     const R = PW.REGISTRY, cats = PW.CATEGORIES.filter((c) => R.some((t) => t.cat === c.id));
-    const inCat = (id) => { const c = PW.category(id); return R.filter((t) => app.inCat(t, c)); }; // same counts as the home page, including tools a group borrows
+    const inCat = (id) => { const c = PW.category(id), l = R.filter((t) => app.inCat(t, c)); return l.filter((t) => t.cat === id).concat(l.filter((t) => t.cat !== id)); }; // same counts as the home page; a group's own tools first, then the ones it borrows
     const nPdf = R.filter((t) => t.cat === 'pdf').length, nOff = R.filter((t) => t.cat === 'office').length, nMedia = R.filter((t) => t.cat === 'media').length, nImg = PW.groupTools(PW.group('images')).length, nTiff = R.filter((t) => t.cat === 'tiff').length, nDay = PW.groupTools(PW.group('everyday')).length;
     const link = (id, text) => { const t = PW.toolMeta(id); return t ? h('a', { href: '#/t/' + id }, text || t.name) : h('span', null, text || id); };
     const jump = (id) => { const el = document.getElementById('guide-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
