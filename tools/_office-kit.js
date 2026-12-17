@@ -321,7 +321,7 @@ html.ow-open .switcher{z-index:95}
 .ow-icon{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:600 12px/1.25 var(--font);text-align:center;cursor:pointer}
 .ow-icon:hover,.ow-icon:focus-visible{background:rgba(255,255,255,.55);background:color-mix(in srgb,var(--surface) 70%,transparent)}
 .ow-icon-img{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--surface);color:var(--sky-ink,#1d5d9b);box-shadow:var(--sh-1)}
-.ow-win{position:absolute;left:5%;top:4%;width:90%;height:90%;min-width:340px;min-height:240px;max-width:100%;max-height:100%;display:flex;flex-direction:column;background:var(--paper);border-radius:12px;box-shadow:0 18px 50px rgba(30,25,20,.22),0 0 0 1px var(--line);overflow:hidden;resize:both;transition:opacity .16s,transform .16s}
+.ow-win{position:absolute;left:5%;top:4%;width:90%;height:90%;min-width:min(340px,100%);min-height:240px;max-width:100%;max-height:100%;display:flex;flex-direction:column;background:var(--paper);border-radius:12px;box-shadow:0 18px 50px rgba(30,25,20,.22),0 0 0 1px var(--line);overflow:hidden;resize:both;transition:opacity .16s,transform .16s}
 .ow-win.is-max{left:0 !important;top:0 !important;width:100% !important;height:100% !important;border-radius:0;box-shadow:none;resize:none}
 .ow-win.is-min{opacity:0;transform:translateY(30px) scale(.96);pointer-events:none;visibility:hidden}
 .ow-win.dragging{transition:none;user-select:none;-webkit-user-select:none}

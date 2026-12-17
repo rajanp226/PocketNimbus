@@ -24,14 +24,14 @@ Add <code>?pages=#/,#/t/unit-converter</code> or <code>?w=360,412</code> to pick
 <script>
 (async () => {
   const q = new URLSearchParams(location.search);
-  const widths = (q.get('w') || '320,360,390,412').split(',').map(Number);
+  const widths = (q.get('w') || '320,360,390,412,480,560').split(',').map(Number);
   const pages = (q.get('pages') || '#/,#/t/unit-converter,#/t/image-to-text,#/t/pdf-merge,#/t/excel-editor,#/about').split(',');
   const out = document.getElementById('out'), sum = document.getElementById('sum');
   let pass = 0, fail = 0;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const name = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
-  function measure(win, w) {
-    const d = win.document, bad = [];
+  function measure(win) {
+    const d = win.document, bad = [], w = d.documentElement.clientWidth;
     for (const el of d.body.querySelectorAll('*')) {
       const cs = win.getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
@@ -55,7 +55,7 @@ Add <code>?pages=#/,#/t/unit-converter</code> or <code>?w=360,412</code> to pick
           if (ac.overflowX !== 'visible') { const ar = a.getBoundingClientRect(); if (ar.left > -0.5 && ar.right < w + 0.5) { clipped = true; break; } }
           if (ac.position === 'fixed') { clipped = clipped || ac.overflowX !== 'visible'; break; }
         }
-        if (!clipped && el.closest('.mn-panel')) clipped = true; // the closed menu sits off screen on purpose
+        if (!clipped && (el.closest('.mn-panel') || el.matches('.skip'))) clipped = true; // the closed menu sits off screen on purpose
         if (!clipped) bad.push(name(el) + (pseudo || '') + ' [' + Math.round(r.left) + '…' + Math.round(r.right) + ']');
       }
     }
@@ -73,7 +73,7 @@ Add <code>?pages=#/,#/t/unit-converter</code> or <code>?w=360,412</code> to pick
     await new Promise((r) => { f.onload = r; setTimeout(r, 15000); });
     await sleep(3000);
     let m;
-    try { m = measure(f.contentWindow, w); } catch (e) { m = { bad: ['error ' + e.message], scroll: '?', menuOk: false, head: [] }; }
+    try { m = measure(f.contentWindow); } catch (e) { m = { bad: ['error ' + e.message], scroll: '?', menuOk: false, head: [] }; }
     const ok = !m.bad.length && m.menuOk;
     ok ? pass++ : fail++;
     const tr = out.insertRow();

@@ -236,3 +236,32 @@ body::before, body::after { display: none; }
 .cat-chip .n { flex: none; margin: 0; }
 
 .ab-offline { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+
+/* ---------- Phones: nothing may be wider than the screen ---------- */
+/* html alone is not enough on some phone browsers, so the body clips too (clip keeps the sticky header working) */
+body { overflow-x: clip; }
+.head-inner > .head-menu, .head-nav, .head-search { flex: none; }
+.brand { min-width: 0; }
+@media (max-width: 960px) {
+  /* the glow behind a tool's title stays inside the page margin */
+  .tool-head::before { left: max(-10%, -24px); right: max(-10%, -24px); }
+}
+@media (max-width: 620px) {
+  .tool-head::before { left: -16px; right: -16px; }
+  .head-inner { gap: 10px; }
+  .head-inner > .head-menu { margin-left: -9px; margin-right: 0; }
+  .head-nav { gap: 2px; }
+  .nav-link { padding: 8px 10px; }
+  .head-search { margin-left: 4px; padding: 8px 10px; }
+}
+@media (max-width: 480px) {
+  /* the logo already goes to all tools, so the Tools link makes way for the menu */
+  .head-nav .nav-link[href="#/"] { display: none; }
+  .brand { gap: 8px; }
+  .brand-mark { width: 28px; height: 28px; }
+  .brand-word { font-size: 20px; }
+}
+@media (max-width: 360px) {
+  /* About is still in the footer of every page */
+  .head-nav .nav-link { display: none; }
+}
