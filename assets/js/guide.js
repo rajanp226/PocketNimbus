@@ -117,6 +117,7 @@
     'bmp-to-png': 'Drop BMP files and download PNGs.',
     'gif-to-png': 'Drop a GIF, choose a frame or all of them, and download PNGs.',
     'svg-to-png': 'Drop an SVG, set the width or scale, and download a PNG.',
+    'image-to-svg': 'Drop a picture, pick Logo, Black and white, Illustration or Photo, adjust the colours and detail, then download the SVG.',
     'pdf-to-images': 'Drop a PDF, pick pages, format and sharpness, then download.',
     'pdf-images': 'Drop a PDF to see its pictures, then save them one by one or as a ZIP.',
     // PDF tools

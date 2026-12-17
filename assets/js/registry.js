@@ -149,6 +149,7 @@
     ['bmp-to-png', 'BMP to PNG', 'convert', 'file-image', 'Shrink old BMP bitmaps into PNGs with no quality loss.', 'bmp bitmap png convert'],
     ['gif-to-png', 'GIF to PNG', 'convert', 'file-image', 'Save a GIF, or any of its frames, as PNG.', 'gif png convert frame'],
     ['svg-to-png', 'SVG to PNG', 'convert', 'code-xml', 'Render SVG at any size or scale as a crisp PNG.', 'svg vector png rasterize render to'],
+    ['image-to-svg', 'Image to SVG', 'convert', 'pen-tool', 'Trace a logo, icon, drawing or photo into a sharp vector SVG, in colour or black and white.', 'svg vector vectorize vectorise trace tracer png jpg to svg convert logo icon outline potrace scalable'],
     ['pdf-to-images', 'PDF to Images', 'convert', 'file-scan', 'Turn each PDF page into a PNG or JPG.', 'pdf pages png jpg render convert'],
     ['pdf-images', 'Extract Images from PDF', 'convert', 'file-box', 'Pull out the pictures embedded in a PDF.', 'pdf extract images pictures embedded'],
 
