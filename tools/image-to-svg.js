@@ -353,7 +353,7 @@
       const tr = await trace(logoT, { mode: 'color', colors: 2 }), trc = await render(tr.svg, 80, 80);
       add('see-through areas stay see-through', alphaAt(trc, 3, 3) === 0 && alphaAt(trc, 40, 40) === 255);
       // wavy bands that run off the picture's edges must reach the edges, with no see-through sliver
-      const hills = draw(200, 120, (x) => { const cols = ['#f4bd95', '#9bb3a2', '#5f8a78', '#2f5d54', '#1d3b37']; cols.forEach((c, k) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, 120); for (let X = 0; X <= 200; X += 4) x.lineTo(X, 18 + k * 22 + 9 * Math.sin(X / 23 + k * 1.7)); x.lineTo(200, 120); x.closePath(); x.fill(); }); });
+      const hills = draw(200, 120, (x) => { x.fillStyle = '#fdf5e1'; x.fillRect(0, 0, 200, 120); const cols = ['#f4bd95', '#9bb3a2', '#5f8a78', '#2f5d54', '#1d3b37']; cols.forEach((c, k) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, 120); for (let X = 0; X <= 200; X += 4) x.lineTo(X, 18 + k * 22 + 9 * Math.sin(X / 23 + k * 1.7)); x.lineTo(200, 120); x.closePath(); x.fill(); }); });
       let holes = 0;
       for (const curves of ['smooth', 'sharp']) {
         const hr = await trace(hills, { mode: 'color', colors: 5, gaps: false, speckle: 2, curves }), hc = await render(hr.svg, 200, 120);
