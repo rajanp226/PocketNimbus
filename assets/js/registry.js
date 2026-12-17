@@ -50,6 +50,12 @@
     ['images-to-pdf', 'Images to PDF', 'optimize', 'file-text', 'Combine images into one PDF with page size, margins and order.', 'pdf document scan combine'],
     ['gif-maker', 'GIF Maker', 'optimize', 'film', 'Turn a sequence of images into an animated GIF.', 'animation animated loop frames'],
     ['gif-frames', 'GIF Frame Extractor', 'optimize', 'images', 'Split an animated GIF into frames, as PNGs or a sprite strip.', 'extract frames gif split'],
+    ['gif-editor', 'GIF Editor', 'optimize', 'clapperboard', 'Resize, crop, turn, speed up, reverse, loop and compress an animated GIF in one place.', 'gif edit editor animated ezgif resize crop rotate speed reverse loop optimize'],
+    ['gif-compress', 'GIF Compressor', 'optimize', 'shrink', 'Make an animated GIF much smaller with fewer colours, lossy and frame tricks. Never bigger.', 'compress gif optimize smaller reduce size lossy kb animated'],
+    ['gif-resize', 'GIF Resizer', 'optimize', 'scaling', 'Resize an animated GIF by percent, width or height and keep every frame.', 'resize gif scale smaller bigger width height animated'],
+    ['gif-crop', 'GIF Cropper', 'optimize', 'crop', 'Crop an animated GIF with a drag box, a shape or exact pixels.', 'crop gif cut trim square aspect animated'],
+    ['gif-speed', 'GIF Speed Changer', 'optimize', 'timer', 'Make a GIF faster or slower, or give every frame the same delay.', 'gif speed faster slower delay fps frame rate animated'],
+    ['gif-reverse', 'Reverse GIF', 'optimize', 'rewind', 'Play a GIF backwards, or forwards then back as a boomerang.', 'reverse gif backwards boomerang rewind loop animated'],
     ['image-to-base64', 'Image to Base64', 'optimize', 'binary', 'Encode an image as a data URI, HTML, CSS or Markdown, and back.', 'data uri encode decode embed'],
 
     // Office documents

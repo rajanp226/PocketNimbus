@@ -43,7 +43,8 @@
     } else if (kind === 'image') {
       const ok = R.filter((t) => t.cat !== 'pdf' && t.cat !== 'generate' && t.cat !== 'media' && t.cat !== 'dev' && t.cat !== 'business' && t.cat !== 'social' && t.cat !== 'security' && t.cat !== 'data' && t.cat !== 'design' && t.cat !== 'writing' && t.cat !== 'utilities' && (t.cat !== 'tiff' || t.id === 'images-to-tiff') && !t.id.startsWith('pdf-') && !DOC_TOOLS.includes(t.id)).map((t) => t.id);
       const exact = ok.filter((id) => id.startsWith(e + '-to-'));
-      ids = exact.concat(many ? ['images-to-pdf', 'photo-collage', 'image-compress', 'batch-resize'] : [], TOP_IMG, ok);
+      const gifFirst = e === 'gif' && !many ? ['gif-editor', 'gif-compress', 'gif-resize', 'gif-crop', 'gif-speed', 'gif-reverse', 'gif-frames'] : [];
+      ids = gifFirst.concat(exact).concat(many ? ['images-to-pdf', 'photo-collage', 'image-compress', 'batch-resize'] : [], TOP_IMG, ok);
     } else if (kind === 'audio') {
       ids = (many ? ['audio-joiner', 'normalize-audio', 'audio-converter'] : []).concat(TOP_AUDIO, R.filter((t) => t.cat === 'media' && t.id.startsWith('audio-') || ['reverse-audio', 'stereo-to-mono'].includes(t.id)).map((t) => t.id));
     } else if (kind === 'video') {
