@@ -422,6 +422,8 @@
       multiple: true, mode: 'file', icon: cfg.icon || (cfg.svg ? 'code-xml' : 'file-image'),
       accept: cfg.accept || 'image/*,.' + (cfg.from === 'jpeg' ? 'jpg,.jpeg' : cfg.from) + (cfg.svg ? ',.svg,image/svg+xml' : ''),
       title: cfg.title, hint: cfg.hint,
+      // HEIC and AVIF samples are one fixed photo (browsers cannot make those formats), so offer it once
+      ...(cfg.from === 'heic' || cfg.from === 'avif' ? { sampleLabel: 'or try a sample', onSample: () => sh.load(null, PW.sampleImage()) } : {}),
       onReady: build, onLoad: added,
       onReset() { entries.length = 0; results.clear(); sel = 0; token++; },
     });
@@ -944,6 +946,20 @@
 
         if (cfg.from === 'heic') await heicChecks(t, cfg, e, add, decoded, bytes, opts);
         else if (cfg.frames) await gifChecks(t, cfg, e, add, decoded, bytes, isPNG, opts);
+      }
+
+      // HEIC and AVIF have one fixed sample, so the sample button opens it once
+      if (cfg.from === 'heic' || cfg.from === 'avif') {
+        const h3 = t.document.createElement('div'); t.document.body.appendChild(h3);
+        try {
+          const api = mount(h3, cfg);
+          const btn = Array.from(h3.querySelectorAll('button')).find((b) => /try a sample/.test(b.textContent));
+          if (btn) btn.click();
+          for (let i = 0; i < 200 && !api.entries.length; i++) await new Promise((r) => setTimeout(r, 50));
+          await new Promise((r) => setTimeout(r, 600));
+          await api.idle();
+          add('the sample button opens the sample once', !!btn && api.entries.length === 1, (btn ? btn.textContent.trim() : 'no button') + ' · ' + api.entries.length + ' file(s)');
+        } finally { h3.remove(); }
       }
 
       // the page itself: load two files, then ZIP everything
