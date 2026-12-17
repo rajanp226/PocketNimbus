@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Width check</title>
+<style>
+  body { font: 13px system-ui, sans-serif; padding: 12px; }
+  #sum { font-size: 18px; font-weight: 700; margin: 6px 0 10px; }
+  table { border-collapse: collapse; } td { border-bottom: 1px solid #ddd; padding: 3px 6px; vertical-align: top; }
+  .ok { color: #2b8a3e; font-weight: 700; } .bad { color: #c92a2a; font-weight: 700; }
+  .info { color: #555; font-size: 12px; max-width: 900px; word-break: break-word; }
+  #frames { position: absolute; left: -5000px; top: 0; }
+</style>
+</head>
+<body>
+<h1>Width check</h1>
+<p>Opens pages of the site in frames as wide as phones and lists anything that sticks out past the left or right edge.
+Add <code>?pages=#/,#/t/unit-converter</code> or <code>?w=360,412</code> to pick.</p>
+<div id="sum">Running…</div>
+<table id="out"></table>
+<div id="frames"></div>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const widths = (q.get('w') || '320,360,390,412').split(',').map(Number);
+  const pages = (q.get('pages') || '#/,#/t/unit-converter,#/t/image-to-text,#/t/pdf-merge,#/t/excel-editor,#/about').split(',');
+  const out = document.getElementById('out'), sum = document.getElementById('sum');
+  let pass = 0, fail = 0;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const name = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
+  function measure(win, w) {
+    const d = win.document, bad = [];
+    for (const el of d.body.querySelectorAll('*')) {
+      const cs = win.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      for (const pseudo of [null, '::before', '::after']) {
+        let r;
+        if (pseudo) {
+          const ps = win.getComputedStyle(el, pseudo);
+          if (ps.content === 'none' || ps.content === 'normal' || ps.display === 'none' || ps.position !== 'absolute') continue;
+          // an absolutely placed pseudo element: estimate its box from its offsets against the element
+          const pr = el.getBoundingClientRect();
+          const L = parseFloat(ps.left), R = parseFloat(ps.right);
+          if (isNaN(L) && isNaN(R)) continue;
+          r = { left: isNaN(L) ? pr.left : pr.left + L, right: isNaN(R) ? pr.right : pr.right - R };
+        } else r = el.getBoundingClientRect();
+        if (r.right - r.left < 1) continue;
+        if (r.left > -0.5 && r.right < w + 0.5) continue;
+        // clipped by an ancestor that hides overflow, or by a fixed box that hides it?
+        let clipped = false;
+        for (let a = pseudo ? el : el.parentElement; a && a !== d.body && a !== d.documentElement; a = a.parentElement) {
+          const ac = win.getComputedStyle(a);
+          if (ac.overflowX !== 'visible') { const ar = a.getBoundingClientRect(); if (ar.left > -0.5 && ar.right < w + 0.5) { clipped = true; break; } }
+          if (ac.position === 'fixed') { clipped = clipped || ac.overflowX !== 'visible'; break; }
+        }
+        if (!clipped && el.closest('.mn-panel')) clipped = true; // the closed menu sits off screen on purpose
+        if (!clipped) bad.push(name(el) + (pseudo || '') + ' [' + Math.round(r.left) + '…' + Math.round(r.right) + ']');
+      }
+    }
+    const de = d.documentElement;
+    const menu = d.querySelector('.head-menu'), mr = menu && menu.getBoundingClientRect();
+    const head = [...d.querySelectorAll('.head-inner > *, .head-nav > *')].map((e) => { const r = e.getBoundingClientRect(); return name(e) + ' ' + Math.round(r.left) + '…' + Math.round(r.right); });
+    return { bad, scroll: de.scrollWidth + '/' + de.clientWidth + ' body ' + d.body.scrollWidth,
+      menuOk: !!mr && mr.width > 10 && mr.left >= 0 && mr.right <= w, head };
+  }
+  for (const w of widths) for (const p of pages) {
+    const f = document.createElement('iframe');
+    f.style.width = w + 'px'; f.style.height = '760px'; f.style.border = '0';
+    document.getElementById('frames').appendChild(f);
+    f.src = 'index.html?wc=' + Date.now() + p;
+    await new Promise((r) => { f.onload = r; setTimeout(r, 15000); });
+    await sleep(3000);
+    let m;
+    try { m = measure(f.contentWindow, w); } catch (e) { m = { bad: ['error ' + e.message], scroll: '?', menuOk: false, head: [] }; }
+    const ok = !m.bad.length && m.menuOk;
+    ok ? pass++ : fail++;
+    const tr = out.insertRow();
+    tr.innerHTML = '<td class="' + (ok ? 'ok">PASS' : 'bad">FAIL') + '</td><td>' + w + 'px</td><td>' + p + '</td><td class="info"></td>';
+    tr.cells[3].textContent = (m.menuOk ? 'menu visible' : 'MENU NOT VISIBLE') + ' · scroll ' + m.scroll + (m.bad.length ? ' · sticks out: ' + m.bad.slice(0, 12).join(', ') + (m.bad.length > 12 ? ' (+' + (m.bad.length - 12) + ')' : '') : '') + ' · header: ' + m.head.join(' | ');
+    f.remove();
+    sum.textContent = pass + ' passed, ' + fail + ' failed…';
+  }
+  sum.textContent = pass + ' passed, ' + fail + ' failed';
+})();
+</script>
+</body>
+</html>
