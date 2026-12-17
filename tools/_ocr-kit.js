@@ -265,6 +265,7 @@
       accept: 'image/*,.heic,.heif,.tif,.tiff,.pdf,application/pdf',
       title: preset.title, hint: preset.hint,
       resetLabel: 'files',
+      sampleLabel: 'or try a sample', onSample: () => sh.load(null, true),
       onReady: build,
       async onLoad(files) { await added(files); },
       onReset() { gen++; stopAsked = true; pages.length = 0; docs.forEach((d) => { try { d.view && d.view.destroy(); } catch (e) { /* gone */ } }); docs.length = 0; sel = 0; },
@@ -700,6 +701,18 @@
         const txt = dl ? await dl.blob.text() : '';
         add('downloads the text as a .txt file', dl && dl.name === 'ocr-and-more.txt' && /Thank you for shopping/.test(txt), dl ? dl.name + ' ' + PW2.formatBytes(dl.blob.size) : 'no download');
       } finally { host2.remove(); }
+
+      // the sample button gives one sample, read once
+      const host3 = t.document.createElement('div'); t.document.body.appendChild(host3);
+      try {
+        const m = mount(host3, Object.assign({}, preset));
+        const btn = Array.from(host3.querySelectorAll('button')).find((b) => /try a sample/.test(b.textContent));
+        if (btn) btn.click();
+        for (let i = 0; i < 200 && !m.api.pages.length; i++) await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => setTimeout(r, 600));
+        await m.api.idle();
+        add('the sample button opens one sample and reads it once', !!btn && m.api.pages.length === 1 && (m.api.text().match(/Meeting notes/g) || []).length === 1, (btn ? btn.textContent.trim() : 'no button') + ' · ' + m.api.pages.length + ' page(s)');
+      } finally { host3.remove(); }
 
       // another language: French, fetched the first time and then kept for offline use
       const fr = PW2.createCanvas(1500, 300), x = PW2.ctx2d(fr);
