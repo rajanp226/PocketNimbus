@@ -693,7 +693,7 @@
         await m.api.idle();
         m.api.change('textAs', 'lines');
         const lines = m.api.text();
-        add('opens pictures and HEIC photos; text as lines keeps each line', m.api.pages.length === 2 && /--- ocr\.png ---\nPocketNimbus Receipt\nReading text from pictures works offline\.\nOrder 2048/.test(lines), lines.slice(0, 80).replace(/\n/g, ' | '));
+        add('opens pictures and HEIC photos; text as lines keeps each line', m.api.pages.length === 2 && /--- ocr\.png ---\nPocketNimbus Receipt\n\n?Reading text from pictures works offline\.\n\n?Order 2048: three blue notebooks\n/.test(lines) && !/offline\. Order/.test(lines), lines.slice(0, 80).replace(/\n/g, ' | '));
         const before = t.downloads.length;
         m.api.downloadTxt();
         const dl = t.downloads[before];
