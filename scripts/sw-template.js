@@ -7,11 +7,23 @@ const CACHE = 'pocketnimbus-' + VERSION;
 const CORE = __CORE__;
 const REST = __REST__;
 
+// Files are fetched with this version in the address, so the web host's own cache (which can keep a file for
+// some minutes after an update) never hands an old file to a new version. The copy is stored under its plain address.
+function fresh(u) {
+  const url = new URL(u, self.location.href);
+  url.searchParams.set('v', VERSION);
+  return fetch(url.href, { cache: 'reload' });
+}
+
 // First visit: store the page, its scripts and styles and the Office tools before taking over.
 // A new version takes over straight away, so open tabs (and phones that keep tabs for weeks) get new tools
 // without closing every tab first; the page reloads itself at a safe moment (see app.js).
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map(async (u) => {
+    const r = await fresh(u);
+    if (!r.ok) throw new Error('Could not store ' + u);
+    await c.put(u, r);
+  }))).then(() => self.skipWaiting()));
 });
 
 // The new version removes the old copy and serves every open tab.
@@ -32,7 +44,7 @@ async function warm() {
   const worker = async () => {
     while (i < todo.length) {
       const u = todo[i++];
-      try { const r = await fetch(u, { cache: 'no-cache' }); if (r.ok) await c.put(u, r); } catch (e) { /* offline or blocked: try again next time */ }
+      try { const r = await fresh(u); if (r.ok) await c.put(u, r); } catch (e) { /* offline or blocked: try again next time */ }
     }
   };
   await Promise.all([worker(), worker(), worker()]);
@@ -74,8 +86,8 @@ self.addEventListener('fetch', (event) => {
     const c = await caches.open(CACHE);
     const hit = await c.match(req, { ignoreSearch: true });
     if (hit) return hit;
-    // ask the server whether the browser's own copy is still current, so a new version never stores an old file
-    const r = await fetch(req, { cache: 'no-cache' });
+    // fetch the current file (not an older copy kept by the browser or the web host) and keep it
+    const r = await fresh(req.url);
     if (r.ok && r.type === 'basic') c.put(req, r.clone()).catch(() => {});
     return r;
   })());
