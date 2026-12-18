@@ -1529,7 +1529,7 @@
       if (!x.alive(my)) return;
       const cv = h('canvas', { class: 'uv-canvas', 'aria-label': '3D view of the model' });
       const { min, max } = scene.bounds, dims = [0, 1, 2].map((k) => max[k] - min[k]), fmt = (v) => (Math.abs(v) >= 100 ? v.toFixed(1) : +v.toPrecision(4)).toString();
-      const info = h('span', null, scene.stats.triangles.toLocaleString() + ' triangles · ' + dims.map(fmt).join(' × ') + ' (in the file\'s units)');
+      const info = h('span', null, scene.stats.triangles.toLocaleString() + (scene.stats.triangles === 1 ? ' triangle · ' : ' triangles · ') + dims.map(fmt).join(' × ') + ' (in the file\'s units)');
       let v = null;
       const views = ['iso', 'top', 'front', 'right'].map((n) => btn({ iso: 'Corner', top: 'Top', front: 'Front', right: 'Side' }[n], () => v && v.view(n)));
       const shot = btn('Save picture', () => cv.toBlob((b) => b && PW.download(b, baseName(x.file) + '.png'), 'image/png'));
