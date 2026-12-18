@@ -3,11 +3,17 @@
  * site, right here: PDF, TIFF, pictures (HEIC too), Word, Excel and CSV, PowerPoint, ZIP, TAR and GZ archives,
  * DICOM scans and DWG or DXF drawings. Video and sound play in the page; text and code, Markdown, web pages (shown
  * safely, with scripts and outside requests blocked), JSON, CSV tables and fonts have views of their own.
+ * tools/_uv-formats.js adds about 60 more kinds: ebooks (EPUB, MOBI/AZW, FB2, CBZ comics), OpenDocument, RTF, old
+ * Word and PowerPoint, Apple iWork previews, Jupyter notebooks, emails (EML, MHT, Outlook MSG, MBOX), contacts,
+ * calendars, subtitles, GPS and map files, SQLite databases, torrents, property lists, HAR logs, diffs, RAR file
+ * lists, 3D models (STL, OBJ, PLY, OFF, glTF/GLB, 3MF) and pictures the browser cannot show itself (Photoshop,
+ * camera RAW previews, TGA, QOI, Netpbm, SVGZ), which are turned into PNG for the Image Viewer.
  * Anything else opens as hex bytes with the file's details. A "Show as" menu switches views by hand.
  * Uses tools/_file-kit.js for detection. Nothing is uploaded. */
 (function (PW) {
   'use strict';
-  const KIT = 'tools/_file-kit.js', h = (...a) => PW.h(...a);
+  const KIT = 'tools/_file-kit.js', FMT = 'tools/_uv-formats.js', h = (...a) => PW.h(...a);
+  const loadFormats = async () => { if (!PW.uvFormats) await PW.loadScript(FMT); Object.keys(PW.uvFormats.VIEWS).forEach((k) => { if (!VIEWS[k]) VIEWS[k] = PW.uvFormats.VIEWS[k]; }); return PW.uvFormats; };
 
   /* Views. tool: an existing tool shown inside this page. Otherwise a view built here. */
   const VIEWS = {
@@ -52,6 +58,8 @@
     const d = await K.detectFile(file);
     const out = (view, alts, label) => ({ view, alts: Array.from(new Set([view].concat(alts || [], ['hex']))), label: label || d.label, d });
     const e = d.ext;
+    const X = await (await loadFormats()).classify(K, file, u8, head, ext, d);
+    if (X) return out(X.view, X.alts, X.label);
     if (e === 'pdf') return out('pdf');
     if (e === 'tif') return out('tiff', ['image']);
     if (e === 'heic' || e === 'heif') return out('heic');
@@ -75,7 +83,7 @@
         return out('text');
       }
     }
-    if (e === 'doc' || e === 'xls' || e === 'ppt') return out('hex', ['text'], d.label + ' (the old Office format, which can only be shown as bytes here)');
+    if (e === 'doc' || e === 'xls' || e === 'ppt') return out('hex', ['text'], d.label + ' (its contents could not be read, so it is shown as bytes)');
     if (K.textInfo(u8).text) return out('text');
     return out('hex', [], d.unknown ? 'Unknown kind of file' : d.label);
   }
@@ -153,7 +161,7 @@
     const K = PW.fileKit;
     const o = Object.assign({ wrap: false }, PW.store.get('opts:universal-viewer', {}));
     const save = () => PW.store.set('opts:universal-viewer', o);
-    let file = null, info = null, view = null, gen = 0, embedApi = null, urls = [];
+    let file = null, info = null, view = null, gen = 0, embedApi = null, urls = [], decoded = null;
     let topName, topKind, select, openBtn, details, detBody, box, wsRoot;
 
     const revoke = () => { urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; };
@@ -177,11 +185,12 @@
       view = v; select.value = v;
       teardown();
       const V = VIEWS[v];
-      openBtn.hidden = !V.tool;
+      openBtn.hidden = !V.tool; decoded = null;
       if (V.tool) openBtn.lastChild.textContent = ' Open ' + ((PW.toolMeta(V.tool) || {}).name || V.label) + ' page';
       try {
         if (V.tool) await embed(V, my);
-        else await (BUILT[v])(my);
+        else if (BUILT[v]) await BUILT[v](my);
+        else await (await loadFormats()).render[v](ctx, my);
       } catch (e) {
         if (my !== gen) return;
         PW.clear(box).appendChild(card(h('div', { class: 'uv-empty' }, (e.message || String(e)) + ' Try "Show as" Hex bytes or Text.')));
@@ -189,7 +198,14 @@
     }
 
     async function embed(V, my) {
-      let f = file;
+      let f = file, extra = null;
+      if (V.decode) {
+        box.appendChild(card(h('div', { class: 'uv-empty' }, 'Reading the picture…')));
+        const r = await (await loadFormats()).decode[V.decode](file);
+        if (my !== gen) return;
+        f = decoded = r.file; extra = r.note;
+        PW.clear(box);
+      }
       if (V.heic) {
         box.appendChild(card(h('div', { class: 'uv-empty' }, 'Reading the HEIC picture…')));
         await PW.loadScript('tools/_heic.js');
@@ -212,6 +228,7 @@
       const load = (api && api.load) || (a && a.load);
       if (!load) throw new Error('This viewer could not take the file.');
       await load([f]);
+      if (extra && my === gen) box.appendChild(h('div', { class: 'uv-note' }, extra));
     }
 
     const BUILT = {
@@ -310,6 +327,9 @@
       box.appendChild(card(h('div', { class: 'uv-bar' }, seg([['f', label], ['s', 'Source']], 'f', (k) => { frame.hidden = k !== 'f'; pre.hidden = k === 'f'; }), h('span', { style: 'flex:1' }),
         h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => K.copy(source) }, 'Copy source')), frame, pre, note ? h('div', { class: 'uv-note' }, note) : null));
     }
+    /* what the extra views in tools/_uv-formats.js may use */
+    const ctx = { K, h, card, seg, url, safeDoc, MD_CSS, twoWay, readText, save, o, fmtTime: (s) => fmtTime(s),
+      get file() { return file; }, get box() { return box; }, alive: (my) => my === gen, open: (f) => open(f) };
     const fmtTime = (s) => { if (!isFinite(s)) return ''; s = Math.round(s); const m = Math.floor(s / 60), hh = Math.floor(m / 60); return (hh ? hh + ':' + String(m % 60).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 
     async function paintDetails() {
@@ -346,13 +366,13 @@
     const sh = PW.shell(root, {
       mode: 'file', accept: '*/*', stage: false, icon: 'eye', wide: true, resetLabel: 'file',
       title: 'Drop any file to view it', chooseLabel: 'Choose a file',
-      hint: 'PDF, Office, pictures, video, sound, text and code, archives, DICOM scans, DWG drawings or anything else. Nothing is uploaded.',
+      hint: 'PDF, Office and OpenDocument, ebooks, emails, pictures (Photoshop and RAW too), video, sound, text and code, archives, 3D models, maps, databases, DICOM scans, DWG drawings or anything else. Nothing is uploaded.',
       onReady(s) {
         wsRoot = s.ws.root; wsRoot.classList.add('uv-ws');
         topName = h('span', { class: 'uv-name' });
         topKind = h('span', { class: 'uv-kind' });
         select = h('select', { class: 'input', 'aria-label': 'Show as', onChange: () => show(select.value) });
-        openBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => { const V = VIEWS[view]; if (!V || !V.tool) return; PW.handoff = [file]; location.hash = '#/t/' + V.tool; } }, PW.icon('arrow-up-right', 15), ' Open page');
+        openBtn = h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: () => { const V = VIEWS[view]; if (!V || !V.tool) return; PW.handoff = [decoded || file]; location.hash = '#/t/' + V.tool; } }, PW.icon('arrow-up-right', 15), ' Open page');
         const again = h('button', { type: 'button', class: 'btn btn-soft btn-sm', onClick: () => s.ws.reset.click() }, PW.icon('rotate-ccw', 15), ' New file');
         detBody = h('table', { class: 'kv' });
         details = h('details', { class: 'uv-details' }, h('summary', null, 'File details'), detBody);
@@ -417,6 +437,30 @@
         await api.load([noExt]);
         await t.sleep(600);
         out.push({ name: 'a DICOM file with no extension opens in the DICOM viewer with its data table', ok: api.view === 'dicom' && /Patient's Name/.test(api.box.textContent) });
+        // the extra kinds from tools/_uv-formats.js, each from a small sample file
+        const FMTS = {
+          'book.epub': ['ebook', 'iframe', /Test Book/], 'book.fb2': ['fb2', 'iframe'], 'd.doc': ['olddoc', 'iframe', /words/], 'd.odt': ['odtext', 'iframe'], 'd.rtf': ['rtf', 'iframe'],
+          'p.odp': ['odslides', 'iframe', /slides?/], 't.cbz': ['comic', '.uv-comic img'], 't.mobi': ['mobi', 'iframe'], 't.ipynb': ['notebook', 'iframe', /cells/],
+          't.eml': ['email', '.uv-mail-head'], 't.msg': ['email', '.uv-mail-head'], 't.mbox': ['mbox', '.uv-table tbody tr', /2 messages/], 't.vcf': ['contacts', '.uv-doc-cards .c'],
+          't.ics': ['calendar', '.uv-table tbody tr'], 't.srt': ['subtitles', '.uv-table tbody tr'], 't.vtt': ['subtitles', '.uv-table tbody tr'], 't.ass': ['subtitles', '.uv-table tbody tr'],
+          't.gpx': ['geo', 'canvas.uv-geo', /Length/], 't.kml': ['geo', 'canvas.uv-geo'], 't.kmz': ['geo', 'canvas.uv-geo'], 't.geojson': ['geo', 'canvas.uv-geo'],
+          't.sqlite': ['sqlite', '.uv-table tbody tr', /1,500 rows/], 't.torrent': ['torrent', '.uv-kv', /Info hash/], 't.plist': ['plist', '.uv-pre span'], 't.har': ['har', '.uv-table tbody tr'],
+          't.diff': ['diff', '.uv-pre span.add'], 't.rar': ['rarlist', '.uv-table tbody tr', /RAR 5/],
+          't.stl': ['model', 'canvas.uv-canvas', /triangles/], 't.obj': ['model', 'canvas.uv-canvas'], 't.ply': ['model', 'canvas.uv-canvas'], 't.off': ['model', 'canvas.uv-canvas'],
+          't.glb': ['model', 'canvas.uv-canvas'], 't.3mf': ['model', 'canvas.uv-canvas'],
+          't.psd': ['psd', '.uv-embed[data-tool="image-viewer"] canvas', /Photoshop/], 't.nef': ['raw', '.uv-embed[data-tool="image-viewer"] canvas', /preview picture/], 't.tga': ['tga', '.uv-embed[data-tool="image-viewer"] canvas'],
+          't.qoi': ['qoi', '.uv-embed[data-tool="image-viewer"] canvas'], 't.ppm': ['pnm', '.uv-embed[data-tool="image-viewer"] canvas'],
+        };
+        const bad = [], wrong = [];
+        for (const [n, [want, sel, re]] of Object.entries(FMTS)) {
+          let f; try { const r = await fetch('tests/samples/formats/' + n); if (!r.ok) throw new Error(r.status); f = F([await r.blob()], n); } catch (e) { bad.push(n + ' (sample missing)'); continue; }
+          const c2 = await classify(K, f); if (c2.view !== want) { wrong.push(n + ' → ' + c2.view); continue; }
+          await api.load([f]); await t.sleep(want === 'model' || VIEWS[want].decode ? 500 : 150);
+          const txt = api.box.textContent;
+          if (/Try "Show as"/.test(txt) || !api.box.querySelector(sel) || (re && !re.test(txt))) bad.push(n + ': ' + txt.replace(/\s+/g, ' ').slice(0, 120));
+        }
+        out.push({ name: Object.keys(FMTS).length + ' more kinds are recognised (ebooks, emails, maps, 3D models, databases …)', ok: !wrong.length, info: wrong.join('; ') });
+        out.push({ name: 'each of them opens in its own view', ok: !bad.length, info: bad.join(' | ') });
       } finally { root.remove(); }
       return out;
     },

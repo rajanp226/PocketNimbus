@@ -392,7 +392,7 @@
   };
   /** A general line for a tool that has no line of its own yet. */
   Object.assign(PW.GUIDE, {
-    'universal-viewer': 'Drop any file. It opens in the best viewer for its kind; use Show as to see it another way, such as text or hex bytes.',
+    'universal-viewer': 'Drop any file. It opens in the best viewer for its kind, including ebooks, emails, 3D models, GPS tracks, SQLite databases and Photoshop or camera RAW pictures; use Show as to see it another way, such as text or hex bytes.',
     'dicom-viewer': 'Drop one scan or a whole series. Drag for brightness and contrast, scroll through slices, and read every tag in the table or text view below.',
     'dwg-viewer': 'Drop a DWG or DXF drawing. Switch between 2D and 3D, hide layers, measure in 2D, and save the view as PNG or SVG.',
   });

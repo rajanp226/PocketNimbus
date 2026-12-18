@@ -60,7 +60,8 @@
     const ARC = ['zip', 'tar', 'gz', 'tgz'];
     if (e === 'pnenc') ids = ['file-decrypt'].concat(ids);
     else if (ARC.includes(e)) ids = ['zip-extract', 'zip-browser'].concat(ids);
-    if (kind !== 'doc' && kind !== 'ppt') ids = ids.concat(many ? ['zip-create', 'duplicate-files', 'batch-rename', 'file-size-analyzer', 'file-compare'] : [], (many ? [] : ['universal-viewer']).concat(['file-type-detector', 'file-inspector', 'file-hash', 'file-encrypt', 'hex-viewer']));
+    if (kind === 'doc' || kind === 'ppt') { if (!many) ids = ['universal-viewer'].concat(ids); } // shows the text of old Word and PowerPoint files
+    else ids = ids.concat(many ? ['zip-create', 'duplicate-files', 'batch-rename', 'file-size-analyzer', 'file-compare'] : [], (many ? [] : ['universal-viewer']).concat(['file-type-detector', 'file-inspector', 'file-hash', 'file-encrypt', 'hex-viewer']));
     const seen = new Set();
     return ids.filter((id) => !seen.has(id) && seen.add(id)).map(PW.toolMeta).filter(Boolean);
   }

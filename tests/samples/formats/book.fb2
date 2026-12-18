@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink"><description><title-info><genre>unrecognised</genre><book-title>Test Book</book-title></title-info><document-info><program-used>pandoc</program-used></document-info></description><body><title><p>Test Book</p></title><section id="slide-one"><title><p>Slide One</p></title><p>Hello first slide</p></section><section id="slide-two"><title><p>Slide Two</p></title><p>• point A</p><p>• point B</p></section></body></FictionBook>
