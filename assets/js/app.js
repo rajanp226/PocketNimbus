@@ -251,6 +251,10 @@
             h('li', null, h('b', null, 'Paste your text. '), 'Type it or paste a post, caption or list. An example shows you what it does.'),
             h('li', null, h('b', null, 'Check it. '), 'The result updates as you type. Options are in the side panel.'),
             h('li', null, h('b', null, 'Copy it. '), 'Tap copy and paste it into your app. Nothing is uploaded.')) :
+          meta.cat === 'viewers' ? h('ol', null,
+            h('li', null, h('b', null, 'Open your file. '), id === 'dicom-viewer' ? 'Drop in one scan or a whole folder of slices.' : id === 'dwg-viewer' ? 'Drop in a DWG or DXF drawing.' : 'Drop in any file. Its contents, not its name, decide how it is shown.'),
+            h('li', null, h('b', null, 'Look around. '), id === 'dicom-viewer' ? 'Change brightness, move through slices, measure, and read every tag as a table or text.' : id === 'dwg-viewer' ? 'Zoom, measure, hide layers and switch between 2D and 3D.' : 'Use Show as to see it another way, such as text or hex bytes.'),
+            h('li', null, h('b', null, 'Save what you need. '), 'Export a picture or the data. The file is read on this device and never uploaded.')) :
           meta.cat === 'writing' ? h('ol', null,
             h('li', null, h('b', null, 'Add your text. '), 'Paste it, type it or open a text file. An example shows you what the tool does.'),
             h('li', null, h('b', null, 'Check it. '), 'The result updates as you type. Options are in the side panel.'),
