@@ -315,7 +315,7 @@
       let text, type, ext;
       if (kind === 'csv') { text = D.tagCsv(null, rows); type = 'text/csv'; ext = '.csv'; }
       else if (kind === 'json') {
-        let j = D.tagJson(it.ds);
+        const j = JSON.parse(D.tagJson(it.ds));
         if (o.hidePatient) for (const k of Object.keys(j)) if (k.startsWith('0010')) delete j[k];
         text = JSON.stringify(j, null, 2); type = 'application/dicom+json'; ext = '.json';
       } else { text = D.tagText(null, rows); type = 'text/plain'; ext = '.txt'; }

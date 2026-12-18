@@ -39,7 +39,7 @@
     const cad = PW.cad;
     const o = Object.assign({ bg: 'dark', texts: true, faces: true, persp: true }, PW.store.get('opts:dwg-viewer', {}));
     const save = () => PW.store.set('opts:dwg-viewer', o);
-    let doc = null, scene = null, mode = '2d', view = null, v3 = null, hidden = new Set(), measure = null, gen = 0;
+    let doc = null, scene = null, mode = '2d', view = null, v3 = null, noGL = false, hidden = new Set(), measure = null, gen = 0;
     let stage, c2, c3, hud, busy, card, layersEl, facts, notes, modeSeg, bar3, measureBtn, bgBtn, textBtn, facesBtn, perspBtn, info;
 
     const dpr = () => Math.min(2, window.devicePixelRatio || 1);
@@ -87,8 +87,9 @@
       bar3.hidden = m !== '3d'; measureBtn.hidden = m !== '2d'; textBtn.hidden = m !== '2d';
       if (m === '3d') {
         if (!v3) {
-          v3 = cad.viewer3d(c3, { bg: o.bg });
-          if (!v3.ok) { PW.toast('3D needs WebGL, which this browser has turned off. The 2D view still works.', 'error'); setMode('2d'); return; }
+          const v = cad.viewer3d(c3, { bg: o.bg });
+          if (!v.ok) { if (!noGL) PW.toast('3D needs WebGL, which this browser has turned off. The 2D view still works.'); noGL = true; setMode('2d'); return; }
+          v3 = v;
           v3.st.persp = o.persp; v3.st.faces = o.faces; v3.st.bg = o.bg;
           size(); v3.set(scene, hidden); v3.view('iso');
         }
@@ -117,7 +118,7 @@
       o.bg = bg; save();
       stage.classList.toggle('light', bg === 'light');
       bgBtn.textContent = bg === 'light' ? 'Dark background' : 'Light background';
-      if (v3) { v3.st.bg = bg; v3.set(scene, hidden); }
+      if (v3 && v3.ok) { v3.st.bg = bg; v3.set(scene, hidden); }
       drawNow();
     }
     function refreshLayers() { if (v3 && v3.ok) { const keep = Object.assign({}, v3.st); v3.set(scene, hidden); Object.assign(v3.st, { yaw: keep.yaw, pitch: keep.pitch, dist: keep.dist, target: keep.target }); } drawNow(); }
@@ -195,7 +196,7 @@
         const sc = cad.build(d.db);
         if (my !== gen) return;
         doc = d; scene = sc; hidden = new Set(sc.layers.filter((l) => !l.on).map((l) => l.name)); view = null;
-        if (v3) { v3.set(scene, hidden); v3.view('iso'); }
+        if (v3 && v3.ok) { v3.set(scene, hidden); v3.view('iso'); }
         paintLayers(); paintFacts();
         const total = Object.values(sc.stats.types).reduce((a, b) => a + b, 0);
         info.textContent = doc.name + ' · ' + doc.version + ' · ' + total + ' objects on ' + sc.layers.length + ' layer' + (sc.layers.length === 1 ? '' : 's');
@@ -308,7 +309,7 @@
     sh.load = (fs, smp) => baseLoad(smp ? [sampleFile()] : fs, null);
     return {
       load: (f, s) => sh.load(f, s), setMode, fit, zoomBy, savePng, saveSvg, svgText, toggleMeasure,
-      get scene() { return scene; }, get doc() { return doc; }, get mode() { return mode; }, get c2() { return c2; }, get c3() { return c3; }, get v3() { return v3; },
+      get scene() { return scene; }, get doc() { return doc; }, get mode() { return mode; }, get c2() { return c2; }, get c3() { return c3; }, get v3() { return v3; }, get noGL() { return noGL; },
       get hidden() { return hidden; }, set hidden(v) { hidden = v; refreshLayers(); }, get view() { return view; },
     };
   }
@@ -338,9 +339,12 @@
         out.push({ name: 'the sample drawing opens with its 5 layers', ok: !!sc && sc.layers.length === 5, info: sc && sc.layers.map((l) => l.name).join(',') });
         out.push({ name: 'block inserts are expanded (4 chairs)', ok: !!sc && sc.stats.blocks === 4 });
         out.push({ name: 'the walls and the roof make 3D faces', ok: !!sc && sc.stats.triangles === 14, info: sc && String(sc.stats.triangles) });
-        out.push({ name: 'opens in 3D because the room has height', ok: api.mode === '3d' });
-        await t.sleep(100);
-        out.push({ name: '3D view draws something', ok: api.c3.width > 0 && inked(api.c3) > 0.01, info: api.c3.width + ' ' + inked(api.c3).toFixed(3) });
+        if (api.noGL) out.push({ name: '3D is skipped: this browser has no WebGL, so the viewer falls back to 2D', ok: api.mode === '2d', info: 'no WebGL' });
+        else {
+          out.push({ name: 'opens in 3D because the room has height', ok: api.mode === '3d' });
+          await t.sleep(100);
+          out.push({ name: '3D view draws something', ok: api.c3.width > 0 && inked(api.c3) > 0.01, info: api.c3.width + ' ' + inked(api.c3).toFixed(3) });
+        }
         api.setMode('2d'); await t.sleep(50);
         out.push({ name: '2D view draws something', ok: inked(api.c2) > 0.005, info: inked(api.c2).toFixed(3) });
         api.hidden = new Set(sc.layers.map((l) => l.name)); await t.sleep(50);

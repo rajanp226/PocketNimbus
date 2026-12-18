@@ -178,7 +178,7 @@
       teardown();
       const V = VIEWS[v];
       openBtn.hidden = !V.tool;
-      if (V.tool) openBtn.lastChild.textContent = ' Open ' + V.label + ' page';
+      if (V.tool) openBtn.lastChild.textContent = ' Open ' + ((PW.toolMeta(V.tool) || {}).name || V.label) + ' page';
       try {
         if (V.tool) await embed(V, my);
         else await (BUILT[v])(my);
