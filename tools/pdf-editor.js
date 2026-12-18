@@ -243,6 +243,7 @@
       if (ctl) ctl.close = close;
       document.addEventListener('keydown', key, true);
       document.body.appendChild(back);
+      if (PW.overlay) PW.overlay(back, () => close(null)); // the phone's back button cancels it
       const first = dlg.querySelector('input[type=text], textarea'); if (first) setTimeout(() => first.focus(), 30);
     });
   }

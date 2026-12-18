@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone check: search and back button</title>
+<style>
+  body { font: 13px system-ui, sans-serif; padding: 12px; }
+  #sum { font-size: 18px; font-weight: 700; margin: 6px 0 10px; }
+  table { border-collapse: collapse; } td { border-bottom: 1px solid #ddd; padding: 3px 6px; vertical-align: top; }
+  .ok { color: #2b8a3e; font-weight: 700; } .bad { color: #c92a2a; font-weight: 700; }
+  .info { color: #555; font-size: 12px; max-width: 900px; word-break: break-word; }
+  iframe { border: 1px solid #ccc; }
+</style>
+</head>
+<body>
+<h1>Phone check: search and back button</h1>
+<p>Opens the home page in a frame as wide as a phone. Types words in the home search and checks the matches show right under the search box,
+then opens Jump to a tool and the Menu and checks that going back closes them without leaving the page. Add <code>?w=360</code> or <code>?words=scan,pdf</code> to pick.</p>
+<div id="sum">Running…</div>
+<table id="out"></table>
+<div id="frames"></div>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const widths = (q.get('w') || '360,412').split(',').map(Number);
+  const words = (q.get('words') || 'Scan,pdf,resize,qr,word').split(',');
+  const out = document.getElementById('out'), sum = document.getElementById('sum');
+  let pass = 0, fail = 0;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const row = (ok, what, info) => {
+    ok ? pass++ : fail++;
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td class="' + (ok ? 'ok">PASS' : 'bad">FAIL') + '</td><td></td><td class="info"></td>';
+    tr.children[1].textContent = what; tr.children[2].textContent = info || '';
+    out.appendChild(tr); sum.textContent = pass + ' passed, ' + fail + ' failed…';
+  };
+  const load = (w) => new Promise((res) => {
+    const f = document.createElement('iframe');
+    f.width = w; f.height = 760;
+    f.src = 'index.html?t=' + Date.now() + '#/';
+    f.onload = () => res(f);
+    document.getElementById('frames').replaceChildren(f);
+  });
+  const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 3000)) { if (fn()) return true; await sleep(50); } return !!fn(); };
+
+  for (const w of widths) {
+    const f = await load(w); await sleep(2500);
+    const win = f.contentWindow, d = win.document;
+    const input = d.querySelector('.search-input');
+    for (const word of words) {
+      input.value = word; input.dispatchEvent(new win.Event('input', { bubbles: true }));
+      await sleep(400);
+      const count = d.querySelector('.search-count').textContent;
+      const first = d.querySelector('.home-results .tool-card');
+      const sb = d.querySelector('.nb-hero .search').getBoundingClientRect();
+      const fr = first ? first.getBoundingClientRect() : null;
+      const gap = fr ? Math.round(fr.top - sb.bottom) : null;
+      const n = d.querySelectorAll('.home-results .tool-card').length;
+      const drop = d.querySelector('.nb-dropwrap');
+      const dropHidden = !drop || win.getComputedStyle(drop).display === 'none';
+      // the first match must start within about one card of the search box, and fit the screen width
+      const ok = !!first && gap >= 0 && gap < 160 && fr.right <= d.documentElement.clientWidth + 1 && dropHidden && /^\d+ found$/.test(count) && n === parseInt(count, 10);
+      row(ok, w + 'px search "' + word + '"', count + ' · ' + n + ' cards shown · first: ' + (first ? (first.querySelector('.tc-body') || first).textContent.slice(0, 40) : 'none') + ' · gap under search ' + gap + 'px · drop box hidden ' + dropHidden);
+    }
+    input.value = ''; input.dispatchEvent(new win.Event('input', { bubbles: true })); await sleep(300);
+    const dropBack = win.getComputedStyle(d.querySelector('.nb-dropwrap')).display !== 'none' && !!d.querySelector('.nb-tiles') && win.getComputedStyle(d.querySelector('.nb-tiles')).display !== 'none';
+    row(dropBack, w + 'px clearing the search', 'drop box and tiles back: ' + dropBack);
+
+    const hash0 = win.location.hash, page0 = win.location.pathname;
+    const noOv = () => !(win.history.state && win.history.state.pnOv);
+
+    // Jump to a tool, closed with back
+    d.getElementById('open-switcher').click();
+    await until(() => d.querySelector('.switcher'));
+    const pushed = !!(win.history.state && win.history.state.pnOv);
+    win.history.back();
+    let ok = await until(() => !d.querySelector('.switcher'));
+    row(ok && pushed && win.location.hash === hash0 && win.location.pathname === page0, w + 'px back closes Jump to a tool', 'popup gone ' + ok + ' · page ' + win.location.hash);
+    await sleep(300);
+
+    // Jump to a tool, closed with Esc: its history step goes too
+    d.getElementById('open-switcher').click();
+    await until(() => d.querySelector('.switcher'));
+    d.querySelector('.switcher-input').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    ok = await until(() => !d.querySelector('.switcher') && noOv());
+    row(ok && win.location.hash === hash0, w + 'px Esc closes Jump to a tool and tidies history', 'gone ' + ok);
+    await sleep(300);
+
+    // Jump to a tool, pick a tool, then back goes to the page before
+    d.getElementById('open-switcher').click();
+    await until(() => d.querySelector('.switcher'));
+    const si = d.querySelector('.switcher-input'); si.value = 'merge pdf'; si.dispatchEvent(new win.Event('input', { bubbles: true }));
+    await sleep(100);
+    si.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    ok = await until(() => /^#\/t\//.test(win.location.hash));
+    const toolHash = win.location.hash;
+    await sleep(1200);
+    win.history.back();
+    const back1 = await until(() => win.location.hash === hash0, 3000);
+    row(ok && back1, w + 'px pick a tool in Jump to a tool, then back', 'opened ' + toolHash + ' · back to ' + win.location.hash);
+    await sleep(1500);
+
+    // Menu, closed with back
+    d.getElementById('open-menu').click();
+    await until(() => win.PW.menu.isOpen);
+    win.history.back();
+    ok = await until(() => !win.PW.menu.isOpen);
+    row(ok && win.location.hash === hash0, w + 'px back closes the Menu', 'closed ' + ok + ' · page ' + win.location.hash);
+    await sleep(300);
+
+    // Menu, closed with its X: its history step goes too
+    d.getElementById('open-menu').click();
+    await until(() => win.PW.menu.isOpen);
+    d.querySelector('.mn-close').click();
+    ok = await until(() => !win.PW.menu.isOpen && noOv());
+    row(ok && win.location.hash === hash0, w + 'px the X closes the Menu and tidies history', 'closed ' + ok);
+    await sleep(300);
+
+    // Menu, open a category, then back goes to the page before
+    d.getElementById('open-menu').click();
+    await until(() => win.PW.menu.isOpen);
+    const link = d.querySelector('.mn-panel a.mn-cat[href^="#/c/"]');
+    link.click();
+    ok = await until(() => win.location.hash === link.getAttribute('href') && !win.PW.menu.isOpen);
+    await sleep(1200);
+    win.history.back();
+    const back2 = await until(() => win.location.hash === hash0, 3000);
+    row(ok && back2, w + 'px open a group from the Menu, then back', 'opened ' + link.getAttribute('href') + ' · back to ' + win.location.hash);
+    await sleep(1200);
+  }
+  sum.textContent = pass + ' passed, ' + fail + ' failed. Done';
+})();
+</script>
+</body>
+</html>

@@ -646,4 +646,55 @@
     get(key, fallback) { try { const v = localStorage.getItem('pw:' + key); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; } },
     set(key, v) { try { localStorage.setItem('pw:' + key, JSON.stringify(v)); } catch (e) { /* private mode */ } },
   };
+
+  /* ------------------------------------------------------------------ *
+   * Popups and the back button. On a phone, back closes the popup on top
+   * (the menu, Jump to a tool, a dialog) instead of leaving the page.
+   * PW.overlay(el, close) is called once the popup is showing. It adds a
+   * history entry with the same address. Back takes that entry off and calls
+   * close(). When the popup closes any other way (a button, Esc, or el leaves
+   * the page) the entry is taken off again, so history stays as it was.
+   * ------------------------------------------------------------------ */
+  const ovStack = [];
+  let ovSkip = 0;
+  PW.overlay = function (el, close) {
+    const hasHist = typeof history !== 'undefined' && history.pushState;
+    const tok = 'pn' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const o = { done: false };
+    const onTop = () => !!(hasHist && history.state && history.state.pnOv === tok);
+    let mo = null;
+    const finish = (leaveEntry) => {
+      if (o.done) return false; o.done = true;
+      const i = ovStack.indexOf(o); if (i >= 0) ovStack.splice(i, 1);
+      if (mo) { mo.disconnect(); mo = null; }
+      if (!leaveEntry && onTop()) { ovSkip++; history.back(); }
+      return true;
+    };
+    o.back = () => { if (finish(true)) close(); };
+    if (hasHist) { try { history.pushState({ pnOv: tok }, ''); } catch (e) { /* sandboxed frame */ } }
+    ovStack.push(o);
+    if (el && typeof MutationObserver !== 'undefined') {
+      mo = new MutationObserver(() => { if (!el.isConnected) finish(false); });
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+    return {
+      /** the popup closed some other way: take its history entry off */
+      done: () => { finish(false); },
+      /** the popup closes because a link inside it opens another page: that page takes the popup's place in history */
+      go: (href) => {
+        const top = onTop();
+        if (top && href === (location.hash || '#/')) { finish(false); return; }
+        finish(true);
+        if (top) location.replace(href); else location.hash = href;
+      },
+      get open() { return !o.done; },
+    };
+  };
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('popstate', () => {
+      if (ovSkip) { ovSkip--; return; }
+      const o = ovStack[ovStack.length - 1];
+      if (o) o.back();
+    });
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,7 +3,7 @@
 (function (PW) {
   'use strict';
   const h = PW.h;
-  let panel = null, shade = null, opener = null, list = null, allBtn = null, closeBtn = null;
+  let panel = null, shade = null, opener = null, list = null, allBtn = null, closeBtn = null, ov = null;
   const open = {}; // category id -> expanded
 
   const count = (c) => PW.REGISTRY.filter((t) => PW.app.inCat(t, c)).length;
@@ -64,7 +64,15 @@
       h('nav', { class: 'mn-body', 'aria-label': 'All categories' }, list),
       h('p', { class: 'mn-foot' }, 'Tap a name to open it. Tap the arrow to see its tools here.'));
     // following any link closes the menu (the page changes underneath)
-    panel.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a) hide(); });
+    // (it takes the menu's place in history, so back then goes to the page before, not to an empty step)
+    panel.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href') || '';
+      if (href.charAt(0) === '#' && ov && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+        e.preventDefault(); const o = ov; ov = null; hide(); o.go(href);
+      } else hide();
+    });
     panel.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); hide(); return; }
       if (e.key !== 'Tab') return; // keep focus inside the open menu
@@ -91,9 +99,12 @@
     const on = PW.$('.mn-tools a.on', panel) || PW.$('.mn-cat.on', panel);
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' });
     if (closeBtn) closeBtn.focus({ preventScroll: true });
+    // the phone's back button closes the menu (see PW.overlay)
+    if (PW.overlay && !ov) ov = PW.overlay(null, () => { ov = null; hide(); });
   }
 
   function hide() {
+    if (ov) { const o = ov; ov = null; o.done(); }
     if (!panel || !panel.classList.contains('in')) return;
     panel.classList.remove('in'); shade.classList.remove('in');
     document.documentElement.classList.remove('mn-lock');

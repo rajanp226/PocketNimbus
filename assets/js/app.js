@@ -146,6 +146,8 @@
       if (grp) list = list.filter((t) => grp.cats.includes(t.cat));
       else if (homeState.cat !== 'all') { const c = PW.category(homeState.cat); list = list.filter((t) => inCat(t, c)); }
       count.textContent = q ? list.length + ' found' : '';
+      // while searching, the matches come straight after the search box (the drop box, counts and tiles step aside)
+      hero.classList.toggle('is-searching', !!q);
       if (!list.length) {
         results.appendChild(h('div', { class: 'empty' }, PW.icon('search-x', 28), h('p', null, 'No tool matches “' + q + '”.'),
           h('button', { class: 'btn btn-soft', type: 'button', onClick: () => { homeState.q = ''; input.value = ''; homeState.cat = 'all'; renderHome(); } }, 'Show all tools')));
@@ -446,9 +448,11 @@
     if (PW.$('.switcher')) return;
     const input = h('input', { type: 'search', class: 'switcher-input', placeholder: 'Jump to a tool…', autocomplete: 'off', 'aria-label': 'Jump to a tool' });
     const list = h('ul', { class: 'switcher-list', role: 'listbox' });
-    let idx = 0, items = [];
-    const close = () => { dlg.classList.add('out'); setTimeout(() => dlg.remove(), 180); };
-    const go = (t) => { close(); location.hash = '#/t/' + t.id; };
+    let idx = 0, items = [], ov = null;
+    // back on a phone closes it (see PW.overlay); a button or Esc also takes its history entry off
+    const hide = () => { dlg.classList.add('out'); setTimeout(() => dlg.remove(), 180); };
+    const close = () => { if (ov) ov.done(); hide(); };
+    const go = (t) => { hide(); if (ov) ov.go('#/t/' + t.id); else location.hash = '#/t/' + t.id; };
     const draw = () => {
       items = app.search(input.value).slice(0, 8); idx = 0; PW.clear(list);
       items.forEach((t, i) => {
@@ -469,6 +473,7 @@
       h('div', { class: 'switcher-scrim', onClick: close }),
       h('div', { class: 'switcher-box' }, h('div', { class: 'switcher-head' }, PW.icon('search', 18), input, h('kbd', null, 'esc')), list));
     document.body.appendChild(dlg);
+    if (PW.overlay) ov = PW.overlay(dlg, hide);
     draw(); input.focus();
   }
   app.openSwitcher = openSwitcher;

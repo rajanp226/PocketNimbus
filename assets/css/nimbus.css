@@ -265,3 +265,8 @@ body { overflow-x: clip; }
   /* About is still in the footer of every page */
   .head-nav .nav-link { display: none; }
 }
+
+/* ---------- Home search: matches come straight after the search box ---------- */
+.nb-hero.is-searching { padding-bottom: 4px; }
+.nb-hero.is-searching .nb-dropwrap, .nb-hero.is-searching .nb-pop, .nb-hero.is-searching .nb-stats, .nb-hero.is-searching .nb-tiles { display: none; }
+.nb-hero.is-searching .search { margin-bottom: 30px; }

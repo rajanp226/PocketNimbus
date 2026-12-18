@@ -1100,6 +1100,7 @@
       showEl.addEventListener('touchend', (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) { e.preventDefault(); go(dx < 0 ? 1 : -1); } });
       document.addEventListener('keydown', onKey); window.addEventListener('resize', layout);
       document.body.appendChild(showEl);
+      if (PW.overlay) PW.overlay(showEl, () => { if (showEl) close(); }); // the phone's back button ends the show
       if (showEl.requestFullscreen) showEl.requestFullscreen().catch(() => {});
       show();
     }

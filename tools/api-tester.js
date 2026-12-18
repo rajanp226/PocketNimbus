@@ -225,6 +225,7 @@
     back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
     document.addEventListener('keydown', onKey);
     document.body.appendChild(back);
+    if (PW.overlay) PW.overlay(back, close); // the phone's back button closes it
     const f = box.querySelector('.mb input, .mb textarea, .mb select'); if (f && !opts.noFocus) setTimeout(() => f.focus(), 30);
     return { close, box };
   }
