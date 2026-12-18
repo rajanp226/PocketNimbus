@@ -270,3 +270,7 @@ body { overflow-x: clip; }
 .nb-hero.is-searching { padding-bottom: 4px; }
 .nb-hero.is-searching .nb-dropwrap, .nb-hero.is-searching .nb-pop, .nb-hero.is-searching .nb-stats, .nb-hero.is-searching .nb-tiles { display: none; }
 .nb-hero.is-searching .search { margin-bottom: 30px; }
+/* while searching, the "N found" under the box says it all: no second heading, and the chips sit close */
+.nb-hero.is-searching + .cat-bar { margin-top: 4px; }
+.home-results.is-q .cat-head { display: none; }
+.home-results.is-q .cat-section { margin-top: 4px; padding-top: 0; }

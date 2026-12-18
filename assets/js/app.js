@@ -148,6 +148,7 @@
       count.textContent = q ? list.length + ' found' : '';
       // while searching, the matches come straight after the search box (the drop box, counts and tiles step aside)
       hero.classList.toggle('is-searching', !!q);
+      results.classList.toggle('is-q', !!q);
       if (!list.length) {
         results.appendChild(h('div', { class: 'empty' }, PW.icon('search-x', 28), h('p', null, 'No tool matches “' + q + '”.'),
           h('button', { class: 'btn btn-soft', type: 'button', onClick: () => { homeState.q = ''; input.value = ''; homeState.cat = 'all'; renderHome(); } }, 'Show all tools')));
