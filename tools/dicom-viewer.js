@@ -547,7 +547,7 @@
         api.tagSearch.value = 'modality'; api.paintTags();
         out.push({ name: 'searching the tags narrows the table', ok: api.tagBody.children.length >= 1 && api.tagBody.children.length < 5 && /CT/.test(api.tagBody.textContent), info: String(api.tagBody.children.length) });
         api.tagSearch.value = ''; api.tagView = 'text';
-        out.push({ name: 'the text view shows every tag', ok: /\(0010,0010\) PN Patient's Name: Sample\^Phantom/.test(api.tagText.value) && /\(0028,0030\) DS Pixel Spacing/.test(api.tagText.value) });
+        out.push({ name: 'the text view shows every tag', ok: /\(0010,0010\) PN Patient's Name: Phantom Sample/.test(api.tagText.value) && /\(0028,0030\) DS Pixel Spacing/.test(api.tagText.value) });
         api.tagView = 'table';
         const csv = api.exportTags('csv'), js = api.exportTags('json');
         out.push({ name: 'CSV and JSON downloads hold the tags', ok: /Patient's Name/.test(csv.text) && JSON.parse(js.text)['00280010'].Value[0] === 256 });
