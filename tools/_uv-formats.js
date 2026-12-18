@@ -1429,7 +1429,13 @@
         s.start ? ['Start', fmtDate(s.start)] : null, dur ? ['Time taken', Math.floor(dur / 3600) + ' h ' + Math.round((dur % 3600) / 60) + ' min' + (s.dist ? ', ' + (s.dist / 1000 / (dur / 3600)).toFixed(1) + ' km/h on average' : '')] : null];
       x.box.appendChild(x.card(bar(h('span', null, g.kind), grow(), h('span', { class: 'uv-kind' }, 'Drawn without a background map, since map pictures would need the internet')), cv, prof, kv(facts),
         g.points.length ? table(['Place', 'Latitude', 'Longitude', 'Height (m)'], g.points.slice(0, MAXR).map((p) => [p.name || '', p.lat.toFixed(6), p.lon.toFixed(6), p.ele == null ? '' : String(Math.round(p.ele))]), { max: '40vh' }) : null));
-      requestAnimationFrame(() => { drawGeo(cv, g); if (prof) drawProfile(prof, g); });
+      requestAnimationFrame(() => {
+        // draw at the size it shows, so labels stay readable on a phone
+        const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(300, cv.clientWidth || 1000);
+        cv.width = Math.round(w * dpr); cv.height = Math.round(Math.min(560, Math.max(260, w * 0.62)) * dpr); cv.getContext('2d').scale(dpr, dpr); cv.__w = w; cv.__h = cv.height / dpr;
+        if (prof) { prof.width = Math.round(w * dpr); prof.height = Math.round(120 * dpr); prof.getContext('2d').scale(dpr, dpr); prof.__w = w; prof.__h = 120; }
+        drawGeo(cv, g); if (prof) drawProfile(prof, g);
+      });
     },
     /* ===== data ===== */
     async sqlite(x, my) {
@@ -1611,7 +1617,7 @@
 
   /* ---------- map drawing ---------- */
   function drawGeo(cv, g) {
-    const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, pad = 28;
+    const ctx = cv.getContext('2d'), W = cv.__w || cv.width, H = cv.__h || cv.height, pad = 28;
     const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, lat)) * Math.PI / 360));
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     const take = (lon, lat) => { x0 = Math.min(x0, lon); x1 = Math.max(x1, lon); const y = merc(lat); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
@@ -1643,7 +1649,7 @@
     ctx.fillStyle = dark ? '#eee' : '#222'; ctx.fillRect(W - pad - len, 14, len, 3); ctx.fillText(nice >= 1000 ? nice / 1000 + ' km' : nice + ' m', W - pad - len, 32);
   }
   function drawProfile(cv, g) {
-    const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, pts = []; let d = 0;
+    const ctx = cv.getContext('2d'), W = cv.__w || cv.width, H = cv.__h || cv.height, pts = []; let d = 0;
     g.lines.forEach((l) => l.pts.forEach((p, i) => { if (i) d += hav2(l.pts[i - 1], p); if (p[2] != null) pts.push([d, p[2]]); }));
     if (pts.length < 2) return;
     const e0 = Math.min(...pts.map((p) => p[1])), e1 = Math.max(...pts.map((p) => p[1])), dMax = pts[pts.length - 1][0] || 1, span = Math.max(1, e1 - e0);
