@@ -3,10 +3,11 @@
   'use strict';
   const KIT = 'tools/_md-kit.js';
   PW.define('markdown-merger', {
-    mountWait: 400,
+    mountWait: 1200,
     mount(root) {
-      const ready = PW.loadScript(KIT).then(() => PW.mdKit.mount(root, 'markdown-merger'));
-      return { load: async () => {}, ready };
+      let api = null;
+      const ready = PW.loadScript(KIT).then(() => PW.mdKit.mount(root, 'markdown-merger')).then((a) => { api = a; });
+      return { load: async (files) => { await ready; if (api && api.load) await api.load(files); }, ready };
     },
     async selfTest() {
       await PW.loadScript(KIT);

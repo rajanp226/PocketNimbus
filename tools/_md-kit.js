@@ -505,6 +505,7 @@
       metaEl.textContent = docs.length ? plural(docs.length, 'file') + ' · ' + plural(K.words(t).length, 'word') : '';
     }
     const sh = PW.shell(root, { mode: 'file', multiple: true, accept: '.md,.markdown,.txt,text/markdown,text/plain', title: 'Drop Markdown files here', hint: 'Two or more .md or .txt files. They are joined in the order you choose.', icon: 'files', start: false,
+      sampleLabel: 'or try with example files', onSample: () => sh.load(MERGE_EXAMPLES.map(([n, t]) => new File([t], n, { type: 'text/markdown' }))),
       onReady(s) {
         listEl = h('ul', { class: 'mk-files' }); outBox = h('pre', { class: 'tk-out mono' }); prevBox = h('div'); metaEl = h('p', { class: 'tk-meta' });
         const more = h('input', { type: 'file', multiple: true, accept: '.md,.markdown,.txt,text/markdown,text/plain', hidden: true });
@@ -528,13 +529,22 @@
       },
       onReset() { docs.length = 0; },
     });
+    return { load: (files) => sh.load(files && files.length ? files : MERGE_EXAMPLES.map(([n, t]) => new File([t], n, { type: 'text/markdown' }))) };
   }
+  const MERGE_EXAMPLES = [
+    ['1-introduction.md', '---\ntitle: Introduction\n---\n# Introduction\n\nThis guide shows how the parts fit together.\n\n## Who it is for\n\nAnyone setting it up for the first time.\n'],
+    ['2-setup.md', '# Setup\n\n1. Download the files.\n2. Open **index.html**.\n3. Pick your settings.\n'],
+    ['3-questions.md', '# Questions\n\n## Does it work offline?\n\nYes, once the page has loaded.\n'],
+  ];
+  const WORD_EXAMPLE = '# Trip plan\n\nA short example document, made here so you can see how a Word file comes across.\n\n## Packing\n\n- Passport\n- **Charger** and cables\n- A good book\n\n## Days\n\n| Day | Plan |\n| --- | --- |\n| Friday | Train at 9 |\n| Saturday | Museum and dinner |\n\n> Remember to book the table.\n';
 
   /* ================= Word to Markdown ================= */
   function mountWordToMd(root) {
     css(); root.classList.add('mk');
     let md = '', name = 'document', box, prevBox, metaEl;
-    PW.shell(root, { mode: 'file', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', title: 'Drop a Word file here', hint: 'A .docx file. It is read on this device.', icon: 'file-text', start: false,
+    const example = async () => new File([await mdToDocx(WORD_EXAMPLE)], 'trip-plan.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    const sh = PW.shell(root, { mode: 'file', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', title: 'Drop a Word file here', hint: 'A .docx file. It is read on this device.', icon: 'file-text', start: false,
+      sampleLabel: 'or try an example file', onSample: async () => sh.load([await example()]),
       onReady(s) {
         box = h('pre', { class: 'tk-out mono' }); prevBox = h('div'); metaEl = h('p', { class: 'tk-meta' });
         s.main.appendChild(h('div', { class: 'out-card mk' }, h('h3', { style: 'margin:0;font-size:15px' }, 'Markdown'), metaEl, box,
@@ -556,6 +566,7 @@
         } catch (e) { PW.toast('Could not read ' + f.name + ': ' + (e.message || e), 'error'); }
       },
     });
+    return { load: async (files) => sh.load(files && files.length ? files : [await example()]) };
   }
 
   /* ================= Cheat Sheet ================= */

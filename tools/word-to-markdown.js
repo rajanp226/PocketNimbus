@@ -3,10 +3,11 @@
   'use strict';
   const KIT = 'tools/_md-kit.js';
   PW.define('word-to-markdown', {
-    mountWait: 400,
+    mountWait: 1200,
     mount(root) {
-      const ready = PW.loadScript(KIT).then(() => PW.mdKit.mount(root, 'word-to-markdown'));
-      return { load: async () => {}, ready };
+      let api = null;
+      const ready = PW.loadScript(KIT).then(() => PW.mdKit.mount(root, 'word-to-markdown')).then((a) => { api = a; });
+      return { load: async (files) => { await ready; if (api && api.load) await api.load(files); }, ready };
     },
     async selfTest() {
       await PW.loadScript(KIT);

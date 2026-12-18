@@ -10,7 +10,7 @@
     },
     async selfTest() {
       await PW.loadScript(KIT);
-      return PW.mdKit.selfTest('markdown-cheat-sheet', (M, K) => /<kbd>/.test(K.mdToHtml('<kbd>Ctrl</kbd>')));
+      return PW.mdKit.selfTest('markdown-cheat-sheet', (M, K) => /<kbd>/.test(K.mdToHtml('Press <kbd>Ctrl</kbd> + <kbd>C</kbd>')));
     },
   });
 })(window.PW);
