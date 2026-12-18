@@ -271,7 +271,25 @@
 
   /* ---------------- Tool ---------------- */
 
-  const DEFAULTS = { size: 'a4', orient: 'portrait', face: 'sans', fontSize: 11, margin: 20, numbers: true, title: '', filename: 'document' };
+  const DEFAULTS = { size: 'a4', orient: 'portrait', face: 'sans', fontSize: 11, margin: 20, numbers: true, title: '', filename: 'document', webImages: false };
+
+  /* The print version: the browser lays the page out, so every language, emoji and picture works. Choose Save as PDF in the print window. */
+  const PAPER_CSS = { a4: 'A4', letter: 'letter', legal: 'legal', a3: 'A3', a5: 'A5', tabloid: '11in 17in' };
+  function printHtml(md, o, title) {
+    const body = PW.textKit.mdToHtml(md, { images: !!o.webImages });
+    const page = '@page{size:' + (PAPER_CSS[o.size] || 'A4') + (o.orient === 'landscape' ? ' landscape' : '') + ';margin:' + (+o.margin || 20) + 'mm}body{margin:0;max-width:none;font-size:' + (+o.fontSize || 11) + 'pt' + (o.face === 'serif' ? ';font-family:Georgia,"Times New Roman",serif' : '') + '}';
+    return PW.mdKit.fullHtml(body, title).replace('</style>', page + '</style>').replace('</body>', '<script>addEventListener("load",function(){setTimeout(function(){print()},300)})<\/script>\n</body>');
+  }
+  function printVersion(md, o, name) {
+    if (!String(md).trim()) { PW.toast('Type or paste some Markdown first', 'error'); return; }
+    const w = window.open('', '_blank');
+    PW.loadScript('tools/_md-kit.js').then(() => PW.mdKit.init()).then(() => {
+      const title = String(o.title || '').trim() || (PW.textKit.headings(md)[0] || {}).text || name.replace(/\.pdf$/i, '');
+      const html = printHtml(md, o, title);
+      if (w && !w.closed) { w.document.open(); w.document.write(html); w.document.close(); }
+      else { PW.download(new Blob([html], { type: 'text/html;charset=utf-8' }), name.replace(/\.pdf$/i, '') + '.html'); PW.toast('Pop-ups are blocked, so the print version was downloaded. Open it and print.'); }
+    }).catch((e) => { if (w) w.close(); PW.toast('Could not make the print version: ' + (e.message || e), 'error'); });
+  }
 
   function mountMd(root) {
     const K = PW.pdfKit;
@@ -362,17 +380,20 @@
           { type: 'seg', key: 'face', label: 'Font', options: [['sans', 'Helvetica'], ['serif', 'Times']] },
           { type: 'slider', key: 'fontSize', label: 'Size', min: 8, max: 16, step: 0.5, unit: ' pt', reset: 11 },
           { type: 'toggle', key: 'numbers', label: 'Page numbers' },
-          { type: 'note', text: 'Supports headings, bold, italic, code, lists, quotes, rules, tables and links. Pictures show as their description. Letters outside Western European languages show as a question mark.' },
+          { type: 'note', text: 'Make PDF supports headings, bold, italic, code, lists, quotes, rules, tables and links, with pictures shown as their description and letters outside Western European languages as a question mark. For any language, emoji, pictures, note boxes and fold-outs, use the print version below and choose Save as PDF.' },
           { type: 'section', label: 'Document' },
           { type: 'text', key: 'title', label: 'PDF title', placeholder: 'The first heading', maxlength: 200 },
           { type: 'text', key: 'filename', label: 'File name', placeholder: 'document', maxlength: 120 },
+          { type: 'toggle', key: 'webImages', label: 'Load web pictures in the print version' },
         ], o, () => { save(); paint(); redraw(); }));
         info = h('div', { class: 'pk-result' });
         progress = PW.ui.progress();
         result = h('div', { class: 'pk-result' });
         dlBtn = h('button', { type: 'button', class: 'btn btn-primary btn-block btn-download' }, PW.icon('download', 18), h('span', null, 'Make PDF and download'));
         dlBtn.addEventListener('click', () => api.download());
-        s.footer.appendChild(h('div', { class: 'export' }, h('div', { class: 'export-head' }, h('span', null, 'Export')), info, dlBtn, progress, result));
+        const prBtn = h('button', { type: 'button', class: 'btn btn-soft btn-block' }, PW.icon('file-down', 18), h('span', null, 'Print version (any language, pictures)'));
+        prBtn.addEventListener('click', () => printVersion(area.value, o, fileName()));
+        s.footer.appendChild(h('div', { class: 'export' }, h('div', { class: 'export-head' }, h('span', null, 'Export')), info, dlBtn, prBtn, progress, result));
         paint(); redraw();
       },
     });
@@ -385,7 +406,7 @@
       const ready = PW.loadScript(KIT).then(() => mountMd(root));
       return { load: async (f) => (await ready).load(f), ready };
     },
-    inline, parse, build,
+    inline, parse, build, printHtml,
 
     async selfTest(t) {
       await PW.loadScript(KIT);

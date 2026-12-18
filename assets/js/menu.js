@@ -28,8 +28,15 @@
       toggle.setAttribute('aria-expanded', on ? 'true' : 'false');
       row.classList.toggle('open', on);
       if (on && !tools.childNodes.length) {
-        PW.REGISTRY.filter((t) => PW.app.inCat(t, c)).forEach((t) => tools.appendChild(h('li', null,
-          h('a', { href: '#/t/' + t.id, class: here.tool === t.id ? 'on' : null, 'aria-current': here.tool === t.id ? 'page' : null }, PW.icon(t.icon, 15), h('span', null, t.name)))));
+        const item = (t) => h('li', null,
+          h('a', { href: '#/t/' + t.id, class: here.tool === t.id ? 'on' : null, 'aria-current': here.tool === t.id ? 'page' : null }, PW.icon(t.icon, 15), h('span', null, t.name)));
+        const all = PW.REGISTRY.filter((t) => PW.app.inCat(t, c)), parts = c.subs || [];
+        const inPart = new Set(parts.flatMap((p) => p.ids));
+        all.filter((t) => !inPart.has(t.id)).forEach((t) => tools.appendChild(item(t)));
+        parts.forEach((p) => {
+          tools.appendChild(h('li', { class: 'mn-sub' }, p.name));
+          p.ids.map((id) => all.find((t) => t.id === id)).filter(Boolean).forEach((t) => tools.appendChild(item(t)));
+        });
       }
       tools.hidden = !on;
       syncAll();

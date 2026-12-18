@@ -137,6 +137,20 @@
         h('div', { class: 'card-grid' }, list.map((t, i) => card(t, i))));
     }
 
+    // A category with parts (Developer tools has Markdown): its own tools first, then a section for each part
+    function catSections(c, list, title, sub) {
+      const parts = (c && c.subs) || [];
+      if (!parts.length) return [section(title || c.name, sub === undefined ? c.blurb : sub, list, c.icon, c.tint)];
+      const inPart = new Set(parts.flatMap((p) => p.ids));
+      const own = list.filter((t) => !inPart.has(t.id));
+      const out = own.length ? [section(title || c.name, sub === undefined ? c.blurb : sub, own, c.icon, c.tint)] : [];
+      parts.forEach((p) => {
+        const l = p.ids.map((id) => list.find((t) => t.id === id)).filter(Boolean);
+        if (l.length) out.push(section(c.short + ': ' + p.name, p.blurb, l, p.icon || c.icon, p.tint || c.tint));
+      });
+      return out;
+    }
+
     function draw(animate) {
       PW.clear(results);
       const q = homeState.q.trim();
@@ -159,17 +173,18 @@
           h('button', { type: 'button', class: 'btn btn-soft', onClick: () => showGroup('all') }, 'Show all tools')));
         grp.cats.map(PW.category).filter(Boolean).forEach((c) => {
           const sub = list.filter((t) => t.cat === c.id);
-          if (sub.length) results.appendChild(section(c.name, c.blurb, sub, c.icon, c.tint));
+          if (sub.length) catSections(c, sub).forEach((x) => results.appendChild(x));
         });
       } else if (q || homeState.cat !== 'all') {
         const c = PW.category(homeState.cat);
-        results.appendChild(section(q ? 'Results' : c.name, q ? null : c.blurb, list, c ? c.icon : 'search', c ? c.tint : 'pine'));
+        if (q || !c) results.appendChild(section(q ? 'Results' : c.name, q ? null : c.blurb, list, c ? c.icon : 'search', c ? c.tint : 'pine'));
+        else catSections(c, list).forEach((x) => results.appendChild(x));
       } else {
         const p = pins().map(PW.toolMeta).filter(Boolean);
         const r = recents().map(PW.toolMeta).filter(Boolean).filter((t) => !pins().includes(t.id)).slice(0, 4);
         if (p.length) results.appendChild(section('Pinned', 'Your favourites, one click away.', p, 'star', 'ochre'));
         if (r.length) results.appendChild(section('Recently used', null, r, 'history', 'sky'));
-        PW.CATEGORIES.forEach((c) => results.appendChild(section(c.name, c.blurb, list.filter((t) => inCat(t, c)), c.icon, c.tint)));
+        PW.CATEGORIES.forEach((c) => catSections(c, list.filter((t) => inCat(t, c))).forEach((x) => results.appendChild(x)));
       }
       if (animate) results.classList.remove('fade'), void results.offsetWidth, results.classList.add('fade');
       reveal(results);
@@ -267,6 +282,14 @@
             'javascript-playground': [['Write some JavaScript. ', 'An example shows how console.log and console.table work.'], ['Run it. ', 'Results and errors show in the console below. It runs in a sealed frame, away from this site.'], ['Save it. ', 'Download it as an .html file. Your last code is kept on this device.']],
             'keyboard-tester': [['Tap the box. ', 'On a phone this brings up the keyboard.'], ['Press keys. ', 'Each one shows its key, code and which modifiers are held.'], ['Check the list. ', 'Every key you have pressed is listed, so you can spot one that does not work.']],
             'browser-info': [['Open it. ', 'It reads your browser, screen and settings straight away.'], ['Look it over. ', 'See what your browser supports, like WebGL or the share sheet.'], ['Copy it. ', 'Paste it into a bug report. Nothing is sent anywhere.']],
+            'markdown-builder': [['Pick a start. ', 'Choose a template like a README, docs page or meeting notes, or start with an empty page.'], ['Add sections. ', 'Tap a kind of section to add it after the one you are editing, fill it in, and move it up or down.'], ['Take it with you. ', 'Copy the Markdown, save it as .md or .html, or make a PDF. Your page stays on this device between visits.']],
+            'readme-generator': [['Fill in the form. ', 'Name, what it does, features, install and usage. Empty boxes leave their section out.'], ['Pick the extras. ', 'Badges, a table of contents, a license and how to contribute are in the side panel.'], ['Save README.md. ', 'Or open it in the Markdown Builder to move and add sections.']],
+            'markdown-table-generator': [['Type in the grid. ', 'Enter moves down a row. Paste cells from a spreadsheet straight into a cell.'], ['Set the alignment. ', 'Pick left, centre or right above each column.'], ['Copy the table. ', 'The Markdown is lined up so it reads well as plain text too.']],
+            'markdown-badge-generator': [['Type the two halves. ', 'Like build and passing, or start from a quick pick.'], ['Pick a colour and style. ', 'The preview updates as you type.'], ['Copy or download. ', 'Copy Markdown or HTML for your README, or download the badge as an SVG file.']],
+            'markdown-merger': [['Drop your files. ', 'Two or more .md or .txt files.'], ['Put them in order. ', 'Move files up or down, and choose a table of contents, headings or lines between them.'], ['Download merged.md. ', 'Or make a PDF from it. The files never leave this device.']],
+            'word-to-markdown': [['Drop a Word file. ', 'A .docx file, read on this device.'], ['Check the Markdown. ', 'Headings, lists, links and tables come across. Pictures are left out.'], ['Copy or download it. ', 'Or open it in the Markdown Builder to keep editing.']],
+            'markdown-slides': [['Write your slides. ', 'Put --- on its own line between slides. A line that says Notes: starts speaker notes.'], ['Press Present. ', 'Tap the right side or swipe for the next slide. Esc closes it.'], ['Save the deck. ', 'Download one HTML file that works offline and prints one slide per page.']],
+            'markdown-cheat-sheet': [['Search. ', 'Type a word like table, link or bold.'], ['Compare. ', 'What you type sits next to how it looks.'], ['Copy. ', 'Tap the copy button on any example.']],
           }[id] || (g ? [['Look it up. ', 'Search by a word or a number.'], ['Read it. ', 'Each entry says what it means in plain words, with an example.'], ['Copy it. ', 'Copy what you need. It all works offline.']]
             : [['Paste or type. ', 'Add your text, code or values. An example shows you what the tool does.'], ['See the result. ', 'It updates as you type. Options are in the side panel.'], ['Copy or save it. ', 'It all runs in your browser on this device, works offline, and nothing is uploaded.']])))(/^(http-status-codes|http-headers|git-commands|ascii-table|regex-library)$/.test(id)).map((st) => h('li', null, h('b', null, st[0]), st[1]))) :
           meta.cat === 'business' ? h('ol', null,

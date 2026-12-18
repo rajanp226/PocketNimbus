@@ -434,6 +434,8 @@
     let s = String(src);
     s = s.replace(/\\\n/g, () => stash('<br>\n')).replace(/\\([\\`*_{}[\]()#+\-.!|~<>])/g, (m, c) => stash(esc(c)));
     s = s.replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, (m, t, c) => stash('<code>' + esc(/^ .* $/.test(c) && c.trim() ? c.slice(1, -1) : c) + '</code>'));
+    s = s.replace(/<(\/?)(kbd|sub|sup|ins|del|mark|b|i|em|strong|u|s|small|br)\s*\/?>/gi, (m, c, t) => stash('<' + c + t.toLowerCase() + '>'));
+    s = s.replace(/\[\^([^\]\s]+)\](?!:)/g, (m, id) => stash('<sup class="tk-fnref"><a href="#fn-' + esc(ghSlug(id)) + '">' + esc(id) + '</a></sup>'));
     s = s.replace(/<(https?:\/\/[^\s<>]+|mailto:[^\s<>]+)>/gi, (m, u) => stash('<a href="' + esc(safeUrl(u)) + '" rel="noopener noreferrer" target="_blank">' + esc(u) + '</a>'));
     s = s.replace(/<([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})>/g, (m, e) => stash('<a href="mailto:' + esc(e) + '">' + esc(e) + '</a>'));
     const img = (alt, url, title) => {
@@ -522,7 +524,7 @@
         out.push({ t: 'table', head, align, rows }); continue;
       }
       const rm = /^ {0,3}\[([^\]]+)\]:\s*<?(\S+?)>?(?:\s+(?:"([^"]*)"|'([^']*)'|\(([^)]*)\)))?\s*$/.exec(l);
-      if (rm) { if (refs) refs[rm[1].toLowerCase().replace(/\s+/g, ' ').trim()] = { url: rm[2], title: rm[3] || rm[4] || rm[5] || '' }; out.push({ t: 'ref', id: rm[1], url: rm[2], title: rm[3] || rm[4] || rm[5] || '' }); i++; continue; }
+      if (rm && rm[1][0] !== '^') { if (refs) refs[rm[1].toLowerCase().replace(/\s+/g, ' ').trim()] = { url: rm[2], title: rm[3] || rm[4] || rm[5] || '' }; out.push({ t: 'ref', id: rm[1], url: rm[2], title: rm[3] || rm[4] || rm[5] || '' }); i++; continue; }
       if (/^ {0,3}<(\/?[a-zA-Z][\w-]*|!--)/.test(l)) { const body = []; while (i < L.length && !isBlank(L[i])) body.push(L[i++]); out.push({ t: 'html', text: body.join('\n') }); continue; }
       const body = [l.trim()]; i++;
       while (i < L.length && !isBlank(L[i]) && !startsBlock(L[i]) && !(/\|/.test(L[i]) && i + 1 < L.length && TDELIM.test(L[i + 1]))) {
@@ -533,20 +535,55 @@
     }
     return out;
   }
+  const ALERT_NAMES = { NOTE: 'ℹ️ Note', TIP: '💡 Tip', IMPORTANT: '❗ Important', WARNING: '⚠️ Warning', CAUTION: '🛑 Caution' };
+  // A small, safe part of HTML is kept (fold-outs, keyboard keys, pictures, line breaks, alignment); everything else is shown as text.
+  const SAFE_TAGS = /^(details|summary|kbd|sub|sup|br|ins|del|mark|b|i|em|strong|u|s|small|p|div|span|img|a|hr|center|h[1-6]|ul|ol|li|code|pre|blockquote|table|thead|tbody|tr|th|td|picture|source)$/;
+  function safeHtml(src, ctx) {
+    const parts = String(src).replace(/<!--[\s\S]*?(-->|$)/g, '').split(/(<\/?[a-zA-Z][\w-]*(?:\s+[\w:-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*\s*\/?>)/);
+    const out = parts.map((p, i) => {
+      if (!(i % 2)) return esc(p);
+      const m = /^<(\/?)([a-zA-Z][\w-]*)([\s\S]*?)\/?>$/.exec(p), tag = m[2].toLowerCase();
+      if (!SAFE_TAGS.test(tag)) return esc(p);
+      if (m[1]) return '</' + tag + '>';
+      const attrs = {}; m[3].replace(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g, (x, k, a, b2, c) => { attrs[k.toLowerCase()] = decode(a != null ? a : b2 != null ? b2 : c != null ? c : ''); });
+      let keep = '';
+      if (tag === 'img' || tag === 'source') {
+        const src2 = safeUrl(attrs.src || attrs.srcset || '');
+        if (tag === 'source') return '';
+        if (/^https?:/i.test(src2) && !(ctx && ctx.images)) return '<span class="tk-img-off" title="' + esc(src2) + '">🖼 ' + esc(attrs.alt || 'image') + '</span>';
+        keep = ' src="' + esc(src2) + '" alt="' + esc(attrs.alt || '') + '" loading="lazy"';
+        ['width', 'height'].forEach((k) => { if (/^\d+%?$/.test(attrs[k] || '')) keep += ' ' + k + '="' + attrs[k] + '"'; });
+      }
+      if (tag === 'a' && attrs.href) keep = ' href="' + esc(safeUrl(attrs.href)) + '"' + (/^https?:/i.test(attrs.href) ? ' rel="noopener noreferrer" target="_blank"' : '');
+      if (tag === 'a' && attrs.name) keep += ' id="' + esc(attrs.name) + '"';
+      if (attrs.id && tag !== 'a') keep += ' id="' + esc(attrs.id) + '"';
+      if (/^(left|right|center)$/i.test(attrs.align || '')) keep += ' style="text-align:' + attrs.align.toLowerCase() + '"';
+      if (tag === 'details' && 'open' in attrs) keep += ' open';
+      return '<' + tag + keep + '>';
+    }).join('');
+    return /^\s*<\/?(details|summary|div|p|center|table|ul|ol|h[1-6]|picture|blockquote|pre|hr)\b/i.test(src) ? out : '<p>' + out.replace(/\n/g, '<br>') + '</p>';
+  }
   function renderBlocks(blocks, ctx, tight) {
     return blocks.map((b) => {
       switch (b.t) {
         case 'h': { const id = ghSlug(plainInline(b.text), ctx.used); return '<h' + b.level + ' id="' + esc(id) + '">' + inline(b.text, ctx) + '</h' + b.level + '>'; }
-        case 'p': return tight ? inline(b.text, ctx) : '<p>' + inline(b.text, ctx) + '</p>';
+        case 'p': { const fn = /^\[\^([^\]\s]+)\]:\s*/.exec(b.text); if (fn) return '<p class="tk-fn" id="fn-' + esc(ghSlug(fn[1])) + '"><sup>' + esc(fn[1]) + '</sup> ' + inline(b.text.slice(fn[0].length), ctx) + '</p>'; return tight ? inline(b.text, ctx) : '<p>' + inline(b.text, ctx) + '</p>'; }
         case 'hr': return '<hr>';
         case 'code': return '<pre><code' + (b.lang ? ' class="language-' + esc(b.lang) + '"' : '') + '>' + esc(b.text) + '</code></pre>';
-        case 'quote': return '<blockquote>\n' + renderBlocks(b.kids, ctx) + '\n</blockquote>';
+        case 'quote': {
+          const k0 = b.kids[0], am = k0 && k0.t === 'p' && /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?:\n|$)/i.exec(k0.text);
+          if (am) {
+            const kind = am[1].toUpperCase(), rest = k0.text.slice(am[0].length), kids = (rest.trim() ? [{ t: 'p', text: rest }] : []).concat(b.kids.slice(1));
+            return '<div class="tk-alert tk-alert-' + kind.toLowerCase() + '"><p class="tk-alert-t">' + ALERT_NAMES[kind] + '</p>\n' + renderBlocks(kids, ctx) + '\n</div>';
+          }
+          return '<blockquote>\n' + renderBlocks(b.kids, ctx) + '\n</blockquote>';
+        }
         case 'list': {
           const tag = b.ordered ? 'ol' : 'ul';
           return '<' + tag + (b.ordered && b.start !== 1 ? ' start="' + b.start + '"' : '') + (b.items.some((x) => x.task != null) ? ' class="tk-tasks"' : '') + '>\n' + b.items.map((it) => (it.task != null ? '<li class="tk-task">' : '<li>') + (it.task != null ? '<input type="checkbox" disabled' + (it.task ? ' checked' : '') + '> ' : '') + renderBlocks(it.kids, ctx, !b.loose) + '</li>').join('\n') + '\n</' + tag + '>';
         }
         case 'table': return '<table>\n<thead><tr>' + b.head.map((c, i) => '<th' + (b.align[i] ? ' style="text-align:' + b.align[i] + '"' : '') + '>' + inline(c, ctx) + '</th>').join('') + '</tr></thead>\n<tbody>\n' + b.rows.map((r) => '<tr>' + b.head.map((x, i) => '<td' + (b.align[i] ? ' style="text-align:' + b.align[i] + '"' : '') + '>' + inline(r[i] || '', ctx) + '</td>').join('') + '</tr>').join('\n') + '\n</tbody>\n</table>';
-        case 'html': return '<p>' + esc(b.text).replace(/\n/g, '<br>') + '</p>';
+        case 'html': return safeHtml(b.text, ctx);
         default: return '';
       }
     }).filter(Boolean).join('\n');
@@ -900,6 +937,13 @@
     .tk-md img { max-width: 100%; }
     .tk-md li.tk-task { list-style: none; margin-left: -1.2em; }
     .tk-md mark { background: #fff1a8; }
+    .tk-md kbd { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 .35em; background: #fafaf7; }
+    .tk-md details { border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; margin: .6em 0; } .tk-md summary { cursor: pointer; font-weight: 600; }
+    .tk-alert { border-left: 4px solid #1a73e8; padding: 2px 12px; margin: .8em 0; border-radius: 0 8px 8px 0; background: #f3f8ff; }
+    .tk-alert > p.tk-alert-t { font-weight: 600; margin: .4em 0; }
+    .tk-alert-tip { border-color: #1e8e3e; background: #f2faf4; } .tk-alert-important { border-color: #8430ce; background: #f8f2fd; }
+    .tk-alert-warning { border-color: #e37400; background: #fff8ef; } .tk-alert-caution { border-color: #c5221f; background: #fdf2f1; }
+    .tk-fn { font-size: .9em; color: var(--muted); } .tk-fnref a { text-decoration: none; }
     .tk-img-off { display: inline-block; border: 1px dashed var(--line); border-radius: 6px; padding: 2px 8px; font-size: .9em; color: var(--muted); }
     .tk-diff { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; font-variant-ligatures: none; }
     .tk-diff td { padding: 2px 6px; border-bottom: none; white-space: pre-wrap; word-break: break-word; }
@@ -1075,7 +1119,7 @@
     'markdown-to-html': {
       sample: MD, mono: true, inputLabel: 'Markdown', defaults: { full: false, preview: true },
       controls: [{ type: 'check', key: 'full', label: 'Make a whole web page (with styles)' }, { type: 'check', key: 'preview', label: 'Show a preview' }],
-      note: 'Headings get id anchors so links like #saturday work. HTML inside the Markdown is escaped, so the result is safe to paste.',
+      note: 'Headings get id anchors so links like #saturday work. Only safe HTML is kept (fold-outs, keyboard keys, pictures, line breaks); scripts, styles and anything else are shown as text, so the result is safe to paste.',
       render(t, o, out) { const body = K.mdToHtml(t, { images: true }); const r = o.full ? fullHtml(body, firstHeading(t)) : body; textOut(out, r, { mono: true, file: o.full ? 'page.html' : 'snippet.html', type: 'text/html' }); if (o.preview) out.appendChild(mdPreview(t, { images: false })); },
     },
     'html-to-markdown': {
