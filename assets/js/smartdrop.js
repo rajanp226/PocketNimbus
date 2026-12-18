@@ -6,6 +6,8 @@
   const h = PW.h;
   const IMG = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif', 'svg', 'ico', 'tif', 'tiff', 'heic', 'heif'];
   const DOCS = { ttf: ['font-inspector'], otf: ['font-inspector'], woff: ['font-inspector'], woff2: ['font-inspector'], ttc: ['font-inspector'], docx: ['word-editor', 'word-viewer', 'word-to-pdf'], xlsx: ['excel-editor', 'excel-viewer', 'excel-to-pdf'], xlsm: ['excel-editor', 'excel-viewer', 'excel-to-pdf'], xls: ['excel-editor', 'excel-viewer', 'excel-to-pdf'], ods: ['excel-editor', 'excel-viewer', 'excel-to-pdf'], csv: ['csv-studio', 'excel-editor', 'csv-analyzer', 'csv-cleaner', 'csv-to-json', 'csv-chart', 'csv-sort-filter', 'csv-duplicates', 'csv-validator', 'excel-viewer', 'csv-missing', 'csv-to-sql', 'csv-to-tsv', 'csv-delimiter', 'csv-formatter', 'csv-split-column', 'csv-merge-columns'], tsv: ['tsv-to-csv', 'csv-studio', 'excel-editor', 'csv-analyzer', 'excel-viewer'], json: ['json-studio', 'json-viewer', 'json-formatter', 'json-to-csv', 'json-validator', 'yaml-json', 'json-to-typescript', 'json-schema', 'json-minifier', 'json-sort-keys', 'json-flatten', 'json-path', 'json-to-sql'], yaml: ['yaml-json'], yml: ['yaml-json'], html: ['html-to-pdf'], htm: ['html-to-pdf'], md: ['markdown-to-pdf'], markdown: ['markdown-to-pdf'], txt: ['text-to-pdf', 'markdown-to-pdf'], pptx: ['powerpoint-viewer', 'powerpoint-editor', 'powerpoint-to-pdf'] };
+  // medical scans and CAD drawings open in their viewers
+  Object.assign(DOCS, { dcm: ['dicom-viewer', 'universal-viewer'], dicom: ['dicom-viewer', 'universal-viewer'], ima: ['dicom-viewer', 'universal-viewer'], dwg: ['dwg-viewer', 'universal-viewer'], dxf: ['dwg-viewer', 'universal-viewer'] });
   const DOC_TOOLS = ['word-editor', 'word-viewer', 'excel-editor', 'excel-viewer', 'powerpoint-editor', 'powerpoint-viewer', 'powerpoint-to-pdf', 'word-to-pdf', 'excel-to-pdf', 'html-to-pdf', 'markdown-to-pdf', 'text-to-pdf'];
   const TOP_PDF = ['pdf-viewer', 'pdf-editor', 'pdf-studio', 'pdf-compress', 'pdf-to-word', 'pdf-merge', 'pdf-split', 'pdf-organize', 'pdf-to-jpg', 'pdf-sign', 'pdf-protect', 'pdf-to-text', 'pdf-ocr', 'pdf-to-excel', 'pdf-to-markdown', 'pdf-rotate', 'pdf-watermark', 'pdf-page-numbers'];
   const AUDIO = ['mp3', 'wav', 'wave', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'flac', 'aif', 'aiff', 'weba', 'caf'];
@@ -28,6 +30,8 @@
     return 'other';
   }
   const LABEL = { ttf: 'Font', otf: 'Font', woff: 'Font', woff2: 'Font', ttc: 'Font', pdf: 'PDF', tiff: 'TIFF image', image: 'Image', docx: 'Word document', pptx: 'PowerPoint file', xlsx: 'Excel spreadsheet', xlsm: 'Excel spreadsheet', xls: 'Old Excel spreadsheet', ods: 'Spreadsheet', csv: 'CSV file', zip: 'ZIP archive', pnenc: 'Locked file', tsv: 'Tab-separated file', json: 'JSON file', yaml: 'YAML file', yml: 'YAML file', ppt: 'Old PowerPoint file', html: 'Web page', md: 'Markdown file', txt: 'Text file', doc: 'Old Word document', audio: 'Sound file', video: 'Video', other: 'File' };
+
+  Object.assign(LABEL, { dcm: 'DICOM scan', dicom: 'DICOM scan', ima: 'DICOM scan', dwg: 'AutoCAD drawing', dxf: 'DXF drawing' });
 
   /** The tools that fit these files, best first. */
   function suggest(files) {
@@ -56,7 +60,7 @@
     const ARC = ['zip', 'tar', 'gz', 'tgz'];
     if (e === 'pnenc') ids = ['file-decrypt'].concat(ids);
     else if (ARC.includes(e)) ids = ['zip-extract', 'zip-browser'].concat(ids);
-    if (kind !== 'doc' && kind !== 'ppt') ids = ids.concat(many ? ['zip-create', 'duplicate-files', 'batch-rename', 'file-size-analyzer', 'file-compare'] : [], ['file-type-detector', 'file-inspector', 'file-hash', 'file-encrypt', 'hex-viewer']);
+    if (kind !== 'doc' && kind !== 'ppt') ids = ids.concat(many ? ['zip-create', 'duplicate-files', 'batch-rename', 'file-size-analyzer', 'file-compare'] : [], (many ? [] : ['universal-viewer']).concat(['file-type-detector', 'file-inspector', 'file-hash', 'file-encrypt', 'hex-viewer']));
     const seen = new Set();
     return ids.filter((id) => !seen.has(id) && seen.add(id)).map(PW.toolMeta).filter(Boolean);
   }

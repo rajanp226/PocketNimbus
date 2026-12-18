@@ -17,7 +17,7 @@ const OFFICE = ['tools/_office-kit.js', 'tools/word-editor.js', 'tools/excel-edi
 const isCore = (f) => f === 'index.html' || f === 'manifest.webmanifest' || f.startsWith('assets/') || f.startsWith('vendor/fonts/') || OFFICE.some((o) => f === o || (o.endsWith('/') && f.startsWith(o)));
 // Stored only once someone uses them, then kept from version to version: the OCR languages other than English
 // (about 9 MB together) and the OCR engine for older browsers without SIMD (the SIMD one is stored with the rest).
-const isLazy = (f) => (f.startsWith('vendor/tesseract/lang/') && !f.startsWith('vendor/tesseract/lang/eng.')) || f.startsWith('vendor/tesseract/tesseract-core-lstm.');
+const isLazy = (f) => (f.startsWith('vendor/tesseract/lang/') && !f.startsWith('vendor/tesseract/lang/eng.')) || f.startsWith('vendor/tesseract/tesseract-core-lstm.') || f.startsWith('vendor/libredwg/');
 const lazy = all.filter(isLazy);
 const core = ['./', ...all.filter((f) => isCore(f) && !isLazy(f))], rest = all.filter((f) => !isCore(f) && !isLazy(f));
 

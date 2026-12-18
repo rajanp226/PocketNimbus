@@ -17,6 +17,8 @@ Everything below is bundled in `vendor/` so the site works offline. Each folder 
 | js-yaml | 4.3.3 | MIT (Vitaly Puzrin) | YAML to JSON Converter, JSON Studio’s YAML export. Unchanged minified build | `vendor/js-yaml/` |
 | jsQR | 1.4.0 | Apache-2.0 (Cosmo Wolfe) | QR Scanner, unchanged build | `vendor/jsqr/` |
 | libheif-js (libheif, libde265) | 1.23.7 | LGPL-3.0 | HEIC to JPG, and opening HEIC photos in Image to Text. Unchanged build from npm; the library stays a separate file you can swap for your own build of the same version | `vendor/libheif/` |
+| LibreDWG, as built to WebAssembly by @mlightcad/libredwg-web | 0.9.12 | GPL-3.0 (Free Software Foundation; libredwg-web by mlightcad) | DWG Viewer: reading DWG and DXF drawings. Loaded only when a drawing is opened. The two JavaScript files were changed so they load as plain scripts (the ES module export and `import.meta.url` were replaced); the WebAssembly file is unchanged. Source: https://github.com/mlightcad/libredwg-web and https://www.gnu.org/software/libredwg/ | `vendor/libredwg/` |
+| DICOM data dictionary (tag names, VRs and UID names), generated from pydicom's dictionary, which follows DICOM PS3.6 | pydicom 3.0.2 | MIT (pydicom contributors); the DICOM standard is © NEMA | DICOM Viewer: naming every tag | `tools/_dicom-dict.js`, licence in `vendor/pydicom-dict/` |
 | tesseract.js | 7.0.0 | Apache-2.0 | Image to Text (OCR) and OCR PDF | `vendor/tesseract/` |
 | tesseract.js-core (Tesseract OCR engine) | 7.0.0 | Apache-2.0 | The reading engine behind the OCR tools, with and without SIMD | `vendor/tesseract/` |
 | Tesseract trained data (tessdata 4.0.0 best, integer build, from the @tesseract.js-data packages) | 1.0.0 | Apache-2.0 | English, Spanish, French, German, Portuguese, Italian and Hindi for the OCR tools | `vendor/tesseract/lang/` |
@@ -28,3 +30,5 @@ Everything below is bundled in `vendor/` so the site works offline. Each folder 
 | Caveat | variable | SIL Open Font License 1.1 | Handwritten captions | `vendor/fonts/` |
 
 gifenc, gifuct-js and fflate were bundled into browser scripts with esbuild without changes to their code.
+
+The test drawing `tests/samples/drawing-3d.dwg` is `test/test-data/2000/entities-3d.dwg` from LibreDWG's source (GPL-3.0), used unchanged to test the DWG Viewer.

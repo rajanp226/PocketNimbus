@@ -8,6 +8,8 @@
   PW.CATEGORIES = [
     { id: 'optimize', name: 'Optimize & batch', short: 'Optimize', icon: 'package', tint: 'pine', blurb: 'Smaller files, the right size, many at once.' },
     { id: 'convert', name: 'Formats & PDF', short: 'Formats', icon: 'file-image', tint: 'plum', blurb: 'One-click conversions, SVG to PNG, and images in and out of PDFs.' },
+    { id: 'viewers', name: 'File viewers', short: 'Viewers', icon: 'eye', tint: 'plum', blurb: 'Open any file to look at it: one viewer for everything, plus DICOM medical scans and DWG and DXF drawings in 2D and 3D.',
+      extra: ['pdf-viewer', 'word-viewer', 'excel-viewer', 'powerpoint-viewer', 'tiff-viewer', 'image-viewer', 'hex-viewer', 'zip-browser', 'json-viewer', 'markdown-preview', 'video-inspector', 'audio-inspector', 'font-inspector'] },
     { id: 'office', name: 'Office documents', short: 'Office', icon: 'file-type', tint: 'sky', blurb: 'Open, read and edit Word, Excel and PowerPoint files, even offline.',
       extra: ['pdf-to-word', 'word-to-pdf', 'excel-to-pdf', 'pdf-to-excel', 'powerpoint-to-pdf'] },
     { id: 'pdf', name: 'PDF tools', short: 'PDF', icon: 'file-text', tint: 'persimmon', blurb: 'Merge, split, compress, number and tidy up PDFs, page by page.' },
@@ -64,6 +66,9 @@
     ['word-editor', 'Word Editor', 'office', 'file-pen-line', 'Open, edit and save Word .docx files, or start a new one.', 'word docx doc document edit editor write microsoft office offline open'],
     ['excel-editor', 'Excel Editor', 'office', 'sheet', 'Open, edit and save spreadsheets: .xlsx, .xls, .ods and .csv.', 'excel xlsx xls xlsm ods csv spreadsheet sheet cells formulas edit editor microsoft office offline open'],
     ['powerpoint-editor', 'PowerPoint Editor', 'office', 'presentation', 'Open a .pptx deck, edit its text, reorder slides and save it.', 'powerpoint pptx ppt slides deck presentation edit editor microsoft office offline open'],
+    ['universal-viewer', 'Universal File Viewer', 'viewers', 'eye', 'Open any file and see it: documents, pictures, sound, video, code, archives, scans and drawings, with a byte view for the rest.', 'universal file viewer open any file view preview all formats unknown file what is this file reader opener'],
+    ['dicom-viewer', 'DICOM Viewer', 'viewers', 'scan', 'View DICOM medical scans (CT, MRI, X-ray, ultrasound) with window and level, slices, measuring and every tag in a table.', 'dicom dcm medical image viewer ct mri x-ray xray ultrasound radiology scan slices window level tags metadata pacs'],
+    ['dwg-viewer', 'DWG Viewer', 'viewers', 'rotate-3d', 'Open AutoCAD DWG and DXF drawings in 2D and 3D, with layers, measuring and PNG or SVG export.', 'dwg dxf autocad cad drawing viewer 2d 3d layers plan blueprint architecture engineering open view svg'],
     ['word-viewer', 'Word Viewer', 'office', 'file-text', 'Read a Word .docx file with its headings, tables and pictures.', 'word docx document read view viewer open microsoft office offline'],
     ['excel-viewer', 'Excel Viewer', 'office', 'table', 'Look through a spreadsheet\'s sheets, values and formulas.', 'excel xlsx xls ods csv spreadsheet read view viewer open microsoft office offline'],
     ['powerpoint-viewer', 'PowerPoint Viewer', 'office', 'monitor-play', 'Flip through a .pptx deck or present it full screen.', 'powerpoint pptx slides deck presentation view viewer slideshow present open microsoft office offline'],
@@ -697,7 +702,7 @@
   // the four big groups the home page counts: every tool belongs to exactly one, by its own category
   PW.GROUPS = [
     { id: 'images', name: 'Image tools', label: 'for images', icon: 'images', tint: 'persimmon', cats: ['optimize', 'convert', 'edit', 'adjust', 'effects', 'compose', 'frames', 'web', 'cutout', 'text', 'privacy', 'generate'] },
-    { id: 'docs', name: 'PDF, TIFF and Office tools', label: 'for PDFs, TIFFs and Office files', icon: 'file-text', tint: 'plum', cats: ['pdf', 'tiff', 'office'] },
+    { id: 'docs', name: 'Viewers, PDF, TIFF and Office tools', label: 'for viewing files, PDFs, TIFFs and Office files', icon: 'file-text', tint: 'plum', cats: ['viewers', 'pdf', 'tiff', 'office'] },
     { id: 'media', name: 'Audio and video tools', label: 'for audio and video', icon: 'film', tint: 'sky', cats: ['media'] },
     { id: 'everyday', name: 'Everyday tools', label: 'for text, data, code and more', icon: 'layout-grid', tint: 'pine', cats: ['writing', 'data', 'dev', 'design', 'business', 'social', 'security', 'files', 'utilities'] }
   ];

@@ -361,6 +361,8 @@
       ['EFF Large Wordlist', 'CC BY 3.0 US', 'Words for the Passphrase Generator', 'vendor/eff-wordlist/LICENSE.txt'],
       ['js-yaml', 'MIT', 'Reading and writing YAML in the YAML to JSON Converter', 'vendor/js-yaml/LICENSE'],
       ['jsQR', 'Apache-2.0', 'Reading QR codes in the QR Scanner', 'vendor/jsqr/LICENSE'],
+      ['LibreDWG', 'GPL-3.0', 'Reads DWG and DXF drawings in the DWG Viewer', 'vendor/libredwg/LICENSE'],
+      ['pydicom dictionary', 'MIT', 'Names the tags in the DICOM Viewer', 'vendor/pydicom-dict/LICENSE'],
       ['Lucide icons', 'ISC', 'Interface icons', 'vendor/LICENSE-lucide.txt'],
       ['Fraunces, Instrument Sans, JetBrains Mono, Anton, Caveat', 'SIL OFL 1.1', 'Typefaces', 'vendor/fonts/'],
     ];
