@@ -31,7 +31,7 @@
     compare: false,
     previewMax: 1600,
     suffix: '-cropped',
-    formats: ['png', 'jpeg', 'webp', 'avif'],
+    formats: ['source', 'png', 'jpeg', 'webp', 'avif'], format: 'source',
     defaults: { aspect: 'free', customW: 16, customH: 9, rx: 0.1, ry: 0.1, rw: 0.8, rh: 0.8, outW: 0, outH: 0, grid: true },
     controls: [
       { type: 'chips', key: 'aspect', label: 'Aspect ratio', options: RATIOS.map(([v, l]) => ({ label: l, value: v })) },

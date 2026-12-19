@@ -99,8 +99,9 @@
     return { vx, vy, w, h: hgt };
   }
 
-  async function sign(K, src, canvas, indices, o) {
-    const out = await K.subset(src, src.getPageIndices(), true);
+  /** Signs a fresh copy of the original file, so its bookmarks, links and fillable form are kept. */
+  async function sign(K, bytes, canvas, indices, o) {
+    const out = await K.load(bytes);
     const png = new Uint8Array(await (await PW.encode(canvas, 'png')).arrayBuffer());
     const img = await out.embedPng(png), font = o.date ? await K.font(out, 'Helvetica') : null;
     const pages = out.getPages(), aspect = canvas.width / canvas.height;
@@ -238,7 +239,7 @@
           if (!s) return null;
           const indices = c.selected.map((i) => c.pages[i].index);
           c.progress.set(0.4, 'Placing your signature');
-          const d = await sign(K, c.doc, s, indices, Object.assign({}, c.o, { dateText: today() }));
+          const d = await sign(K, c.src.bytes, s, indices, Object.assign({}, c.o, { dateText: today() }));
           return { blob: await K.save(d), name: K.fileName(c.src.name.replace(/\.pdf$/i, ''), '-signed'), note: K.plural(indices.length, 'page') + ' signed' };
         },
       }],
@@ -315,6 +316,17 @@
       api.sig.clear();
       out.push({ name: 'download stays off until there is a signature', ok: api.shell.footer.querySelector('.btn-download').disabled === true, info: 'disabled: ' + api.shell.footer.querySelector('.btn-download').disabled });
       m.done();
+
+      // Signing keeps the PDF's fillable form and bookmarks (it signs the original, not a copy of its pages)
+      const fd = await L.PDFDocument.create(); const pg = fd.addPage([300, 300]);
+      fd.getForm().createTextField('name').addToPage(pg, { x: 20, y: 200, width: 150, height: 20 });
+      const outlineRef = fd.context.register(fd.context.obj({ Type: 'Outlines', Count: 0 }));
+      fd.catalog.set(L.PDFName.of('Outlines'), outlineRef);
+      const fBytes = await fd.save();
+      const sd = await sign(K, fBytes, c, [0], { spot: 'br', width: 30, margin: 10, date: false, colour: '#000080' });
+      const back = await L.PDFDocument.load(await sd.save());
+      const fields = back.getForm().getFields().length, hasOutline = !!back.catalog.get(L.PDFName.of('Outlines'));
+      out.push({ name: 'the fillable form and bookmarks are kept after signing', ok: fields === 1 && hasOutline, info: fields + ' field, outline ' + hasOutline });
       return out;
     },
   });

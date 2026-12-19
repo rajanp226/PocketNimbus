@@ -168,6 +168,49 @@
    * ------------------------------------------------------------------ */
   /** Open bytes with pdf.js (for thumbnails and previews). */
   K.openView = async (bytes, askPassword) => (await K.view()).openPdf(bytes, { askPassword });
+
+  /* Password-locked PDFs. K.askPassword shows a small dialog (resolves with the typed text, or null for Cancel).
+   * K.unlock(bytes, name) asks until the password works and returns the PDF without its lock, or null if the
+   * person cancels. A PDF locked only against changes opens without asking. The password never leaves the device. */
+  PW.addStyle('pdf-kit-pass', `
+    .pk-pass-back { position: fixed; inset: 0; z-index: 985; background: rgba(20,18,15,.45); display: flex; align-items: center; justify-content: center; padding: 12px; }
+    .pk-pass { background: var(--surface, #fff); color: var(--ink); border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.3); width: min(420px, 100%); padding: 18px; box-sizing: border-box; text-align: center; }
+    .pk-pass h2 { margin: 6px 0 6px; font-size: 18px; }
+    .pk-pass p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+    .pk-pass p.pk-pass-err { color: var(--persimmon-ink, #b33); }
+    .pk-pass input { width: 100%; box-sizing: border-box; margin-bottom: 12px; }
+    .pk-pass .pk-pass-btns { display: flex; gap: 8px; justify-content: center; }
+  `);
+  K.askPassword = (name, wrong) => new Promise((resolve) => {
+    let done = false;
+    const close = (v) => { if (done) return; done = true; back.remove(); document.removeEventListener('keydown', key, true); resolve(v); };
+    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } };
+    const inp = h('input', { type: 'password', class: 'input', placeholder: 'Password', autocomplete: 'off', 'aria-label': 'PDF password' });
+    const form = h('form', { class: 'pk-pass', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'This PDF is locked' },
+      PW.icon('lock', 28), h('h2', null, 'This PDF is locked'),
+      h('p', { class: wrong ? 'pk-pass-err' : '' }, wrong ? 'That password did not work. Check capitals and try again.' : 'Type the password for ' + (name || 'this PDF') + '. It stays on this device.'),
+      inp, h('div', { class: 'pk-pass-btns' },
+        h('button', { type: 'button', class: 'btn btn-ghost', onClick: () => close(null) }, 'Cancel'),
+        h('button', { type: 'submit', class: 'btn btn-primary' }, PW.icon('lock-keyhole', 16), 'Open')));
+    form.addEventListener('submit', (e) => { e.preventDefault(); close(inp.value); });
+    const back = h('div', { class: 'pk-pass-back', onClick: (e) => { if (e.target === back) close(null); } }, form);
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(back);
+    if (PW.overlay) PW.overlay(back, () => close(null)); // the phone's back button cancels it
+    setTimeout(() => { try { inp.focus(); } catch (e) { /* ignore */ } }, 30);
+  });
+  K.unlock = async (bytes, name, ask) => {
+    await PW.loadScript('tools/_pdf-crypt.js');
+    const C = PW.pdfCrypt, st = await C.status(bytes);
+    let wrong = false;
+    for (let tries = 0; tries < 20; tries++) {
+      const pw = st && st.needsPassword ? await (ask || K.askPassword)(name, wrong) : '';
+      if (pw == null) return null;
+      try { const r = await C.openWith(bytes, pw, st); return await r.doc.save({ useObjectStreams: true, addDefaultPage: false }); }
+      catch (e) { if (e.code !== 'password' || !(st && st.needsPassword)) throw e; wrong = true; }
+    }
+    return null;
+  };
   /** Canvas of one page (1-based) of a pdf.js document, fitted inside max x max. */
   K.thumb = async (vdoc, n, max) => {
     if (vdoc && typeof vdoc.thumb === 'function') return vdoc.thumb(n, max); // pages that are pictures (TIFF tools)
@@ -470,7 +513,16 @@
           if (sh.stage) sh.stage.busy(true);
           try {
             src = await K.readFile(f);
-            doc = await K.load(src.bytes);
+            try { doc = await K.load(src.bytes); } catch (e) {
+              // spec.unlock: ask for the password and work on an unlocked copy (the file on the device is unchanged)
+              if (!(e.locked && spec.unlock)) throw e;
+              if (sh.stage) sh.stage.busy(false);
+              const open = await K.unlock(src.bytes, src.name, spec.askPassword);
+              if (!open) { const c = new Error('The PDF stays locked without its password.'); c.cancelled = true; throw c; }
+              if (sh.stage) sh.stage.busy(true);
+              src.bytes = open; src.unlocked = true;
+              doc = await K.load(src.bytes);
+            }
             vdoc = await K.openView(src.bytes);
           } catch (e) {
             if (sh.stage) sh.stage.busy(false);
@@ -496,6 +548,7 @@
           const tryGet = (fn) => { try { return doc[fn](); } catch (e) { return ''; } };
           const rows = [['File', src.name], ['Pages', pages.length], ['File size', PW.formatBytes(src.size)],
             ['Page size', (mixed ? 'Mixed. First page: ' : '') + mm(f0.vw) + ' × ' + mm(f0.vh) + ' mm']];
+          if (src.unlocked) rows.push(['Lock', 'Opened with its password']);
           if (tryGet('getTitle')) rows.push(['Title', tryGet('getTitle')]);
           if (tryGet('getAuthor')) rows.push(['Author', tryGet('getAuthor')]);
           if (tryGet('getProducer') || tryGet('getCreator')) rows.push(['Made with', tryGet('getProducer') || tryGet('getCreator')]);

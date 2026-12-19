@@ -160,7 +160,7 @@
 
       const sh = PW.shell(root, {
         multiple: true, accept: 'image/*', title: 'Drop the frames for your GIF', icon: 'film',
-        hint: 'Add two or more images. Drag them into order. GIFs added here count as one frame each.',
+        hint: 'Add two or more images, or an animated GIF to bring in all its frames. Drag them into order.',
         onReady(sh) {
           strip = PW.ui.fileStrip({
             reorder: true, accept: 'image/*',
@@ -215,8 +215,24 @@
           dlBtn.addEventListener('click', download);
           sh.footer.appendChild(h('div', { class: 'export' }, h('div', { class: 'export-head' }, h('span', null, 'Export')), stats, dlBtn, progress));
         },
-        onLoad(items, sh) {
-          if (sh.items.length === items.length) { sel = 0; o.width = Math.min(+o.width || 480, sh.items[0].width, 2000); panel.refresh(); }
+        async onLoad(items, sh) {
+          const fresh = sh.items.length === items.length;
+          // An animated GIF brings all its frames, each with its own delay (an image is one frame)
+          let added = 0;
+          for (const it of items) {
+            const f = it.file;
+            if (!f || !(/gif$/i.test(f.type || '') || /\.gif$/i.test(f.name || ''))) continue;
+            let gif; try { await PW.loadScript('tools/_gif-kit.js'); gif = await PW.gifKit.decode(await f.arrayBuffer()); } catch (e) { continue; }
+            if (!gif || gif.frames.length < 2) continue;
+            const at = sh.items.indexOf(it); if (at < 0) continue;
+            const parts = gif.frames.map((fr, k) => Object.assign({}, it, { canvas: fr.canvas, width: gif.width, height: gif.height, name: it.base + ' frame ' + (k + 1), full: undefined }));
+            sh.items.splice(at, 1, ...parts);
+            parts.forEach((p, k) => overrides.set(p, gif.frames[k].effective));
+            added += parts.length - 1;
+          }
+          if (added) PW.toast('Animated GIFs bring all their frames (' + (added + items.length) + ' frames added), with their own timing.', 'ok');
+          if (fresh) { sel = 0; o.width = Math.min(+o.width || 480, sh.items[0].width, 2000); panel.refresh(); }
+          strip.render(sh.items, sel);
           changed();
         },
         onReset() { overrides.clear(); clearTimeout(timer); result = null; frames = []; view = null; token++; },
@@ -327,6 +343,12 @@
       const dl = t.downloads[n0];
       const d4 = dl ? await decode(dl.blob) : null;
       host.remove();
+      // An animated GIF brings all its frames
+      const host2 = t.document.createElement('div'); t.document.body.appendChild(host2);
+      const api2 = this.mount(host2);
+      await api2.load([t.files['animation.gif']]);
+      const gifFrames = (await decode(t.files['animation.gif'])).frames.length, got = api2.shell.items.length;
+      host2.remove();
       return [
         { name: 'ping-pong of 3 images gives 4 frames', ok: d1.frames.length === 4 && r1.W === 120, info: d1.frames.length + ' frames' },
         { name: 'delays and a per-frame override are stored', ok: d1.delays.join(',') === '150,500,150,500', info: d1.delays.join(',') },
@@ -335,6 +357,7 @@
         { name: 'transparent background keeps clear pixels', ok: d3.frames[0].transparentIndex != null && d3.frames[0].disposalType === 2 && d3.frames[0].patch[3] === 0 },
         { name: 'dithering changes how pixels are mapped', ok: differ > 50, info: differ + ' pixels differ' },
         { name: 'download gives a 3 frame GIF', ok: !!d4 && d4.frames.length === 3 && /\.gif$/.test(dl.name), info: dl && dl.name },
+        { name: 'an animated GIF added here brings every frame', ok: gifFrames > 1 && got === gifFrames, info: got + ' of ' + gifFrames + ' frames' },
       ];
     },
   });

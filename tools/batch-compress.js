@@ -15,9 +15,40 @@
     return { w: Math.max(1, Math.round(it.width * s)), h: Math.max(1, Math.round(it.height * s)) };
   }
 
+  /** GIF (animated or not) -> smaller GIF with every frame and its timing. Quality picks the colours and how
+   *  much nearly-unchanged pixels are skipped between frames; a file size goal tries stronger steps until it fits. */
+  const GIF_STEPS = [[256, 0], [192, 4], [128, 8], [96, 12], [64, 16], [48, 22], [32, 28], [16, 36]];
+  async function gifOut(it, o) {
+    await PW.loadScript('tools/_gif-kit.js');
+    const G = PW.gifKit, gif = await G.decode(await it.file.arrayBuffer());
+    const b = box({ width: gif.width, height: gif.height }, o);
+    const t = G.transform(gif, Object.assign({}, G.DEFAULTS, b.w < gif.width ? { resize: true, resizeBy: 'size', rw: b.w, rh: b.h } : {}));
+    const frames = t.frames, n = gif.frames.length;
+    const run = async (st) => (await G.encode(frames, Object.assign({}, G.DEFAULTS, { colors: st[0], fuzz: st[1], optimize: true }), gif.loop)).blob;
+    let blob, step;
+    if (o.goal === 'size') {
+      const goal = Math.max(1, +o.targetKB || 200) * 1024;
+      for (step of GIF_STEPS) { blob = await run(step); if (blob.size <= goal) break; }
+    } else {
+      const q = +o.quality || 70;
+      step = GIF_STEPS[PW.clamp(Math.round((100 - q) / 12), 0, GIF_STEPS.length - 1)];
+      blob = await run(step);
+    }
+    return { blob, fmt: 'gif', w: frames[0].canvas.width, h: frames[0].canvas.height, note: (n > 1 ? n + ' frames, still animated, ' : '') + step[0] + ' colours' };
+  }
+  /** SVG -> tidied SVG (comments, editor data and extra digits removed), still a vector file. */
+  async function svgOut(it) {
+    await PW.loadScript('tools/_design-core.js');
+    const text = await it.file.text();
+    const r = PW.designCore.optimizeSvg(text, { comments: true, metadata: true, editor: true, titles: false, emptyGroups: true, unusedIds: true, precision: 3, xmlDecl: true, pretty: false });
+    return { blob: new Blob([r.out], { type: 'image/svg+xml' }), fmt: 'svg', note: 'still a vector SVG' };
+  }
+
   function spec(K, cfg) {
     cfg = cfg || {};
-    const fmtOf = (it, o) => (o.format === 'keep' ? K.keepFormat(it) : o.format);
+    // "Keep" keeps GIFs as GIFs (still animated) and SVGs as SVGs (still vector) instead of turning them into PNGs.
+    const special = (it) => { const f = K.srcFormat(it); return f === 'gif' || f === 'svg' ? f : ''; };
+    const fmtOf = (it, o) => (o.format === 'keep' ? special(it) || K.keepFormat(it) : o.format);
     const pngish = (s) => s.goal !== 'size' && (s.format === 'png' || s.format === 'keep');
     const byQ = (s) => s.goal !== 'size';
     return {
@@ -34,7 +65,7 @@
         { type: 'chips', key: 'targetKB', label: 'Quick sizes', when: (s) => s.goal === 'size', options: [20, 50, 100, 200, 500, 1000, 2000].map((v) => ({ label: v < 1000 ? v + ' KB' : v / 1000 + ' MB', value: v })) },
         { type: 'note', when: (s) => s.goal === 'size', text: 'Each image gets the best quality that fits. If even the lowest quality is too big, the image is made a little smaller until it fits.' },
         { type: 'seg', key: 'format', label: 'Format', options: K.formats(['keep', 'jpeg', 'webp', 'avif', 'png']).map((f) => [f, K.LABEL[f]]) },
-        { type: 'note', when: (s) => s.format === 'keep', text: 'Each file keeps its format. PNG files use colour reduction below, since PNG has no quality setting.' },
+        { type: 'note', when: (s) => s.format === 'keep', text: 'Each file keeps its format. GIFs stay animated GIFs and SVGs stay vector SVGs. PNG files use colour reduction below, since PNG has no quality setting.' },
         { type: 'select', key: 'pngColors', label: 'PNG colours', when: pngish,
           options: [[0, 'All colours (lossless)'], [256, '256 colours'], [128, '128 colours'], [64, '64 colours'], [32, '32 colours'], [16, '16 colours']] },
         { type: 'note', when: (s) => pngish(s) && s.pngColors > 0, text: 'Fewer colours make much smaller PNGs. Great for logos and screenshots, less so for photos.' },
@@ -56,6 +87,8 @@
       },
       async encode(c, it, o) {
         const fmt = fmtOf(it, o);
+        if (fmt === 'gif' && it.file) return K.notBigger(it, await gifOut(it, o), false);
+        if (fmt === 'svg' && it.file) return K.notBigger(it, await svgOut(it), false);
         if (o.goal === 'size') {
           const goal = Math.max(1, +o.targetKB || 200) * 1024;
           const r = await K.fitTarget(c, fmt, goal, 0.92, o.bg);

@@ -4,6 +4,12 @@
   'use strict';
   const load = () => PW.loadScript('tools/_pdf-kit.js').then(() => PW.loadScript('tools/_pdf-crypt.js'));
 
+  /** 32 random letters and digits from the browser's secure random numbers. */
+  function randomOwner() {
+    const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r = new Uint32Array(32);
+    crypto.getRandomValues(r);
+    return Array.from(r, (x) => a[x % a.length]).join('');
+  }
   function cfg(C) {
     return {
       id: 'pdf-protect', title: 'Drop a PDF to protect', icon: 'lock', label: 'Protect and download', buttonIcon: 'lock',
@@ -16,7 +22,7 @@
         C.pwField('pw2', 'Type it again'),
         { type: 'note', text: 'Keep the password somewhere safe. Nobody, including us, can open the PDF without it.' },
         { type: 'section', label: 'Limits (optional)' },
-        C.pwField('owner', 'Permissions password', { hint: 'Needed to lift the limits below. Leave it empty to use the open password, which means no limits for anyone who can open it.' }),
+        C.pwField('owner', 'Permissions password', { hint: 'Needed to lift the limits below. Leave it empty and a long random one is made for you, so the limits still hold (you won\u2019t be able to lift them later).' }),
         ...C.permToggles(['print', 'copy', 'modify', 'annotate', 'fill', 'assemble']),
         { type: 'note', text: 'Limits are honoured by most PDF apps, but some ignore them. The open password is the real protection.' },
       ],
@@ -27,12 +33,16 @@
         return '';
       },
       summary(o) {
-        const lim = o.owner && o.owner !== o.pw && C.PERMS.some(([k]) => k in o && !o[k]);
+        const lim = o.owner !== o.pw && C.PERMS.some(([k]) => k in o && !o[k]);
         return 'Locks the PDF with AES 256-bit' + (lim ? ' and adds limits.' : '.') + (o.pw.length < 6 ? ' A short password is easy to guess.' : '');
       },
       async run(bytes, o, st, src) {
         const K = PW.pdfKit, doc = await K.load(bytes);
-        const out = await C.lock(doc, { userPassword: o.pw, ownerPassword: o.owner || o.pw, allow: C.allowFrom(o) });
+        // With a limit switched off and no permissions password, the open password would lift every limit.
+        // A long random permissions password (never shown or stored) keeps the limits in force, as PDF24 does.
+        const limited = C.PERMS.some(([k]) => k in o && !o[k]);
+        const owner = o.owner || (limited ? randomOwner() : o.pw);
+        const out = await C.lock(doc, { userPassword: o.pw, ownerPassword: owner, allow: C.allowFrom(o) });
         return { blob: new Blob([out], { type: 'application/pdf' }), name: K.fileName(C.baseName(src), '-protected'), note: 'password added' };
       },
     };
@@ -69,6 +79,14 @@
       out.push({ name: 'pdf.js refuses a wrong password and opens with the right one', ok: asked.length === 2 && /line is here/.test(text), info: asked.length + ' asks, ' + text.slice(0, 40) });
       const back = await C.openLocked(bytes, 'Boss 7');
       out.push({ name: 'the permissions password opens it too', ok: back.info.owner === true && back.doc.getPageCount() === 10, info: JSON.stringify(back.info) });
+      // No permissions password but a limit is on: a random one is set, so the open password does not lift the limits
+      await api.load([t.files['pages-10.pdf']]);
+      api.set('pw', 'Tulip 42'); api.set('pw2', 'Tulip 42'); api.set('owner', ''); api.set('copy', false);
+      const n1 = t.downloads.length; await api.run();
+      const dl2 = t.downloads.slice(n1)[0], b2 = dl2 ? new Uint8Array(await dl2.blob.arrayBuffer()) : null;
+      const opened = b2 ? await C.openLocked(b2, 'Tulip 42') : null;
+      out.push({ name: 'with no permissions password, the open password still keeps the copy limit', ok: !!opened && opened.info.owner === false && opened.doc.getPageCount() === 10, info: opened ? JSON.stringify(opened.info) : 'none' });
+      api.set('copy', true);
       // already locked
       await api.load([new File([bytes], 'locked.pdf', { type: 'application/pdf' })]);
       out.push({ name: 'a PDF that is already locked is turned away with a pointer to the right tool', ok: btn().disabled && /Change PDF Password/.test(api.shell.footer.textContent), info: api.shell.footer.querySelector('.pk-result').textContent });

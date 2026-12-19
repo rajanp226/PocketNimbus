@@ -300,8 +300,19 @@
   const NUM_SAMPLE = '12, 15, 15, 18, 20, 22, 22, 22, 25, 27, 30, 31, 35, 41, 58';
   const YAML_SAMPLE = '# Shop settings\nshop: Maple Corner\nopen: true\nhours:\n  weekdays: "9:00-18:00"\n  weekend: closed\nproducts:\n  - id: 1\n    name: Desk Lamp\n    price: 34.5\n    tags: [home, light]\n  - id: 2\n    name: Notebook\n    price: 4.25\nnotes: |\n  Free delivery over $50.\n  Returns within 30 days.\n';
 
-  const parse = (text, k) => { try { return D.parseJSON(text).value; } catch (e) { if (k) e.inputIndex = k; throw e; } };
-  const jsonOut = (v, o, name) => ({ text: D.stringify(v, o.indent == null ? 2 : o.indent) + '\n', name: name || 'data.json', mime: 'application/json' });
+  // Big numbers are kept exactly: parse swaps them for markers (after the text is known to be valid) and
+  // jsonOut / exact() write the original digits back.
+  let bigNums = [];
+  const parse = (text, k) => { bigNums = []; try { return D.parseJSON(text).value; } catch (e) { if (k) e.inputIndex = k; throw e; } };
+  // Only for tools that write the JSON straight back out (formatter, minifier, sort keys).
+  const parseExact = (text) => {
+    let v = parse(text);
+    const kept = D.keepNumbers(text);
+    if (kept.nums.length) { try { v = JSON.parse(kept.text.charCodeAt(0) === 0xfeff ? kept.text.slice(1) : kept.text); bigNums = kept.nums; } catch (e) { /* keep the plain value */ } }
+    return v;
+  };
+  const exact = (s) => D.restoreNumbers(s, bigNums);
+  const jsonOut = (v, o, name) => ({ text: exact(D.stringify(v, o.indent == null ? 2 : o.indent)) + '\n', name: name || 'data.json', mime: 'application/json' });
   const sizeNote = (a, b) => PW.formatBytes(a) + ' → ' + PW.formatBytes(b) + (a ? ' (' + (b <= a ? Math.round((1 - b / a) * 100) + '% smaller' : Math.round((b / a - 1) * 100) + '% larger') + ')' : '');
   const bytes = (s) => new Blob([s]).size;
   const nullTest = (o) => { const set = new Set((o.tokens != null ? String(o.tokens).split(',') : D.NULLS).map((x) => x.trim().toLowerCase()).concat([''])); return (v) => set.has(String(v).trim().toLowerCase()); };
@@ -375,11 +386,11 @@
     sample: JSON_SAMPLE, defaults: { indent: 2, sort: false },
     controls: [INDENT_OPT, { type: 'check', key: 'sort', label: 'Sort keys A to Z' }],
     note: 'Errors show the exact line and column, with a hint about what to fix.',
-    run([t], o) { let v = parse(t); if (o.sort) v = D.sortKeys(v); const r = jsonOut(v, o, 'formatted.json'); const st = jsonStats(v); r.meta = 'Valid JSON · ' + plural(st.keys, 'key') + ' · ' + st.depth + ' levels deep · ' + sizeNote(bytes(t), bytes(r.text)); return r; },
+    run([t], o) { let v = parseExact(t); if (o.sort) v = D.sortKeys(v); const r = jsonOut(v, o, 'formatted.json'); const st = jsonStats(v); r.meta = 'Valid JSON · ' + plural(st.keys, 'key') + ' · ' + st.depth + ' levels deep · ' + sizeNote(bytes(t), bytes(r.text)); return r; },
   };
   T['json-minifier'] = {
     sample: JSON_SAMPLE, defaults: {},
-    run([t]) { const v = parse(t); let s = JSON.stringify(v); if (bytes(s) >= bytes(t)) s = t; return { text: s, name: 'minified.json', mime: 'application/json', meta: sizeNote(bytes(t), bytes(s)) }; },
+    run([t]) { const v = parseExact(t); let s = exact(JSON.stringify(v)); if (bytes(s) >= bytes(t)) s = t; return { text: s, name: 'minified.json', mime: 'application/json', meta: sizeNote(bytes(t), bytes(s)) }; },
     note: 'Removes spaces and line breaks outside text values. The data stays exactly the same.',
   };
   T['json-validator'] = {
@@ -398,7 +409,7 @@
     sample: JSON_SAMPLE, defaults: { desc: false, natural: true, indent: 2 },
     controls: [{ type: 'select', key: 'desc', label: 'Order', options: [['', 'A to Z'], ['1', 'Z to A']] }, { type: 'check', key: 'natural', label: 'Natural order (item2 before item10), ignoring capitals' }, INDENT_OPT],
     note: 'Sorts the keys of every object, at every level. Lists keep their order.',
-    run([t], o) { return jsonOut(D.sortKeys(parse(t), { desc: !!o.desc, natural: o.natural }), o, 'sorted.json'); },
+    run([t], o) { return jsonOut(D.sortKeys(parseExact(t), { desc: !!o.desc, natural: o.natural }), o, 'sorted.json'); },
   };
   T['json-flatten'] = {
     sample: JSON_SAMPLE, defaults: { sep: '.', arrays: 'dot', indent: 2 },

@@ -29,6 +29,7 @@
       id, title: 'Drop a PDF to save its pages as ' + label, icon: 'file-image',
       hint: 'Every page you pick becomes its own ' + label + ' file. Several pages come as one ZIP.',
       grid: { select: 'keep', selectDefault: true, rangeLabel: 'Pages to save' }, selWord: 'chosen',
+      unlock: true, // a locked PDF asks for its password instead of failing
       defaults: { dpi: 150, quality: fmt === 'webp' ? 85 : 90, bg: '#ffffff', transparent: false, annotations: true },
       controls: [
         { type: 'section', label: 'Sharpness' },

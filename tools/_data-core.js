@@ -270,6 +270,35 @@
     try { return { value: JSON.parse(t.charCodeAt(0) === 0xfeff ? t.slice(1) : t), warnings: [] }; } catch (e) { return parseJSONStrict(t); }
   }
 
+  // Numbers JavaScript can't hold exactly (like 12345678901234567890, or 0.1234567890123456789) would lose digits
+  // in JSON.parse. keepNumbers swaps each one for a marker string before parsing; restoreNumbers puts the exact
+  // digits back in the written text, so formatting never changes the data.
+  const NUM_MARK = '\u0000N';
+  function lossyNumber(lit) {
+    const digits = lit.replace(/^-/, '').replace(/[eE].*$/, '').replace('.', '').replace(/^0+/, '');
+    if (/[.eE]/.test(lit)) return digits.replace(/0+$/, '').length > 17;
+    return !Number.isSafeInteger(Number(lit));
+  }
+  function keepNumbers(text) {
+    const t = String(text), nums = [];
+    let out = '', i = 0, last = 0;
+    while (i < t.length) {
+      const c = t[i];
+      if (c === '"') { i++; while (i < t.length && t[i] !== '"') i += t[i] === '\\' ? 2 : 1; i++; continue; }
+      if (c === '-' || (c >= '0' && c <= '9')) {
+        const m = /^-?\d+(\.\d+)?([eE][+-]?\d+)?/.exec(t.slice(i, i + 400));
+        if (m && lossyNumber(m[0])) { out += t.slice(last, i) + '"\\u0000N' + nums.length + '"'; nums.push(m[0]); last = i + m[0].length; }
+        i += m ? m[0].length : 1; continue;
+      }
+      i++;
+    }
+    return nums.length ? { text: out + t.slice(last), nums } : { text: t, nums };
+  }
+  function restoreNumbers(text, nums) {
+    if (!nums || !nums.length) return text;
+    return text.replace(/"\\u0000N(\d+)"/g, (m, k) => (nums[+k] != null ? nums[+k] : m));
+  }
+
   function stringify(v, indent) { return indent === 'tab' ? JSON.stringify(v, null, '\t') : JSON.stringify(v, null, indent === 0 ? undefined : (indent || 2)); }
 
   function sortKeys(v, o) {
@@ -1099,7 +1128,7 @@
   }
 
   PW.dataCore = {
-    setKey, isObj, typeOf, detectDelim, delimName, parseCSV, toCSV, table, typed, csvToJSON, recordsOf, jsonToRows, parseJSON, parseJSONStrict, stringify, sortKeys, flatten, unflatten, escapeJSON, unescapeJSON,
+    setKey, isObj, typeOf, detectDelim, delimName, parseCSV, toCSV, table, typed, csvToJSON, recordsOf, jsonToRows, parseJSON, parseJSONStrict, keepNumbers, restoreNumbers, stringify, sortKeys, flatten, unflatten, escapeJSON, unescapeJSON,
     diffJSON, jsonPath, makeSchema, validateSchema, toTypeScript, toSQL, DIALECTS, parseNumbers, percentile, percentRank, stats, fmt, detectType, profile, cleanTable, dedupeRows, fillMissing, NULLS, splitColumn, mergeColumns,
     sortFilter, OPS, cmpVal, validateCSV, MOCK_TYPES, mockRows, mockOutput, rng, isNumText,
   };
